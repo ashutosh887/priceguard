@@ -34,3 +34,6 @@ Thumbs.db
 # Raw scraper dumps — root-anchored so committed fixtures/ survives
 /out/
 /snapshots/
+
+# nightly capture log
+/logs/
