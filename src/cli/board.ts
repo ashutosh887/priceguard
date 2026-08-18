@@ -248,7 +248,7 @@ async function main(): Promise<number> {
     page: async () => renderBoard(await buildView(parsed, collectorId)),
   });
 
-  process.stdout.write(`${banner(view.synthetic, collectorId)}Morning Price Line — ${url}\n`);
+  process.stdout.write(`${banner(view.synthetic, collectorId)}PriceGuard — ${url}\n`);
   process.stdout.write(
     `  ${view.rows.length} SKUs · ${view.totals.fresh}/${view.totals.cells} cells confirmed by the ` +
       `${view.latestCapturedAt} run · ${view.totals.stale} stale · ${view.totals.neverConfirmed} never confirmed\n`,

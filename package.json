@@ -1,5 +1,5 @@
 {
-  "name": "morning-price-line",
+  "name": "priceguard",
   "version": "0.1.0",
   "private": true,
   "description": "Drift detection for scrapers that break silently. Bright Data x WeMakeDevs, Into the Scrape-Verse.",
@@ -19,7 +19,8 @@
     "seeds": "tsx src/cli/seeds.ts",
     "collectors:create": "tsx src/cli/create-collectors.ts",
     "budget": "npx -p @brightdata/cli@0.3.5 bdata budget",
-    "capture": "tsx src/cli/run.ts"
+    "capture": "tsx src/cli/run.ts",
+    "import": "tsx src/cli/import.ts"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",

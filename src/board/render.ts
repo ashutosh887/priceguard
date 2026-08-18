@@ -25,7 +25,7 @@ export const RETAILER_LABELS: Readonly<Record<Retailer, string>> = {
 };
 
 export function renderBoard(view: BoardView): string {
-  const title = `${view.synthetic ? 'SYNTHETIC — ' : ''}Morning Price Line`;
+  const title = `${view.synthetic ? 'SYNTHETIC — ' : ''}PriceGuard`;
 
   return `<!doctype html>
 <html lang="en">
@@ -80,7 +80,7 @@ function masthead(view: BoardView): string {
 
   return `<header class="masthead">
   <div class="masthead-line">
-    <h1>Morning Price Line</h1>
+    <h1>PriceGuard</h1>
     <p class="asof">
       <span class="asof-time">${clock(asOf)}</span>
       <span class="asof-date">${dateline(asOf)} · UTC</span>

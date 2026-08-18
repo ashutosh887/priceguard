@@ -133,6 +133,8 @@ export interface CreateEnvelope {
   collector_id?: string;
   name?: string;
   status?: string;
+  /** Scraper Studio deep link. The README's Rule 5 evidence — proof this is a custom build. */
+  view_url?: string;
   [key: string]: unknown;
 }
 
@@ -151,7 +153,13 @@ export function collectorIdFrom(envelope: CreateEnvelope): { id: string } | { er
  * Markdown rather than JSON because the ledger is read by a person under time pressure,
  * usually while trying to work out which collector a heal belongs to.
  */
-export function ledgerRow(plan: CreationPlan, collectorId: string, createdAt: string, status: string): string {
+export function ledgerRow(
+  plan: CreationPlan,
+  collectorId: string,
+  createdAt: string,
+  status: string,
+  viewUrl: string | null,
+): string {
   const cells = [
     `\`${collectorId}\``,
     plan.name,
@@ -159,6 +167,7 @@ export function ledgerRow(plan: CreationPlan, collectorId: string, createdAt: st
     'PDP',
     createdAt,
     status,
+    viewUrl === null ? '—' : `[Studio](${viewUrl})`,
     plan.representativeUrl,
   ];
   return `| ${cells.join(' | ')} |`;

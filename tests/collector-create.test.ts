@@ -102,13 +102,19 @@ describe('collectorIdFrom', () => {
 describe('ledgerRow', () => {
   it('writes a markdown row carrying everything needed to identify the collector later', () => {
     const [plan] = planCreations(SEEDS, AT).plans;
-    const row = ledgerRow(plan!, 'c_abc123', '2026-08-19', 'ready');
+    const row = ledgerRow(plan!, 'c_abc123', '2026-08-19', 'ready', 'https://brightdata.com/cp/scrapers/c_abc123');
 
     expect(row).toContain('`c_abc123`');
+    expect(row).toContain('[Studio](https://brightdata.com/cp/scrapers/c_abc123)');
     expect(row).toContain('croma');
     expect(row).toContain('PDP');
     expect(row).toContain('https://croma.com/dell-xps-13');
     expect(row.startsWith('| ')).toBe(true);
     expect(row.endsWith(' |')).toBe(true);
+  });
+
+  it('writes an em dash rather than a broken link when the envelope carried no view_url', () => {
+    const [plan] = planCreations(SEEDS, AT).plans;
+    expect(ledgerRow(plan!, 'c_abc123', '2026-08-19', 'ready', null)).toContain(' — ');
   });
 });

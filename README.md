@@ -1,4 +1,4 @@
-# Morning Price Line
+# PriceGuard
 
 > **"You are the detector.** The CLI never decides on its own that a scraper is broken — you
 > inspect the run output and decide."
@@ -11,7 +11,7 @@ Bright Data ships self-healing. It works. But read the sentence again: healing i
 assistant that runs **after a human has already noticed**. There is no detection mechanism in
 the product, and the docs say so plainly rather than hiding it.
 
-That is the gap this repo fills. **Morning Price Line is the detector** — the thing that
+That is the gap this repo fills. **PriceGuard is the detector** — the thing that
 notices, at 02:14, that tonight's run came back structurally wrong, so the repair happens
 before anyone acts on the numbers.
 
@@ -401,7 +401,7 @@ npm run preflight         # the repo's own submission checks
 Nightly, as a cron line — no scheduling UI:
 
 ```cron
-14 2 * * *  cd /path/to/morning-price-line && npm run watch:once >> logs/nightly.log 2>&1
+14 2 * * *  cd /path/to/priceguard && npm run watch:once >> logs/nightly.log 2>&1
 ```
 
 Credit discipline is a design constraint, not an afterthought. Scraper Studio bills **1 credit

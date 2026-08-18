@@ -80,7 +80,9 @@ function recordFromEnvelope(root: string, plan: CreationPlan): void {
   }
 
   const status = typeof envelope['status'] === 'string' ? envelope['status'] : 'unknown';
-  appendFileSync(join(root, LEDGER), `${ledgerRow(plan, found.id, new Date().toISOString().slice(0, 10), status)}\n`);
+  const viewUrl = typeof envelope['view_url'] === 'string' ? envelope['view_url'] : null;
+  const row = ledgerRow(plan, found.id, new Date().toISOString().slice(0, 10), status, viewUrl);
+  appendFileSync(join(root, LEDGER), `${row}\n`);
   console.log(`  [${plan.retailer}] ${found.id}  (${status}) — written to ${LEDGER}`);
 }
 

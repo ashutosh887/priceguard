@@ -523,7 +523,7 @@ describe('BrightDataCli', () => {
     const runsDir = await makeRunsDir();
     const envelope = {
       collector_id: 'c_mp7x8a9b2c0d1e2f',
-      name: 'morning-price-line',
+      name: 'priceguard',
       status: 'done',
       completed_steps: ['planner', 'codegen'],
       view_url: 'https://brightdata.com/cp/scrapers/c_mp7x8a9b2c0d1e2f',
@@ -535,14 +535,14 @@ describe('BrightDataCli', () => {
     const { value } = await cli.scraperCreate({
       url: CROMA_URL,
       description: 'one row per input URL: title, price, currency, availability',
-      name: 'morning-price-line',
+      name: 'priceguard',
       timeoutSeconds: 1200,
     });
 
     expect(calls[0]?.slice(4)).toEqual([
       'scraper', 'create', CROMA_URL,
       'one row per input URL: title, price, currency, availability',
-      '--json', '--name', 'morning-price-line', '--timeout', '1200',
+      '--json', '--name', 'priceguard', '--timeout', '1200',
       '-o', path.join(runsDir, `scraper-create-${STAMP}.json`),
     ]);
     expect(value.collectorId).toBe('c_mp7x8a9b2c0d1e2f');
