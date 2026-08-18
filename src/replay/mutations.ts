@@ -201,6 +201,87 @@ const staleRepeat = defineMutation({
 });
 
 // ---------------------------------------------------------------------------
+// BREAKING, AND OBSERVED LIVE ON 19 AUG — held apart from the catalogue above.
+//
+// These two are staged from defects that actually happened, on the first real
+// captures, rather than from the failure surface we reasoned our way to. They
+// are kept in their own list for one reason: the null-rate detector's score
+// was pre-registered at 60/80 over the catalogue above, and quietly growing
+// its denominator is exactly the move the pre-registration exists to prevent.
+// So `MUTATIONS` is frozen, these live in `PLAUSIBILITY_MUTATIONS`, and the
+// replay reports the two sets on separate lines.
+//
+// Both share a shape the null-rate statistic is structurally blind to: every
+// row arrives, every field is populated, the job reports `ready`, and the
+// values are wrong. Both are scoped to ONE retailer, because that is how they
+// occurred — one collector per retailer, and one collector's description was
+// at fault. A mutation that scaled all three would move the cross-retailer
+// median with them and be undetectable by any method, which would be staging a
+// break nobody could catch and calling it a test.
+// ---------------------------------------------------------------------------
+
+/**
+ * Reliance Digital, 19 Aug: every price 100x too large.
+ *
+ * `13939900` for a page reading ₹1,39,399. `offers.price` is the string `"139399.00"` and our
+ * collector description said "digits only", so the decimal point was eaten. Nineteen rows, all
+ * wrong, all self-consistent, zero nulls, job green. `list_price` went with it, so even the
+ * internal price-vs-MRP relationship still looked sane.
+ *
+ * Healed the same night — `docs/notes/collectors.md` — and staged here so the shape stays in the
+ * corpus rather than living only in a war story.
+ */
+const priceScaled100x = defineMutation({
+  id: 'price-scaled-100x',
+  description: "one retailer's prices are 100x too large (a decimal point was eaten)",
+  breaking: true,
+  edit: (draft, rng) => {
+    const target = pickOne(rng, retailersIn(draft));
+    if (target === undefined) return;
+    for (const row of draft.rows) {
+      if (row.retailer !== target) continue;
+      if (row.price !== null) row.price *= 100;
+      // The real defect scaled both fields, which is what made it look internally consistent.
+      if (row.listPrice !== null) row.listPrice *= 100;
+    }
+  },
+});
+
+/**
+ * Vijay Sales, 19 Aug: one hard-coded price returned for the whole catalogue.
+ *
+ * ₹86,990 sits beside "Lorem ipsum dolor sit amet" in a best-selling widget on every PDP —
+ * including the 404 — and it is the *first* rupee value in the DOM, ahead of the real price. A
+ * positional selector returns it for all 20 SKUs.
+ *
+ * The placeholder is set to the retailer's own **median** price rather than to a literal, which
+ * makes this the hardest version of the case rather than the easiest: the repeated value is by
+ * construction a real, plausible price for this catalogue, so the cross-retailer outlier rule
+ * sees very little and the repetition rule has to do the work. That mirrors the live defect,
+ * where ₹86,990 was a genuine laptop price sitting inside 5x of most of the board.
+ */
+const placeholderPriceRepeated = defineMutation({
+  id: 'placeholder-price-repeated',
+  description: "one retailer returns a single hard-coded price for every SKU",
+  breaking: true,
+  edit: (draft, rng) => {
+    const target = pickOne(rng, retailersIn(draft));
+    if (target === undefined) return;
+
+    const prices = draft.rows
+      .filter((row) => row.retailer === target && row.price !== null)
+      .map((row) => row.price as number)
+      .sort((a, b) => a - b);
+    const placeholder = prices[Math.floor(prices.length / 2)];
+    if (placeholder === undefined) return;
+
+    for (const row of draft.rows) {
+      if (row.retailer === target && row.price !== null) row.price = placeholder;
+    }
+  },
+});
+
+// ---------------------------------------------------------------------------
 // NON-BREAKING — an ordinary day. A detector that fires here is crying wolf.
 // ---------------------------------------------------------------------------
 
@@ -261,6 +342,55 @@ const noDiscountToday = defineMutation({
   },
 });
 
+/**
+ * The trap for the plausibility signal, and the reason its threshold is 5x rather than 20%.
+ *
+ * One retailer clears last-generation stock at 50-65% off. Every price it returns is real, the
+ * buyer genuinely wants to see it, and it is the single most valuable row on the morning board.
+ * A detector that calls this a defect gets switched off within a week, and then it is not there
+ * for the 100x.
+ *
+ * 65% off is 2.9x from the cross-retailer median — the deepest discount this domain plausibly
+ * produces, and still comfortably inside the threshold.
+ */
+const clearanceAtOneRetailer = defineMutation({
+  id: 'clearance-at-one-retailer',
+  description: 'one retailer clears stock at 50-65% off (a real sale, not a defect)',
+  breaking: false,
+  edit: (draft, rng) => {
+    const target = pickOne(rng, retailersIn(draft));
+    if (target === undefined) return;
+    for (const row of draft.rows) {
+      if (row.retailer !== target || row.price === null) continue;
+      row.price = movePrice(row.price, -(0.5 + rng() * 0.15));
+    }
+  },
+});
+
+/**
+ * The trap the cross-retailer join itself creates.
+ *
+ * `seeds/skus.json` matches SKUs on the OEM model code in the slug, disambiguated by RAM and
+ * storage. Get one wrong and a 16GB/512GB machine is compared against a 32GB/2TB one, which is a
+ * genuine ~2x gap between two entirely correct prices. That is a bad row in our join table, not
+ * a broken scraper, and healing the collector over it would be worse than useless.
+ *
+ * Staged on a single SKU because that is how a join error occurs — one line of the table, not
+ * the whole retailer.
+ */
+const joinedConfigMismatch = defineMutation({
+  id: 'joined-config-mismatch',
+  description: 'one SKU is joined to a higher-spec variant at one retailer (~2x, both correct)',
+  breaking: false,
+  edit: (draft, rng) => {
+    const candidates = draft.rows.filter((row) => row.price !== null);
+    const picked = pickOne(rng, candidates);
+    if (picked === undefined || picked.price === null) return;
+    picked.price = movePrice(picked.price, 0.9 + rng() * 0.3);
+    if (picked.listPrice !== null) picked.listPrice = movePrice(picked.listPrice, 0.9);
+  },
+});
+
 /** The control: a real capture, replayed untouched. Any fire here is a pure false alarm. */
 const identity = defineMutation({
   id: 'identity',
@@ -272,6 +402,14 @@ const identity = defineMutation({
 });
 
 /**
+ * The pre-registered catalogue — **frozen.**
+ *
+ * Eight breaking shapes and five ordinary ones. Over the ten-night corpus that is the 80 breaks
+ * and 50 ordinary trials the null-rate detector's headline number was registered against, before
+ * any of it was measured. Adding an entry here silently redefines that denominator, which is the
+ * precise thing the pre-registration exists to stop, so new shapes go in
+ * `PLAUSIBILITY_MUTATIONS` instead and are reported on their own line.
+ *
  * Ordered breaking-first so the printed table reads top-to-bottom as
  * "what must be caught" then "what must be ignored".
  */
@@ -291,9 +429,31 @@ export const MUTATIONS: ReplayMutation[] = [
   identity,
 ];
 
-/** Look up a mutation by id — used by the CLI's `--only` filter and by tests. */
+/**
+ * The value-plausibility shapes, added 19 Aug 2026 after the first live captures.
+ *
+ * Two breaks the null-rate statistic is structurally blind to, and two ordinary days that look
+ * like them and must stay quiet. Scored as their own block so neither number contaminates the
+ * other: the null-rate detector's score stays scoped to the null-rate detector.
+ */
+export const PLAUSIBILITY_MUTATIONS: ReplayMutation[] = [
+  priceScaled100x,
+  placeholderPriceRepeated,
+  clearanceAtOneRetailer,
+  joinedConfigMismatch,
+];
+
+/** Every ordinary day in the pre-registered catalogue, for reuse as a false-alarm control. */
+export const ORDINARY_MUTATIONS: ReplayMutation[] = MUTATIONS.filter(
+  (mutation) => !mutation.breaking,
+);
+
+/** Both catalogues. Ids are unique across the two, so lookups never need to know which. */
+export const ALL_MUTATIONS: ReplayMutation[] = [...MUTATIONS, ...PLAUSIBILITY_MUTATIONS];
+
+/** Look up a mutation by id — used by the CLI's `--break` flag and by tests. */
 export function getMutation(id: string): ReplayMutation | undefined {
-  return MUTATIONS.find((mutation) => mutation.id === id);
+  return ALL_MUTATIONS.find((mutation) => mutation.id === id);
 }
 
 /**

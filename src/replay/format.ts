@@ -12,7 +12,26 @@ import type { ReplayReport, WatcherScore } from './types.js';
 const INDENT = '  ';
 const GAP = '  ';
 
-export function formatReport(report: ReplayReport): string {
+/**
+ * How one block of the scoreboard is labelled.
+ *
+ * `npm run replay` prints two blocks — the pre-registered null-rate score and the
+ * value-plausibility score — and they measure different things over different mutation sets.
+ * Two tables under one generic heading would invite exactly the conflation the pre-registration
+ * exists to prevent, so the caller has to say which is which, and `subtitle` carries the sentence
+ * that stops a cropped screenshot being misread.
+ *
+ * `banner: false` suppresses only the large synthetic-corpus box, never the footer line under the
+ * totals: printing the box twice on one screen is noise, but the block must still say what it was
+ * measured on.
+ */
+export interface ReportHeading {
+  title?: string;
+  subtitle?: string;
+  banner?: boolean;
+}
+
+export function formatReport(report: ReplayReport, heading: ReportHeading = {}): string {
   const watcherNames = report.watchers.map((score) => score.watcher);
   // +2 so the longest mutation id never touches the KIND column.
   const labelWidth = Math.max(20, ...report.byMutation.map((row) => row.mutationId.length)) + 2;
@@ -21,9 +40,10 @@ export function formatReport(report: ReplayReport): string {
   const columnWidths = watcherNames.map((name) => columnWidth(name, report));
 
   const lines: string[] = [];
-  lines.push(...syntheticBanner(report));
-  lines.push('REPLAY — staged breaks replayed over stored snapshots');
+  if (heading.banner !== false) lines.push(...syntheticBanner(report));
+  lines.push(heading.title ?? 'REPLAY — staged breaks replayed over stored snapshots');
   lines.push(summaryLine(report));
+  if (heading.subtitle !== undefined) lines.push(heading.subtitle);
   lines.push('');
   lines.push(
     row(

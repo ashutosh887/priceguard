@@ -118,6 +118,33 @@ export interface Baseline {
   computedAt: string;
 }
 
+/**
+ * What kind of call a verdict is making.
+ *
+ * The two demand different things of the operator, so collapsing them into one boolean would
+ * be a lie of omission:
+ *
+ * - `extraction-break` — *the scraper is broken.* Rows or fields stopped arriving. The response
+ *   is `bdata scraper heal`: the template no longer matches the page.
+ * - `value-implausible` — *the scraper is running and the number it produced is wrong.* Nothing
+ *   is null, nothing is missing, the job is green, and the value cannot be true. The response is
+ *   to look at the value before healing anything, because the same shape is also what a genuine
+ *   pricing error at the retailer looks like — and healing a collector that is faithfully
+ *   reporting a real ₹86,990 placeholder on the retailer's own page fixes nothing.
+ *
+ * Carried on `Verdict` rather than inferred from `watcher` so that a reader — or the CLI, or the
+ * heal gate — never has to keep a list of watcher names in its head to know what a fire means.
+ *
+ * **Optional on purpose.** The field was added after `status-polling` and `row-drift` shipped,
+ * and both only ever make the first kind of call. Making it required would force a value into
+ * every hand-built `Verdict` in the suite to say the thing that was already true by default, so
+ * absent reads as `extraction-break` — see `DEFAULT_VERDICT_CLASS`.
+ */
+export type VerdictClass = 'extraction-break' | 'value-implausible';
+
+/** What an absent `Verdict.kind` means. Read through `verdictClassOf`, never assumed inline. */
+export const DEFAULT_VERDICT_CLASS: VerdictClass = 'extraction-break';
+
 /** One watcher's call on one snapshot. */
 export interface Verdict {
   watcher: string;
@@ -127,6 +154,13 @@ export interface Verdict {
   reasons: string[];
   /** The numbers behind the call — printed in the demo and the README table. */
   evidence: Record<string, number | string | null>;
+  /** Which kind of call this is. Absent means `DEFAULT_VERDICT_CLASS`. */
+  kind?: VerdictClass;
+}
+
+/** The verdict's class, with the default applied in one place. */
+export function verdictClassOf(verdict: Verdict): VerdictClass {
+  return verdict.kind ?? DEFAULT_VERDICT_CLASS;
 }
 
 /**

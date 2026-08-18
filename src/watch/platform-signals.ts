@@ -1,4 +1,5 @@
-import type { Snapshot, Verdict } from '../core/types.js';
+import type { Snapshot, Verdict, VerdictClass } from '../core/types.js';
+import { DEFAULT_VERDICT_CLASS } from '../core/types.js';
 
 /**
  * Trouble the platform itself is already admitting to.
@@ -31,12 +32,17 @@ export function readPlatformTrouble(snapshot: Snapshot): string[] {
  *
  * The `Verdict` contract says `reasons` is empty when `fired` is false; deriving one from the
  * other makes that true by construction instead of by review.
+ *
+ * `kind` defaults to `extraction-break` because that is what the two original watchers report
+ * and what an operator assumes when nothing says otherwise. The value-plausibility watcher
+ * passes its own — see `VerdictClass` for why the distinction is carried at all.
  */
 export function toVerdict(
   watcher: string,
   snapshot: Snapshot,
   reasons: string[],
   evidence: Record<string, number | string | null>,
+  kind: VerdictClass = DEFAULT_VERDICT_CLASS,
 ): Verdict {
   return {
     watcher,
@@ -44,5 +50,6 @@ export function toVerdict(
     fired: reasons.length > 0,
     reasons,
     evidence,
+    kind,
   };
 }

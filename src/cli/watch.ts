@@ -1,5 +1,5 @@
 /**
- * `npm run watch:once` — the two watchers, on the same snapshot, side by side.
+ * `npm run watch:once` — the watchers, on the same snapshot, side by side.
  *
  * This is the submission's primary anchor. Not the replay counts, which a judge can
  * reasonably read as us marking our own homework: **this**, run live in the demo against the
@@ -10,8 +10,15 @@
  * poller's column is not a straw man — it prints every signal the platform exposes, because
  * it looked at every signal the platform exposes.
  *
- * Exit code is the useful part for a cron line: 1 when the drift watcher fires, so the
- * nightly run can gate on it without anyone parsing this output.
+ * The value-plausibility signal prints **below** the pair rather than as a third column, for
+ * the same reason it carries its own `VerdictClass`: it is not a third opinion on the same
+ * question. `status-polling` and `row-drift` both answer "did the extraction work"; the third
+ * answers "is this number possible", and the operator's next move differs. Sitting it in the
+ * same race would suggest the columns are comparable, and they are not.
+ *
+ * Exit code is the useful part for a cron line, and the two classes get two codes so a
+ * scheduler can route them differently: 1 for an extraction break (heal it), 3 for an
+ * implausible value (look at it first).
  */
 
 import { execFileSync } from 'node:child_process';
@@ -24,9 +31,10 @@ import {
   computeBaseline,
   sortedByCapturedAt,
 } from '../store/index.js';
-import { createDriftWatcher, statusWatcher } from '../watch/index.js';
-import { MUTATIONS, applyMutation, getMutation } from '../replay/index.js';
-import type { Baseline, Snapshot, Verdict, Watcher } from '../core/types.js';
+import { createDriftWatcher, createPlausibilityWatcher, statusWatcher } from '../watch/index.js';
+import { ALL_MUTATIONS, applyMutation, getMutation } from '../replay/index.js';
+import type { Baseline, ProductRow, Snapshot, Verdict, Watcher } from '../core/types.js';
+import { verdictClassOf } from '../core/types.js';
 
 const DIM = '\u001b[2m';
 const BOLD = '\u001b[1m';
@@ -143,17 +151,82 @@ function summarise(status: Verdict, drift: Verdict): string {
   return `${GREEN}Both quiet.${RESET} An ordinary night — and the drift watcher not crying wolf on one is half the claim.`;
 }
 
+/**
+ * The plausibility block, printed under the pair.
+ *
+ * Rendered in yellow rather than red even when it fires, and with its own verb. "FIRED" next
+ * to "the extraction is broken" would send an operator to `bdata scraper heal`, and healing a
+ * collector that is faithfully reporting the retailer's own hard-coded ₹86,990 fixes nothing.
+ */
+function renderPlausibility(verdict: Verdict): string {
+  const head = verdict.fired
+    ? `${YELLOW}${BOLD}IMPLAUSIBLE${RESET}  ${DIM}(value-implausible — check the number before healing anything)${RESET}`
+    : `${GREEN}plausible${RESET}`;
+  const rows = [`  ${BOLD}${verdict.watcher}${RESET}  ${DIM}[${verdictClassOf(verdict)}]${RESET}`, `  ${'─'.repeat(76)}`, `  ${head}`];
+
+  for (const reason of verdict.reasons) {
+    rows.push('');
+    for (const line of wrap(reason, 76)) rows.push(`  ${line}`);
+  }
+
+  // Printed even when quiet, and that is the point: "plausible" with no numbers under it is
+  // indistinguishable from a rule that never ran. `comparableRows` in particular says how much
+  // of the board the signal could actually see.
+  rows.push('');
+  const evidence = Object.entries(verdict.evidence)
+    .map(([key, value]) => `${key}: ${value ?? '—'}`)
+    .join('  ·  ');
+  for (const line of wrap(evidence, 76)) rows.push(`  ${DIM}${line}${RESET}`);
+
+  return rows.join('\n');
+}
+
+/**
+ * Peer rows for the plausibility watcher: the newest capture from every *other* collector.
+ *
+ * Needed because `scraper create` builds a template from one page, so PriceGuard runs one
+ * collector per retailer and a real snapshot holds a single retailer's rows — there is nothing
+ * inside it to cross-check against. The peers are read-only context: they vote on the median
+ * for a SKU and can never themselves be the subject of a finding, so the verdict printed under
+ * a collector's name stays a verdict about that collector.
+ */
+async function peerRowsFor(
+  store: SnapshotStore,
+  collectors: readonly string[],
+  self: string,
+): Promise<ProductRow[]> {
+  const rows: ProductRow[] = [];
+
+  for (const collectorId of collectors) {
+    if (collectorId === self) continue;
+    const history = sortedByCapturedAt(await store.list(collectorId));
+    const latest = history[history.length - 1];
+    if (latest === undefined || latest.status !== 'ready') continue;
+    rows.push(...latest.rows);
+  }
+  return rows;
+}
+
+interface Evaluation {
+  snapshot: Snapshot;
+  baseline: Baseline | null;
+  status: Verdict;
+  drift: Verdict;
+  plausibility: Verdict;
+}
+
 async function evaluateLatest(
   store: SnapshotStore,
+  collectors: readonly string[],
   collectorId: string,
   stagedBreak: string | null,
-): Promise<{ snapshot: Snapshot; baseline: Baseline | null; verdicts: Verdict[] } | { skipped: string }> {
+): Promise<Evaluation | { skipped: string }> {
   const history = sortedByCapturedAt(await store.list(collectorId));
   if (history.length === 0) return { skipped: 'no snapshots stored' };
 
-  // A staged break rewrites the newest capture before either watcher sees it. Both watchers
-  // get the identical mutated snapshot — the comparison stays honest, and the mutation is
-  // named on screen so nobody mistakes it for something the site did.
+  // A staged break rewrites the newest capture before any watcher sees it. Every watcher gets
+  // the identical mutated snapshot — the comparison stays honest, and the mutation is named on
+  // screen so nobody mistakes it for something the site did.
   const captured = history[history.length - 1]!;
   const mutation = stagedBreak === null ? undefined : getMutation(stagedBreak);
   const latest = mutation === undefined ? captured : applyMutation(captured, mutation);
@@ -170,8 +243,18 @@ async function evaluateLatest(
     }
   }
 
-  const watchers: Watcher[] = [statusWatcher, createDriftWatcher()];
-  return { snapshot: latest, baseline, verdicts: watchers.map((w) => w.evaluate(latest, baseline)) };
+  const peerRows = await peerRowsFor(store, collectors, collectorId);
+  const watchers: Watcher[] = [
+    statusWatcher,
+    createDriftWatcher(),
+    createPlausibilityWatcher({ peerRows }),
+  ];
+  const [status, drift, plausibility] = watchers.map((w) => w.evaluate(latest, baseline)) as [
+    Verdict,
+    Verdict,
+    Verdict,
+  ];
+  return { snapshot: latest, baseline, status, drift, plausibility };
 }
 
 /** `--break <mutation-id>`, for staging a failure live in the demo. */
@@ -180,8 +263,8 @@ function stagedBreakFromArgv(): string | null {
   if (index === -1) return null;
 
   const id = process.argv[index + 1];
-  if (id === undefined || !MUTATIONS.some((m) => m.id === id)) {
-    console.error(`\n  --break needs one of: ${MUTATIONS.map((m) => m.id).join(', ')}\n`);
+  if (id === undefined || !ALL_MUTATIONS.some((m) => m.id === id)) {
+    console.error(`\n  --break needs one of: ${ALL_MUTATIONS.map((m) => m.id).join(', ')}\n`);
     process.exit(2);
   }
   return id;
@@ -212,10 +295,11 @@ async function main(): Promise<void> {
   }
 
   const store = new SnapshotStore(dir);
-  let anyFired = false;
+  let anyBreak = false;
+  let anyImplausible = false;
 
   for (const collectorId of collectors) {
-    const result = await evaluateLatest(store, collectorId, stagedBreak);
+    const result = await evaluateLatest(store, collectors, collectorId, stagedBreak);
 
     console.log(`\n${BOLD}  ${collectorId}${RESET}`);
     if ('skipped' in result) {
@@ -223,24 +307,32 @@ async function main(): Promise<void> {
       continue;
     }
 
-    const { snapshot, baseline, verdicts } = result;
+    const { snapshot, baseline, status, drift, plausibility } = result;
     const rows = snapshot.rows.length;
     console.log(
       `  ${DIM}snapshot ${snapshot.snapshotId} · captured ${snapshot.capturedAt} · status ${snapshot.status} · ${rows} rows` +
         `${baseline === null ? ' · no baseline yet' : ''}${RESET}\n`,
     );
 
-    const [status, drift] = verdicts as [Verdict, Verdict];
     console.log(renderSideBySide(status, drift));
     console.log(`\n  ${summarise(status, drift)}`);
+    console.log('');
+    console.log(renderPlausibility(plausibility));
 
-    if (drift.fired) anyFired = true;
+    // `row-drift` is a strict superset of `status-polling`, so it alone decides this.
+    if (drift.fired) anyBreak = true;
+    if (plausibility.fired) anyImplausible = true;
   }
 
   console.log('');
-  // Non-zero when a break was detected, so `npm run watch:once || notify` is the whole cron
+  // Non-zero when something was detected, so `npm run watch:once || notify` is the whole cron
   // line. Nothing needs to parse the output above.
-  process.exit(anyFired ? 1 : 0);
+  //
+  // Two codes, because the two verdict classes want two responses: 1 says the extraction broke
+  // and a heal is the next step, 3 says the extraction ran and produced a number that cannot be
+  // true, which a human looks at before anything is healed. A break outranks an implausible
+  // value when both are present — there is nothing to trust in the values of a broken run.
+  process.exit(anyBreak ? 1 : anyImplausible ? 3 : 0);
 }
 
 void main();

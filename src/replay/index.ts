@@ -7,10 +7,19 @@
  * credits, byte-identical on a judge's machine.
  */
 
-export { applyMutation, DEFAULT_SEED, getMutation, MUTATIONS } from './mutations.js';
+export {
+  ALL_MUTATIONS,
+  applyMutation,
+  DEFAULT_SEED,
+  getMutation,
+  MUTATIONS,
+  ORDINARY_MUTATIONS,
+  PLAUSIBILITY_MUTATIONS,
+} from './mutations.js';
 export type { ReplayMutation } from './mutations.js';
 export { replay } from './scorer.js';
 export { formatReport } from './format.js';
+export type { ReportHeading } from './format.js';
 export type {
   MutationBreakdown,
   ReplayInput,

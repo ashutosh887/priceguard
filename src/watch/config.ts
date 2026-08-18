@@ -1,12 +1,12 @@
 import type { ExtractedField } from '../core/types.js';
 
 /**
- * Every number the drift watcher is allowed to make a decision with.
+ * Every number the watchers are allowed to make a decision with.
  *
- * Nothing in `drift-watcher.ts` compares against a literal. A threshold that lives inline is a
- * threshold nobody can tune, justify, or put in the README table — and this project reports its
- * false-alarm rate next to its catch rate, so each of these numbers is an argument we have to be
- * able to defend out loud.
+ * Nothing in `drift-watcher.ts` or `plausibility.ts` compares against a literal. A threshold that
+ * lives inline is a threshold nobody can tune, justify, or put in the README table — and this
+ * project reports its false-alarm rate next to its catch rate, so each of these numbers is an
+ * argument we have to be able to defend out loud.
  *
  * The bias throughout is **toward silence**. A detector that catches every break by shouting
  * every night is worse than the status poller it replaces.
@@ -185,4 +185,106 @@ export function resolveDriftConfig(overrides?: Partial<DriftConfig>): DriftConfi
       ...overrides?.fieldNullRateMargin,
     },
   };
+}
+
+// =========================================================================================
+// Value plausibility
+// =========================================================================================
+
+/**
+ * Every number the value-plausibility watcher is allowed to make a decision with.
+ *
+ * Same discipline as `DriftConfig`, and a sharper version of the same fear. The null-rate rules
+ * decide whether a *field* is arriving; these rules pass judgement on a *number a buyer will act
+ * on*. Firing on a genuine clearance would teach the buyer that the flag means nothing, and then
+ * it is not there for the ₹13,939,900 that is genuinely wrong. So every default below is set at
+ * the point where the honest explanation runs out — not at the point where the defect starts.
+ *
+ * The two numbers that carry the weight are calibrated against real captures, not intuition:
+ *
+ * | Measured on | Worst honest value | Threshold |
+ * |---|---|---|
+ * | 21-SKU live board, 19 Aug | 1.21x from the cross-retailer median | 5x |
+ * | 10-night synthetic corpus | 1.07x from the cross-retailer median | 5x |
+ * | 21-SKU live board, 19 Aug | 16% of one retailer's SKUs share one exact price | 50% |
+ */
+export interface PlausibilityConfig {
+  /**
+   * How far a price may sit from the median of the same product at other retailers.
+   *
+   * Default 5, meaning 5x above **or** 1/5th of it, and it is deliberately nowhere near tight.
+   * The defect this rule exists for was a factor of **100** (`13939900` for a page reading
+   * ₹1,39,399, because "digits only" in a collector description ate a decimal point), and the
+   * repeated-placeholder defect beside it was off by 2.6x at worst. A rule that only speaks at
+   * 5x therefore catches the first outright and is honest about only partly seeing the second.
+   *
+   * The reason not to tighten it is the whole argument for the rule. Retailers genuinely
+   * disagree: the widest honest gap on the live 21-SKU board is Lenovo LOQ at ₹74,990 against a
+   * ₹90,994 median — 1.21x, and completely real. Festive clearance on last-generation stock
+   * reaches perhaps 50% off, which is 2x. Getting to 5x needs a price that is not a discount but
+   * a different order of magnitude, and no promotion produces one. Anything below about 3x is
+   * tuning against a sale.
+   */
+  readonly implausibleMultiple: number;
+
+  /**
+   * Prices, from distinct retailers, one SKU needs before any of them can be called implausible.
+   *
+   * Default 3, and it is doing two separate jobs.
+   *
+   * The obvious one: **a single peer cannot define normal.** With two prices there is no way to
+   * say which of them is the odd one out, so a broken peer would convict a healthy row.
+   *
+   * The subtle one: it is what makes the median resistant. The comparison runs against the median
+   * of the whole cross-retailer group *including the row under test*, not against a median of
+   * peers alone. With three prices that survives one being 100x — the median is the middle value,
+   * which is still one of the two honest ones — where a two-peer mean or a peers-only median of
+   * `{139490, 8699000}` would be dragged to 4.4 million and then convict the *correct* price.
+   *
+   * The cost is a stated blind spot: a SKU stocked at only two of the three retailers is never
+   * checked. On the live board that is 4 of 21 SKUs.
+   */
+  readonly minCrossRetailerPrices: number;
+
+  /**
+   * Share of one retailer's distinct SKUs that may carry the same exact price before we call it a
+   * placeholder rather than a catalogue.
+   *
+   * Default 0.5. This is a different failure shape from an outlier and needs its own rule:
+   * Vijay Sales hard-codes ₹86,990 beside "Lorem ipsum" in a best-sellers widget on every page
+   * including its 404, ahead of the real price in the DOM, so a positional selector returns that
+   * one number for every SKU. Each individual value is plausible — ₹86,990 is a real laptop price
+   * — and against the cross-retailer median most of them are inside 5x. Only the *repetition* is
+   * impossible.
+   *
+   * Identical prices across SKUs are not by themselves suspicious, which is why the bar is this
+   * high: on the live board the three MacBook Air M5 colour variants carry one identical price at
+   * every retailer, 15-16% of each catalogue. Half of a catalogue at one exact rupee value is
+   * three times that and has no honest reading left.
+   */
+  readonly maxRepeatedPriceShare: number;
+
+  /**
+   * Distinct priced SKUs a retailer needs before the repeated-price rule runs on it at all.
+   *
+   * Default 8, matching `minRowsForNullRateCheck` for the same reason: below it the share is
+   * dominated by the sample size rather than by the catalogue. Two SKUs, both a MacBook Air at
+   * one price, is a 100% "placeholder" and also an ordinary Tuesday.
+   */
+  readonly minDistinctSkusForRepeatCheck: number;
+}
+
+/** The defaults. Every number above carries the argument for its value. */
+export const DEFAULT_PLAUSIBILITY_CONFIG: PlausibilityConfig = {
+  implausibleMultiple: 5,
+  minCrossRetailerPrices: 3,
+  maxRepeatedPriceShare: 0.5,
+  minDistinctSkusForRepeatCheck: 8,
+};
+
+/** Fold a partial override onto the defaults. Flat, so a plain spread is the whole merge. */
+export function resolvePlausibilityConfig(
+  overrides?: Partial<PlausibilityConfig>,
+): PlausibilityConfig {
+  return { ...DEFAULT_PLAUSIBILITY_CONFIG, ...overrides };
 }
