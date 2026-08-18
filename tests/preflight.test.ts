@@ -234,6 +234,25 @@ describe('syntheticNumbersAreLabelled', () => {
     expect(syntheticNumbersAreLabelled(facts).passed).toBe(false);
   });
 
+  it('accepts a real count labelled as verbatim, now that real captures exist', () => {
+    // Before live data every number here was generated, so "does it say SYNTHETIC" was a
+    // complete test. examples/README.md broke that: it reports real row counts, and the
+    // check demanded a synthetic label it would have been a lie to add.
+    const facts = cleanRepo();
+    facts.trackedText.set('examples/README.md', 'Three captures, 20 rows each, verbatim from the collectors.');
+    facts.trackedFiles = [...facts.trackedText.keys()];
+
+    expect(syntheticNumbersAreLabelled(facts).passed).toBe(true);
+  });
+
+  it('still fails a count that claims no provenance at all', () => {
+    const facts = cleanRepo();
+    facts.trackedText.set('RESULTS.md', 'We caught 60 of 80.');
+    facts.trackedFiles = [...facts.trackedText.keys()];
+
+    expect(syntheticNumbersAreLabelled(facts).passed).toBe(false);
+  });
+
   it('accepts a labelled count', () => {
     const facts = cleanRepo();
     facts.trackedText.set('RESULTS.md', 'SYNTHETIC corpus — 60 of 80 breaks caught.');

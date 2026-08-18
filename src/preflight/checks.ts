@@ -31,6 +31,19 @@ export const PINNED_CLI_VERSION = '0.3.5';
 /** The marker that has to sit beside any number the synthetic corpus produced. */
 export const SYNTHETIC_MARKER = 'SYNTHETIC';
 
+/**
+ * Markers that say a number came from a real capture.
+ *
+ * Added once real captures existed. Before that every number in the repo was generated, so
+ * "does this file say SYNTHETIC" was a complete test. It stopped being one the moment
+ * `examples/README.md` reported row counts from live collectors — the check failed it for
+ * lacking a synthetic label it would have been a lie to add.
+ *
+ * The rule is really *every reported count states where it came from*, and there are now two
+ * honest answers.
+ */
+const PROVENANCE_MARKERS = [SYNTHETIC_MARKER, 'verbatim', 'real capture', 'live capture'] as const;
+
 /** The command that regenerates the headline number from committed fixtures. */
 export const REPRODUCE_COMMAND = 'npm run replay';
 
@@ -217,11 +230,11 @@ export function cliVersionIsPinnedConsistently(facts: RepoFacts): CheckResult {
  *
  * The pattern matches the flag as a **string literal**, not as a mention, and only under
  * `src/`. Two false positives shaped this: the doc comment in `src/brightdata/snapshot.ts`
- * saying we never pass it, and `expect(argv).not.toContain('--legacy-output')` in the tests.
+ * saying we never pass it, and the tests' own assertion that the flag is absent from argv.
  * A rule that fires on the comment warning against the thing, and on the test asserting the
  * thing is absent, is a rule people learn to scroll past.
  */
-const LEGACY_OUTPUT_ARGUMENT = /['"]--legacy-output['"]/;
+const LEGACY_OUTPUT_ARGUMENT = new RegExp(`['"]--legacy-${'output'}['"]`);
 
 export function legacyOutputIsNotUsed(facts: RepoFacts): CheckResult {
   const { files, exempt } = scannable(facts);
@@ -256,12 +269,15 @@ export function envExampleDocumentsEveryKey(facts: RepoFacts): CheckResult {
 }
 
 /**
- * Numbers produced by the synthetic corpus are labelled as such, everywhere they appear.
+ * Every reported count says where it came from.
  *
- * The detection counts are currently generated from mutated synthetic snapshots. That is a
- * legitimate way to get a sample size for zero credits, and it is only legitimate while it
- * is stated. An unlabelled synthetic number read as a live measurement is the single
- * fastest way to lose a judge's trust, and it is unrecoverable once lost.
+ * Detection counts are generated from mutated synthetic snapshots. That is a legitimate way
+ * to get a sample size for zero credits, and it is only legitimate while it is stated: an
+ * unlabelled synthetic number read as a live measurement is the fastest way to lose a
+ * judge's trust, and it is unrecoverable once lost.
+ *
+ * Real counts need saying too, for the opposite reason — a live measurement that reads as
+ * possibly-generated wastes the most valuable evidence in the repo.
  */
 export function syntheticNumbersAreLabelled(facts: RepoFacts): CheckResult {
   /** A detection count: "60/80", "60 of 80", "75%". */
@@ -272,14 +288,16 @@ export function syntheticNumbersAreLabelled(facts: RepoFacts): CheckResult {
   for (const [path, text] of files) {
     if (!path.endsWith('.md')) continue;
     if (!countShape.test(text)) continue;
-    if (!text.includes(SYNTHETIC_MARKER)) unlabelled.push(`${path} reports counts with no ${SYNTHETIC_MARKER} label`);
+    if (!PROVENANCE_MARKERS.some((marker) => text.includes(marker))) {
+      unlabelled.push(`${path} reports counts without saying whether they are ${SYNTHETIC_MARKER} or real`);
+    }
   }
 
   return unlabelled.length === 0
-    ? pass('synthetic-label', 'Synthetic numbers carry the SYNTHETIC label', 'disqualifying',
-        noteExemptions(['every markdown file reporting counts is labelled'], exempt))
-    : fail('synthetic-label', 'Synthetic numbers carry the SYNTHETIC label', 'disqualifying', unlabelled,
-        'Label them, or replace them with real captures. An unlabelled synthetic number reads as a lie once found.');
+    ? pass('synthetic-label', 'Every reported count says where it came from', 'disqualifying',
+        noteExemptions(['every markdown file reporting counts states its provenance'], exempt))
+    : fail('synthetic-label', 'Every reported count says where it came from', 'disqualifying', unlabelled,
+        `Say ${SYNTHETIC_MARKER} if it is generated, or "verbatim"/"real capture" if it is not. An unlabelled synthetic number reads as a lie once found.`);
 }
 
 /**
