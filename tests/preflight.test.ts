@@ -1,0 +1,277 @@
+/**
+ * The precautions are only worth anything if they actually fire. Each case below is a way
+ * this submission could realistically have been lost, reproduced as a value.
+ */
+
+import { describe, expect, it } from 'vitest';
+
+import {
+  ALL_CHECKS,
+  PINNED_CLI_VERSION,
+  REPRODUCE_COMMAND,
+  runPreflight,
+} from '../src/preflight/index.js';
+import {
+  cliVersionIsPinnedConsistently,
+  committedEvidenceSurvivesClone,
+  envExampleDocumentsEveryKey,
+  headlineNumberIsReproducible,
+  internalDocsAreNotTracked,
+  legacyOutputIsNotUsed,
+  noSecretIsTracked,
+  syntheticNumbersAreLabelled,
+} from '../src/preflight/checks.js';
+import type { RepoFacts } from '../src/preflight/index.js';
+
+/** A repo with nothing wrong with it. Every test starts here and breaks one thing. */
+function cleanRepo(overrides: Partial<RepoFacts> = {}): RepoFacts {
+  const trackedText = new Map<string, string>([
+    ['README.md', `Run \`${REPRODUCE_COMMAND}\` to reproduce. SYNTHETIC corpus: 60/80 caught.`],
+    ['src/brightdata/cli.ts', `const CLI = '@brightdata/cli@${PINNED_CLI_VERSION}';`],
+    ['.env.example', 'BRIGHTDATA_API_KEY=\nBRIGHTDATA_COLLECTOR_ID='],
+    ['fixtures/snapshots/DEMO/a.json', '{"rows":[]}'],
+  ]);
+
+  return {
+    trackedFiles: [...trackedText.keys()],
+    trackedText,
+    ignoredPaths: new Set(['.env']),
+    envKeys: ['BRIGHTDATA_API_KEY', 'BRIGHTDATA_COLLECTOR_ID'],
+    envExampleKeys: ['BRIGHTDATA_API_KEY', 'BRIGHTDATA_COLLECTOR_ID'],
+    resolvedCliVersion: PINNED_CLI_VERSION,
+    ...overrides,
+  };
+}
+
+/** Adds one tracked file to an otherwise clean repo. */
+function withFile(path: string, contents: string): RepoFacts {
+  const base = cleanRepo();
+  base.trackedText.set(path, contents);
+  base.trackedFiles = [...base.trackedText.keys()];
+  return base;
+}
+
+describe('the clean baseline', () => {
+  it('passes every check, so a later failure means the repo changed and not the fixture', () => {
+    const report = runPreflight(cleanRepo());
+    const failures = report.results.filter((r) => !r.passed).map((r) => r.id);
+
+    expect(failures).toEqual([]);
+    expect(report.ok).toBe(true);
+    expect(report.results).toHaveLength(ALL_CHECKS.length);
+  });
+});
+
+describe('noSecretIsTracked', () => {
+  it('catches a uuid-shaped token committed inside a fixture', () => {
+    const result = noSecretIsTracked(
+      withFile('fixtures/snapshots/DEMO/b.json', '{"token":"3f8a1c2e-9b4d-4f6a-8e1c-77d2b0a5e913"}'),
+    );
+
+    expect(result.passed).toBe(false);
+    expect(result.severity).toBe('disqualifying');
+    expect(result.evidence[0]).toContain('fixtures/snapshots/DEMO/b.json:1');
+  });
+
+  it('catches an assigned api key in a script', () => {
+    const result = noSecretIsTracked(withFile('scripts/run.sh', 'BRIGHTDATA_API_KEY=abcd1234efgh5678'));
+    expect(result.passed).toBe(false);
+  });
+
+  it('catches a bearer header pasted into a doc', () => {
+    const result = noSecretIsTracked(
+      withFile('NOTES.md', 'curl -H "Authorization: Bearer sk-live-0123456789abcdef" ...'),
+    );
+    expect(result.passed).toBe(false);
+  });
+
+  it('does not flag .env.example, which documents key names with empty values', () => {
+    const facts = cleanRepo();
+    facts.trackedText.set('.env.example', 'BRIGHTDATA_API_KEY=3f8a1c2e-9b4d-4f6a-8e1c-77d2b0a5e913');
+    expect(noSecretIsTracked(facts).passed).toBe(true);
+  });
+
+  it('does not flag lockfile integrity hashes', () => {
+    const facts = cleanRepo();
+    facts.trackedText.set('package-lock.json', '{"integrity":"' + 'a'.repeat(64) + '"}');
+    facts.trackedFiles = [...facts.trackedText.keys()];
+    expect(noSecretIsTracked(facts).passed).toBe(true);
+  });
+
+  it('fails when .env is untracked but not ignored, because that is one git add away', () => {
+    const result = noSecretIsTracked(cleanRepo({ ignoredPaths: new Set() }));
+
+    expect(result.passed).toBe(false);
+    expect(result.evidence.join(' ')).toContain('not matched by .gitignore');
+  });
+
+  it('tells you to rotate the key, not just to delete the line', () => {
+    const result = noSecretIsTracked(withFile('a.ts', 'BRIGHTDATA_API_KEY=abcd1234efgh5678'));
+    expect(result.remedy).toContain('rotate');
+  });
+});
+
+describe('internalDocsAreNotTracked', () => {
+  it('catches the internal working folder being committed', () => {
+    const facts = cleanRepo();
+    facts.trackedFiles = [...facts.trackedFiles, 'docs/notes/FINAL.md'];
+
+    const result = internalDocsAreNotTracked(facts);
+    expect(result.passed).toBe(false);
+    expect(result.evidence).toContain('docs/notes/FINAL.md');
+  });
+
+  it('does not confuse a path that merely starts with the same letters', () => {
+    const facts = cleanRepo();
+    facts.trackedFiles = [...facts.trackedFiles, 'docsite/index.html'];
+    expect(internalDocsAreNotTracked(facts).passed).toBe(true);
+  });
+});
+
+describe('committedEvidenceSurvivesClone', () => {
+  it('catches the real bug: a fixture tracked today but matched by an ignore rule', () => {
+    const facts = cleanRepo({ ignoredPaths: new Set(['.env', 'fixtures/snapshots/DEMO/a.json']) });
+
+    const result = committedEvidenceSurvivesClone(facts);
+    expect(result.passed).toBe(false);
+    expect(result.remedy).toContain('Root-anchor');
+  });
+
+  it('fails when there are no fixtures at all, because the number is then unreproducible', () => {
+    const facts = cleanRepo();
+    facts.trackedText.delete('fixtures/snapshots/DEMO/a.json');
+    facts.trackedFiles = [...facts.trackedText.keys()];
+
+    expect(committedEvidenceSurvivesClone(facts).passed).toBe(false);
+  });
+
+  it('reports how many survived, so the count can be eyeballed against expectation', () => {
+    expect(committedEvidenceSurvivesClone(cleanRepo()).evidence[0]).toContain('1 fixture');
+  });
+});
+
+describe('cliVersionIsPinnedConsistently', () => {
+  it('catches a README pinning a different version from the code', () => {
+    const result = cliVersionIsPinnedConsistently(
+      withFile('README.md', 'npx -p @brightdata/cli@0.2.9 bdata scraper run'),
+    );
+
+    expect(result.passed).toBe(false);
+    expect(result.evidence.join(' ')).toContain('0.2.9');
+  });
+
+  it('catches the machine having resolved a version other than the pin', () => {
+    const result = cliVersionIsPinnedConsistently(cleanRepo({ resolvedCliVersion: '0.4.0' }));
+
+    expect(result.passed).toBe(false);
+    expect(result.evidence.join(' ')).toContain('0.4.0');
+  });
+
+  it('treats an unresolvable CLI as nothing to contradict, since a fresh clone has none', () => {
+    expect(cliVersionIsPinnedConsistently(cleanRepo({ resolvedCliVersion: null })).passed).toBe(true);
+  });
+});
+
+describe('legacyOutputIsNotUsed', () => {
+  it('catches --legacy-output in a code path', () => {
+    const result = legacyOutputIsNotUsed(withFile('src/brightdata/heal.ts', "args.push('--legacy-output');"));
+
+    expect(result.passed).toBe(false);
+    expect(result.evidence).toContain('src/brightdata/heal.ts');
+  });
+
+  it('allows a source comment that warns against the flag', () => {
+    // The real case that made this rule specific: src/brightdata/snapshot.ts documents that
+    // we never pass it, and the first version of the check flagged that comment.
+    const facts = withFile('src/brightdata/snapshot.ts', '/** We never pass `--legacy-output`. */');
+    expect(legacyOutputIsNotUsed(facts).passed).toBe(true);
+  });
+
+  it('allows documentation to name the flag while warning against it', () => {
+    expect(legacyOutputIsNotUsed(withFile('README.md', 'Never pass --legacy-output.')).passed).toBe(true);
+  });
+});
+
+describe('envExampleDocumentsEveryKey', () => {
+  it('catches a key the code reads but the example never mentions', () => {
+    const result = envExampleDocumentsEveryKey(
+      cleanRepo({ envKeys: ['BRIGHTDATA_API_KEY', 'BRIGHTDATA_UNLOCKER_ZONE'] }),
+    );
+
+    expect(result.passed).toBe(false);
+    expect(result.evidence.join(' ')).toContain('BRIGHTDATA_UNLOCKER_ZONE');
+  });
+
+  it('does not mind the example documenting more than is currently set', () => {
+    expect(envExampleDocumentsEveryKey(cleanRepo({ envKeys: [] })).passed).toBe(true);
+  });
+});
+
+describe('syntheticNumbersAreLabelled', () => {
+  it('catches a detection count reported with no SYNTHETIC label', () => {
+    const facts = cleanRepo();
+    facts.trackedText.set('RESULTS.md', 'The detector caught 60/80 breaks.');
+    facts.trackedFiles = [...facts.trackedText.keys()];
+
+    const result = syntheticNumbersAreLabelled(facts);
+    expect(result.passed).toBe(false);
+    expect(result.severity).toBe('disqualifying');
+  });
+
+  it('catches a bare percentage too', () => {
+    const facts = cleanRepo();
+    facts.trackedText.set('RESULTS.md', 'Detection rate: 75%.');
+    facts.trackedFiles = [...facts.trackedText.keys()];
+
+    expect(syntheticNumbersAreLabelled(facts).passed).toBe(false);
+  });
+
+  it('accepts a labelled count', () => {
+    const facts = cleanRepo();
+    facts.trackedText.set('RESULTS.md', 'SYNTHETIC corpus — 60 of 80 breaks caught.');
+    facts.trackedFiles = [...facts.trackedText.keys()];
+
+    expect(syntheticNumbersAreLabelled(facts).passed).toBe(true);
+  });
+
+  it('ignores source files, which are full of numbers that are not claims', () => {
+    expect(syntheticNumbersAreLabelled(withFile('src/x.ts', 'const ratio = 60 / 80;')).passed).toBe(true);
+  });
+});
+
+describe('headlineNumberIsReproducible', () => {
+  it('fails when the README states a number without the command that regenerates it', () => {
+    const facts = cleanRepo();
+    facts.trackedText.set('README.md', 'SYNTHETIC: 60/80 breaks caught.');
+
+    const result = headlineNumberIsReproducible(facts);
+    expect(result.passed).toBe(false);
+    expect(result.remedy).toContain(REPRODUCE_COMMAND);
+  });
+
+  it('fails when there is no README at all', () => {
+    const facts = cleanRepo();
+    facts.trackedText.delete('README.md');
+    expect(headlineNumberIsReproducible(facts).passed).toBe(false);
+  });
+});
+
+describe('severity', () => {
+  it('lets weak failures through and stops disqualifying ones', () => {
+    const weakOnly = runPreflight(cleanRepo({ resolvedCliVersion: '0.4.0' }));
+    expect(weakOnly.ok).toBe(true);
+    expect(weakOnly.weakFailures).toBe(1);
+
+    const hard = runPreflight(cleanRepo({ ignoredPaths: new Set() }));
+    expect(hard.ok).toBe(false);
+    expect(hard.disqualifyingFailures).toBeGreaterThan(0);
+  });
+
+  it('reports disqualifying checks before weak ones, so the eye lands on them first', () => {
+    const results = runPreflight(cleanRepo()).results;
+    const lastHard = results.map((r) => r.severity).lastIndexOf('disqualifying');
+    const firstWeak = results.map((r) => r.severity).indexOf('weak');
+
+    expect(lastHard).toBeLessThan(firstWeak);
+  });
+});
