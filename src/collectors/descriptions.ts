@@ -29,29 +29,44 @@ export const MAX_DESCRIPTION_CHARS = 500;
  *   generating that failure in the first place is cheaper than detecting it.
  */
 const SHARED = [
-  'Extract one row for this single laptop product page.',
-  'Fields: title (product name from the page heading);',
-  'price (current selling price in rupees, digits only, no symbol or commas);',
-  'list_price (struck-through MRP if shown, else null);',
-  'currency (always INR);',
-  'in_stock (true when buy/add-to-cart is active, false when out of stock).',
-  'Use null for any field this page does not show.',
-  'Ignore prices in related or recommended product carousels.',
+  'Extract one row from this laptop product page.',
+  'Fields: title; price (selling price in rupees, digits only);',
+  'list_price (struck-through MRP, else null); currency (INR);',
+  'in_stock (true when buy/add-to-cart is active).',
+  'Return null for anything the page does not show — never a placeholder or 0.',
+  "Prefer the page's JSON-LD Product block.",
 ].join(' ');
 
 /**
- * Per-retailer additions, each earned by something observed on that site.
+ * Per-retailer additions, each earned by something observed on the live site during the URL
+ * harvest on 19 Aug. The evidence is in `docs/data/sku-harvest-notes.md`.
  *
- * Reliance Digital gates price display behind a delivery pincode. That matters more than it
- * looks: a pincode-gated page returns an empty price field on a perfectly healthy scraper,
- * which is a false alarm the detector would otherwise fire on every night. Telling the
- * generated scraper to return null explicitly at least makes the two cases identical rather
- * than letting it substitute a placeholder that reads as a real price.
+ * Every one of these is the same failure shape — **a green job with empty or wrong cells** —
+ * which is the exact thing this project exists to catch. Three of them are cheaper to
+ * prevent at generation time than to detect afterwards, and the fourth is the one we already
+ * admit we cannot detect at all:
+ *
+ * - **Croma** serves HTTP 200 with a *well-formed* Product record whose `name` is the literal
+ *   string `"undefined"` for products that no longer exist. Not an error page — a valid
+ *   record full of nothing. Its JSON-LD is also syntactically invalid on every PDP
+ *   (unescaped control characters, a trailing brace), so a strict parse throws and every
+ *   Croma field comes back null on a perfectly healthy page.
+ * - **Reliance Digital** server-renders conditionally on request headers. The same URL in the
+ *   same second returns a real Product block to a full browser header set and a shell with
+ *   `product.loading: true` to a bare request. A Code worker that cannot set those headers
+ *   returns null for all 19 rows, on a `ready` snapshot. The price itself is *not* pincode
+ *   gated, contrary to what we assumed: it sits in the server-rendered `offers.price`, and
+ *   it is the on-screen element that goes blank.
+ * - **Vijay Sales** ships a hard-coded `86,990` beside "Lorem ipsum" in a best-sellers widget
+ *   on every page including 404s, and it precedes the real price in the DOM. A positional
+ *   selector returns it for all 20 SKUs: stable, plausible, wrong, and carrying no nulls for
+ *   a null-rate check to see. This is `list-price-captured`, our declared blind spot, sitting
+ *   on a live site — which is why the instruction to avoid it is here rather than in a note.
  */
 export const COLLECTOR_DESCRIPTIONS: Record<Retailer, string> = {
-  croma: SHARED,
-  reliance_digital: `${SHARED} Price may need a pincode; return null if none is shown.`,
-  vijay_sales: `${SHARED} Take price from the main buy box, not an EMI or bank-offer line.`,
+  croma: `${SHARED} A 200 can carry a record whose name is literally "undefined" — that product is gone, return null for every field. The JSON-LD is often malformed; decode tolerantly.`,
+  reliance_digital: `${SHARED} Price is in the server-rendered JSON-LD offers.price, not the on-screen element. Send full browser headers; a bare request returns a shell with no product data.`,
+  vijay_sales: `${SHARED} Ignore the best-sellers widget: it hard-codes 86,990 beside "Lorem ipsum" on every page and precedes the real price in the DOM. Take price only from the main buy box.`,
 };
 
 /** Names the collectors get, so a heal months later can be matched to a retailer by eye. */

@@ -36,8 +36,36 @@ describe('collector descriptions', () => {
     expect(new Set(names).size).toBe(RETAILERS.length);
   });
 
-  it('tells reliance digital what to do about the pincode price gate', () => {
-    expect(COLLECTOR_DESCRIPTIONS.reliance_digital).toContain('pincode');
+  // Each of the three below was observed on the live site during the 19 Aug URL harvest, and
+  // each produces the same shape of failure: a job that reports ready with empty or wrong
+  // cells. They are asserted here so a later edit to the descriptions cannot quietly drop the
+  // one clause that stops a known hazard.
+
+  it('tells croma that a 200 with name "undefined" is a dead product, not a row', () => {
+    expect(COLLECTOR_DESCRIPTIONS.croma).toContain('undefined');
+    expect(COLLECTOR_DESCRIPTIONS.croma).toMatch(/malformed|tolerant/i);
+  });
+
+  it('sends reliance digital to the server-rendered JSON-LD rather than the on-screen price', () => {
+    // Its SSR is header-conditional: a bare request gets a shell with no product data, and
+    // the on-screen price element is the one that goes blank. offers.price does not.
+    expect(COLLECTOR_DESCRIPTIONS.reliance_digital).toContain('offers.price');
+    expect(COLLECTOR_DESCRIPTIONS.reliance_digital).toContain('headers');
+  });
+
+  it('warns vijay sales off the placeholder that precedes the real price', () => {
+    // 86,990 hard-coded beside "Lorem ipsum" on every page including 404s. Stable, plausible,
+    // wrong, and carrying no nulls — our declared blind spot, live on a real site.
+    expect(COLLECTOR_DESCRIPTIONS.vijay_sales).toContain('86,990');
+    expect(COLLECTOR_DESCRIPTIONS.vijay_sales).toContain('buy box');
+  });
+
+  it('tells every collector to return null rather than a placeholder', () => {
+    // The detector counts nulls. A scraper that substitutes 0 or a placeholder for a missing
+    // value does not degrade the signal, it removes it.
+    for (const retailer of RETAILERS) {
+      expect(COLLECTOR_DESCRIPTIONS[retailer]).toMatch(/never a placeholder/);
+    }
   });
 });
 
