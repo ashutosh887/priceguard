@@ -15,7 +15,8 @@
     "replay": "tsx src/cli/replay.ts",
     "fixtures:generate": "tsx src/replay/generate-fixtures.ts",
     "watch:once": "tsx src/cli/watch.ts",
-    "board": "tsx src/cli/board.ts"
+    "board": "tsx src/cli/board.ts",
+    "seeds": "tsx src/cli/seeds.ts"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",

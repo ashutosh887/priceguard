@@ -1,0 +1,51 @@
+/**
+ * `npm run seeds` — harvest file in, committed collector input out.
+ *
+ * Reads `docs/data/skus.json` (internal, gitignored) and writes `seeds/*.txt` (committed,
+ * one URL per line, the format `scraper run --input-file` reads). Prints what one run of
+ * every collector will cost in page loads *before* anything is spent.
+ */
+
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { execFileSync } from 'node:child_process';
+
+import {
+  costOfOneRun,
+  parseHarvest,
+  renderSeedFile,
+  splitIntoSeedFiles,
+  validateHarvest,
+} from '../seeds/index.js';
+
+const HARVEST = 'docs/data/skus.json';
+
+function main(): void {
+  const root = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
+
+  let skus;
+  try {
+    skus = parseHarvest(JSON.parse(readFileSync(join(root, HARVEST), 'utf8')));
+  } catch (error) {
+    console.error(`\ncannot read ${HARVEST}: ${(error as Error).message}\n`);
+    process.exit(1);
+  }
+
+  const problems = validateHarvest(skus);
+  for (const problem of problems) console.warn(`  warn  ${problem}`);
+
+  const seeds = splitIntoSeedFiles(skus);
+  for (const seed of seeds) {
+    const path = join(root, seed.path);
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, renderSeedFile(seed));
+  }
+
+  const cost = costOfOneRun(seeds);
+  console.log(`\n${skus.length} SKUs → ${seeds.length} seed files\n`);
+  for (const seed of seeds) console.log(`  ${seed.path.padEnd(30)} ${String(seed.urls.length).padStart(3)} URLs`);
+  console.log(`\n  one run of every collector costs ${cost.pageLoads} page loads (1 credit each).`);
+  console.log(`  the run/heal/verify loop bills three times over, so budget ~${cost.pageLoads * 3} for one full repair.\n`);
+}
+
+main();
