@@ -1,0 +1,30 @@
+{
+  "_comment": "Written by `npm run collectors:create`. These are custom Scraper Studio collectors, built with `bdata scraper create` from the descriptions in src/collectors/descriptions.ts \u2014 not pre-built Scrapers Library entries. The id is what survives a heal.",
+  "cliVersion": "0.3.5",
+  "collectors": {
+    "croma": {
+      "collectorId": "c_msz0s41t1e9x7iko4o",
+      "name": "mpl-croma-laptop-pdp",
+      "viewUrl": "https://brightdata.com/cp/scrapers/c_msz0s41t1e9x7iko4o",
+      "createdAt": "2026-08-18T18:52:23.297Z",
+      "scraperType": "PDP",
+      "seedFile": "seeds/croma.txt"
+    },
+    "reliance_digital": {
+      "collectorId": "c_msz0s7tt1xi6d8igif",
+      "name": "mpl-reliance-digital-laptop-pdp",
+      "viewUrl": "https://brightdata.com/cp/scrapers/c_msz0s7tt1xi6d8igif",
+      "createdAt": "2026-08-18T18:52:28.193Z",
+      "scraperType": "PDP",
+      "seedFile": "seeds/reliance-digital.txt"
+    },
+    "vijay_sales": {
+      "collectorId": "c_msz0s665f574kacpo",
+      "name": "mpl-vijay-sales-laptop-pdp",
+      "viewUrl": "https://brightdata.com/cp/scrapers/c_msz0s665f574kacpo",
+      "createdAt": "2026-08-18T18:52:26.045Z",
+      "scraperType": "PDP",
+      "seedFile": "seeds/vijay-sales.txt"
+    }
+  }
+}

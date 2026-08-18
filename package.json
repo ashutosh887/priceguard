@@ -18,7 +18,8 @@
     "board": "tsx src/cli/board.ts",
     "seeds": "tsx src/cli/seeds.ts",
     "collectors:create": "tsx src/cli/create-collectors.ts",
-    "budget": "npx -p @brightdata/cli@0.3.5 bdata budget"
+    "budget": "npx -p @brightdata/cli@0.3.5 bdata budget",
+    "capture": "tsx src/cli/run.ts"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",
