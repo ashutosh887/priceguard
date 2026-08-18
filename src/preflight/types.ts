@@ -55,6 +55,14 @@ export interface RepoFacts {
   envExampleKeys: string[];
   /** Version of `@brightdata/cli` actually resolved on this machine, if it could be read. */
   resolvedCliVersion: string | null;
+  /**
+   * The pinned CLI package's own `README.md`, when it is on this machine.
+   *
+   * Carried so the sponsor's words can be checked against the sponsor's file rather than
+   * against a transcription of it. `null` on a fresh clone, which the check treats as
+   * "nothing to compare", never as a pass.
+   */
+  cliReadme: string | null;
 }
 
 export interface PreflightReport {

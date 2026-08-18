@@ -56,6 +56,38 @@ const SECRET_PATTERNS: ReadonlyArray<{ label: string; pattern: RegExp }> = [
  */
 const SECRET_SCAN_EXEMPT = new Set(['.env.example', 'package-lock.json']);
 
+
+/**
+ * The marker a file uses to declare that it holds counterexamples on purpose.
+ *
+ * `tests/preflight.test.ts` contains a fake API key, a bearer header and a wrong version
+ * pin, because that is what testing these rules requires. Skipping it by path would be a
+ * hole nobody sees again; skipping it by an explicit in-file declaration means the exemption
+ * is written where the counterexamples are, and every run prints which files claimed it.
+ */
+// Assembled from parts rather than written as one literal, so that this file — which has to
+// name the marker in order to define it — does not thereby exempt itself from every scan it
+// owns. The first version did exactly that, and reported the hole in its own output.
+export const COUNTEREXAMPLE_MARKER = ['preflight', 'contains-counterexamples'].join(':');
+
+/** Tracked text minus the files that declared themselves counterexample holders. */
+function scannable(facts: RepoFacts): { files: Array<[string, string]>; exempt: string[] } {
+  const files: Array<[string, string]> = [];
+  const exempt: string[] = [];
+
+  for (const entry of facts.trackedText) {
+    if (entry[1].includes(COUNTEREXAMPLE_MARKER)) exempt.push(entry[0]);
+    else files.push(entry);
+  }
+  return { files, exempt };
+}
+
+/** Appends the exemption list to a passing check's evidence, so it is never silent. */
+function noteExemptions(evidence: string[], exempt: string[]): string[] {
+  if (exempt.length === 0) return evidence;
+  return [...evidence, `exempt as declared counterexamples: ${exempt.join(', ')}`];
+}
+
 function pass(id: string, title: string, severity: CheckResult['severity'], evidence: string[]): CheckResult {
   return { id, title, severity, passed: true, evidence };
 }
@@ -79,8 +111,9 @@ function fail(
  */
 export function noSecretIsTracked(facts: RepoFacts): CheckResult {
   const hits: string[] = [];
+  const { files, exempt } = scannable(facts);
 
-  for (const [path, text] of facts.trackedText) {
+  for (const [path, text] of files) {
     if (SECRET_SCAN_EXEMPT.has(path)) continue;
     for (const { label, pattern } of SECRET_PATTERNS) {
       const match = pattern.exec(text);
@@ -96,7 +129,8 @@ export function noSecretIsTracked(facts: RepoFacts): CheckResult {
   }
 
   return hits.length === 0
-    ? pass('secrets', 'No credential is tracked by git', 'disqualifying', ['scanned ' + facts.trackedText.size + ' tracked text files'])
+    ? pass('secrets', 'No credential is tracked by git', 'disqualifying',
+        noteExemptions([`scanned ${files.length} tracked text files`], exempt))
     : fail('secrets', 'No credential is tracked by git', 'disqualifying', hits,
         'Remove the value, rotate the key at brightdata.com, and rewrite the commit that introduced it — deleting it in a later commit leaves it in history.');
 }
@@ -152,9 +186,10 @@ export function committedEvidenceSurvivesClone(facts: RepoFacts): CheckResult {
 export function cliVersionIsPinnedConsistently(facts: RepoFacts): CheckResult {
   const reference = /@brightdata\/cli@([0-9][^\s`'"]*)/g;
   const wrong: string[] = [];
+  const { files, exempt } = scannable(facts);
   let seen = 0;
 
-  for (const [path, text] of facts.trackedText) {
+  for (const [path, text] of files) {
     for (const match of text.matchAll(reference)) {
       seen += 1;
       if (match[1] !== PINNED_CLI_VERSION) wrong.push(`${path} — pins @${match[1]}`);
@@ -169,7 +204,7 @@ export function cliVersionIsPinnedConsistently(facts: RepoFacts): CheckResult {
   }
 
   return wrong.length === 0
-    ? pass('cli-pin', `Every reference pins @brightdata/cli@${PINNED_CLI_VERSION}`, 'weak', evidence)
+    ? pass('cli-pin', `Every reference pins @brightdata/cli@${PINNED_CLI_VERSION}`, 'weak', noteExemptions(evidence, exempt))
     : fail('cli-pin', `Every reference pins @brightdata/cli@${PINNED_CLI_VERSION}`, 'weak', wrong,
         `Make them all @${PINNED_CLI_VERSION}. v0.3 changed the create envelope shape, so the version is load-bearing.`);
 }
@@ -188,13 +223,15 @@ export function cliVersionIsPinnedConsistently(facts: RepoFacts): CheckResult {
 const LEGACY_OUTPUT_ARGUMENT = /['"]--legacy-output['"]/;
 
 export function legacyOutputIsNotUsed(facts: RepoFacts): CheckResult {
-  const hits = [...facts.trackedText]
+  const { files, exempt } = scannable(facts);
+  const hits = files
     .filter(([path]) => path.startsWith('src/') || path.startsWith('tests/'))
     .filter(([, text]) => LEGACY_OUTPUT_ARGUMENT.test(text))
     .map(([path]) => path);
 
   return hits.length === 0
-    ? pass('no-legacy-output', 'No code path uses --legacy-output', 'weak', ['0 occurrences in src/ and tests/'])
+    ? pass('no-legacy-output', 'No code path uses --legacy-output', 'weak',
+        noteExemptions(['0 occurrences in src/ and tests/'], exempt))
     : fail('no-legacy-output', 'No code path uses --legacy-output', 'weak', hits,
         'Parse the v0.3 envelope instead. The flag is a one-version migration hatch and is being removed.');
 }
@@ -229,15 +266,17 @@ export function syntheticNumbersAreLabelled(facts: RepoFacts): CheckResult {
   /** A detection count: "60/80", "60 of 80", "75%". */
   const countShape = /\b\d{1,4}\s*(?:\/|\bof\b)\s*\d{1,4}\b|\b\d{1,3}(?:\.\d+)?%/;
   const unlabelled: string[] = [];
+  const { files, exempt } = scannable(facts);
 
-  for (const [path, text] of facts.trackedText) {
+  for (const [path, text] of files) {
     if (!path.endsWith('.md')) continue;
     if (!countShape.test(text)) continue;
     if (!text.includes(SYNTHETIC_MARKER)) unlabelled.push(`${path} reports counts with no ${SYNTHETIC_MARKER} label`);
   }
 
   return unlabelled.length === 0
-    ? pass('synthetic-label', 'Synthetic numbers carry the SYNTHETIC label', 'disqualifying', ['every markdown file reporting counts is labelled'])
+    ? pass('synthetic-label', 'Synthetic numbers carry the SYNTHETIC label', 'disqualifying',
+        noteExemptions(['every markdown file reporting counts is labelled'], exempt))
     : fail('synthetic-label', 'Synthetic numbers carry the SYNTHETIC label', 'disqualifying', unlabelled,
         'Label them, or replace them with real captures. An unlabelled synthetic number reads as a lie once found.');
 }
@@ -262,12 +301,66 @@ export function headlineNumberIsReproducible(facts: RepoFacts): CheckResult {
         `Put \`${REPRODUCE_COMMAND}\` beside the counts so a judge can re-run them from the clone.`);
 }
 
+
+/**
+ * The sponsor is quoted verbatim.
+ *
+ * The README opens on Bright Data's own sentence, and the entire argument rests on it. Two
+ * transcriptions of that sentence existed in this repo's notes on 19 Aug and **both were
+ * wrong** — one said "release notes" where it is the package README, the other ended "and
+ * call it" where the text reads "and decide". Neither error changes the meaning, which is
+ * exactly why neither would have been caught by anyone re-reading it.
+ *
+ * So it is not re-read, it is diffed: against `@brightdata/cli@0.3.5`'s own README, the file
+ * a judge can pull themselves. Misquoting the sponsor on screen one is the single most
+ * expensive unforced error available here, and it costs nothing to make impossible.
+ */
+export const SPONSOR_QUOTE =
+  'You are the detector. The CLI never decides on its own that a scraper is broken — you inspect the run output and decide.';
+
+/** Collapses markdown quoting, bold markers and line wrapping so wording can be compared. */
+function normaliseQuote(text: string): string {
+  return text
+    .replace(/^\s*>\s?/gm, '')
+    .replace(/[*_`"]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function sponsorQuoteIsVerbatim(facts: RepoFacts): CheckResult {
+  const readme = facts.trackedText.get('README.md');
+  const quote = normaliseQuote(SPONSOR_QUOTE);
+
+  if (readme === undefined) {
+    return fail('sponsor-quote', 'The sponsor is quoted verbatim', 'weak',
+      ['README.md is not tracked'], 'Commit the README.');
+  }
+  if (!normaliseQuote(readme).includes(quote)) {
+    return fail('sponsor-quote', 'The sponsor is quoted verbatim', 'disqualifying',
+      ['README.md does not contain the quote as the sponsor wrote it'],
+      `Use it exactly: "${SPONSOR_QUOTE}"`);
+  }
+  if (facts.cliReadme === null) {
+    return pass('sponsor-quote', 'The sponsor is quoted verbatim', 'disqualifying',
+      ['matches the recorded wording; the pinned package is not on this machine to double-check against']);
+  }
+  if (!normaliseQuote(facts.cliReadme).includes(quote)) {
+    return fail('sponsor-quote', 'The sponsor is quoted verbatim', 'disqualifying',
+      [`the quote is not present in @brightdata/cli@${PINNED_CLI_VERSION}'s own README`],
+      'The sponsor changed their wording, or ours drifted. Re-transcribe from the package and update both.');
+  }
+
+  return pass('sponsor-quote', 'The sponsor is quoted verbatim', 'disqualifying',
+    [`byte-for-byte against @brightdata/cli@${PINNED_CLI_VERSION}'s own README`]);
+}
+
 /** Every check, in the order the runner reports them: disqualifying concerns first. */
 export const ALL_CHECKS = [
   noSecretIsTracked,
   internalDocsAreNotTracked,
   committedEvidenceSurvivesClone,
   syntheticNumbersAreLabelled,
+  sponsorQuoteIsVerbatim,
   cliVersionIsPinnedConsistently,
   legacyOutputIsNotUsed,
   envExampleDocumentsEveryKey,

@@ -1,6 +1,10 @@
 /**
  * The precautions are only worth anything if they actually fire. Each case below is a way
  * this submission could realistically have been lost, reproduced as a value.
+ *
+ * preflight:contains-counterexamples — this file holds a fake API key, a bearer header, a
+ * wrong version pin and an unlabelled count on purpose. The marker is what keeps preflight
+ * from flagging its own test suite, and every run prints that this file claimed it.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -12,6 +16,8 @@ import {
   runPreflight,
 } from '../src/preflight/index.js';
 import {
+  COUNTEREXAMPLE_MARKER,
+  SPONSOR_QUOTE,
   cliVersionIsPinnedConsistently,
   committedEvidenceSurvivesClone,
   envExampleDocumentsEveryKey,
@@ -19,6 +25,7 @@ import {
   internalDocsAreNotTracked,
   legacyOutputIsNotUsed,
   noSecretIsTracked,
+  sponsorQuoteIsVerbatim,
   syntheticNumbersAreLabelled,
 } from '../src/preflight/checks.js';
 import type { RepoFacts } from '../src/preflight/index.js';
@@ -26,7 +33,7 @@ import type { RepoFacts } from '../src/preflight/index.js';
 /** A repo with nothing wrong with it. Every test starts here and breaks one thing. */
 function cleanRepo(overrides: Partial<RepoFacts> = {}): RepoFacts {
   const trackedText = new Map<string, string>([
-    ['README.md', `Run \`${REPRODUCE_COMMAND}\` to reproduce. SYNTHETIC corpus: 60/80 caught.`],
+    ['README.md', `> ${SPONSOR_QUOTE}\n\nRun \`${REPRODUCE_COMMAND}\` to reproduce. SYNTHETIC corpus: 60/80 caught.`],
     ['src/brightdata/cli.ts', `const CLI = '@brightdata/cli@${PINNED_CLI_VERSION}';`],
     ['.env.example', 'BRIGHTDATA_API_KEY=\nBRIGHTDATA_COLLECTOR_ID='],
     ['fixtures/snapshots/DEMO/a.json', '{"rows":[]}'],
@@ -39,6 +46,7 @@ function cleanRepo(overrides: Partial<RepoFacts> = {}): RepoFacts {
     envKeys: ['BRIGHTDATA_API_KEY', 'BRIGHTDATA_COLLECTOR_ID'],
     envExampleKeys: ['BRIGHTDATA_API_KEY', 'BRIGHTDATA_COLLECTOR_ID'],
     resolvedCliVersion: PINNED_CLI_VERSION,
+    cliReadme: `The heal docs say: **${SPONSOR_QUOTE}** and more.`,
     ...overrides,
   };
 }
@@ -273,5 +281,63 @@ describe('severity', () => {
     const firstWeak = results.map((r) => r.severity).indexOf('weak');
 
     expect(lastHard).toBeLessThan(firstWeak);
+  });
+});
+
+describe('sponsorQuoteIsVerbatim', () => {
+  it('catches the paraphrase that actually happened — "and call it" for "and decide"', () => {
+    const facts = cleanRepo();
+    facts.trackedText.set('README.md', '> You are the detector. The CLI never decides on its own that a scraper is broken — you inspect the run output and call it.');
+
+    const result = sponsorQuoteIsVerbatim(facts);
+    expect(result.passed).toBe(false);
+    expect(result.severity).toBe('disqualifying');
+  });
+
+  it('sees through markdown quoting, bold markers and line wrapping', () => {
+    const facts = cleanRepo();
+    facts.trackedText.set('README.md', [
+      '> **"You are the detector.** The CLI never decides on its own that a scraper is',
+      '> broken — you inspect the run output and decide."',
+    ].join('\n'));
+
+    expect(sponsorQuoteIsVerbatim(facts).passed).toBe(true);
+  });
+
+  it('fails if the sponsor no longer says it, so a changed upstream is noticed and not assumed', () => {
+    const facts = cleanRepo({ cliReadme: 'A rewritten README that no longer contains the sentence.' });
+    expect(sponsorQuoteIsVerbatim(facts).passed).toBe(false);
+  });
+
+  it('passes on wording alone when the pinned package is not on this machine', () => {
+    const result = sponsorQuoteIsVerbatim(cleanRepo({ cliReadme: null }));
+
+    expect(result.passed).toBe(true);
+    expect(result.evidence.join(' ')).toContain('not on this machine');
+  });
+});
+
+describe('the counterexample exemption', () => {
+  it('skips a file that declares it holds counterexamples', () => {
+    const facts = withFile('tests/rules.test.ts', `// ${COUNTEREXAMPLE_MARKER}\nBRIGHTDATA_API_KEY=abcd1234efgh5678`);
+    expect(noSecretIsTracked(facts).passed).toBe(true);
+  });
+
+  it('names every exempt file in the evidence, so the exemption is never silent', () => {
+    const facts = withFile('tests/rules.test.ts', `// ${COUNTEREXAMPLE_MARKER}\nnothing to see`);
+    expect(noSecretIsTracked(facts).evidence.join(' ')).toContain('tests/rules.test.ts');
+  });
+
+  it('does not let the rules file exempt itself merely by defining the marker', () => {
+    // The first version built COUNTEREXAMPLE_MARKER as one string literal, so checks.ts
+    // matched its own marker and dropped out of every scan it owns — visible only because
+    // the runner prints exemptions.
+    const facts = withFile('src/preflight/checks.ts', "const M = ['preflight', 'contains-counterexamples'].join(':');\nBRIGHTDATA_API_KEY=abcd1234efgh5678");
+    expect(noSecretIsTracked(facts).passed).toBe(false);
+  });
+
+  it('still scans every file that did not declare it', () => {
+    const facts = withFile('tests/rules.test.ts', 'BRIGHTDATA_API_KEY=abcd1234efgh5678');
+    expect(noSecretIsTracked(facts).passed).toBe(false);
   });
 });

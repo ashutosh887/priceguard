@@ -27,8 +27,12 @@ function render(result: CheckResult): string {
   const lines = [`  ${mark}  ${result.title}`];
 
   // A passing check earns one dim line of evidence; a failing one earns all of it, because
-  // the next question is always "says who?".
-  const evidence = result.passed ? result.evidence.slice(0, 1) : result.evidence;
+  // the next question is always "says who?". Exemptions are the exception: a rule that
+  // quietly skipped a file has to say so even when it passed, or the escape hatch stops
+  // being an escape hatch and becomes a blind spot.
+  const evidence = result.passed
+    ? [...result.evidence.slice(0, 1), ...result.evidence.slice(1).filter((line) => line.startsWith('exempt'))]
+    : result.evidence;
   for (const line of evidence) lines.push(`        ${DIM}${line}${RESET}`);
   if (!result.passed && result.remedy) lines.push(`        ${BOLD}→${RESET} ${result.remedy}`);
 

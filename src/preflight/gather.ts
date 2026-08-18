@@ -99,6 +99,7 @@ export function gatherRepoFacts(repoRoot: string): RepoFacts {
     envKeys: readEnvKeys(join(repoRoot, '.env')),
     envExampleKeys: readEnvKeys(join(repoRoot, '.env.example')),
     resolvedCliVersion: resolveCliVersion(),
+    cliReadme: readCliReadme(),
   };
 }
 
@@ -136,4 +137,30 @@ function resolveCliVersion(): string | null {
   if (versions.size === 0) return null;
   const list = [...versions];
   return list.find((v) => v !== PINNED_CLI_VERSION) ?? list[0] ?? null;
+}
+
+/** The pinned CLI package's own README, out of the npx cache. `null` if it is not here. */
+function readCliReadme(): string | null {
+  const home = process.env.HOME;
+  if (!home) return null;
+
+  const npxRoot = join(home, '.npm', '_npx');
+  let entries: string[];
+  try {
+    entries = readdirSync(npxRoot);
+  } catch {
+    return null;
+  }
+
+  for (const entry of entries) {
+    const base = join(npxRoot, entry, 'node_modules', '@brightdata', 'cli');
+    try {
+      const version = (JSON.parse(readFileSync(join(base, 'package.json'), 'utf8')) as { version?: string }).version;
+      if (version !== PINNED_CLI_VERSION) continue;
+      return readFileSync(join(base, 'README.md'), 'utf8');
+    } catch {
+      // Not the pinned version, or no README shipped with it.
+    }
+  }
+  return null;
 }
