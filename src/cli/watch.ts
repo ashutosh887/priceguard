@@ -257,8 +257,34 @@ async function evaluateLatest(
   return { snapshot: latest, baseline, status, drift, plausibility };
 }
 
-/** `--break <mutation-id>`, for staging a failure live in the demo. */
+/**
+ * `--break <mutation-id>`, for staging a failure live in the demo.
+ *
+ * The guard below exists because `npm run watch:once --break rows-halved` **silently does
+ * nothing**: npm swallows an unrecognised `--flag` as config and never forwards it, so the
+ * command runs with no staged break and both columns go quiet. That is the worst possible
+ * failure for this particular command — it looks like a working demo of nothing, and it was
+ * found by rehearsing the video rather than by any test.
+ *
+ * npm exposes what it swallowed as `npm_config_break`, so we can catch it exactly and say
+ * what to type instead.
+ */
 function stagedBreakFromArgv(): string | null {
+  const swallowedByNpm = process.env['npm_config_break'];
+  if (swallowedByNpm !== undefined && !process.argv.includes('--break')) {
+    // npm reports a bare `--break rows-halved` as `break=true` and drops the value on the
+    // floor, so the id is genuinely unrecoverable here — say so rather than echoing "true".
+    const suggestion = swallowedByNpm === 'true' ? '<mutation-id>' : swallowedByNpm;
+    console.error(
+      `\n  npm swallowed --break. It needs its own separator:\n\n` +
+        `      npm run watch:once -- --break ${suggestion}\n\n` +
+        `  Without it this runs with no staged break and both watchers go quiet,\n` +
+        `  which looks like a working demo of nothing.\n\n` +
+        `  ids: ${ALL_MUTATIONS.map((m) => m.id).join(", ")}\n`,
+    );
+    process.exit(2);
+  }
+
   const index = process.argv.indexOf('--break');
   if (index === -1) return null;
 

@@ -171,6 +171,16 @@ products, and its JSON-LD is invalid on every PDP, so a strict parse throws and 
 comes back null on a perfectly healthy page. None of the three targets is a pre-built Scrapers
 Library scraper — no Indian retailer appears among the 43 types `bdata pipelines list` returns.
 
+**Why not `google_shopping`?** It is a fair question — Bright Data ships that pre-built type, it
+returns seller, price and availability, and all three of these retailers list there. Two reasons.
+The rules require a custom Scraper Studio scraper, so a pre-built type cannot be the submission.
+More to the point, **an aggregator is the wrong instrument for this measurement.** Google Shopping
+hands you a merchant-level feed that has already been normalised; when Croma's own PDP starts
+returning nulls, the feed either keeps serving a cached price or drops the row, and either way the
+extraction failure has been absorbed before you see it. The detector here measures per-field null
+rate *on the retailer's own page*. That signal only exists at PDP level. Reading the aggregator
+would mean monitoring someone else's scraper instead of ours, which is the thing that breaks.
+
 Real data found two bugs in our own code, both fixed. The row URL arrives nested under `input`, not
 at the top level, which failed the first capture on all 59 rows and cost nothing because the
 envelope was on disk before parsing began. And the SKU key came from each retailer's URL slug, no
