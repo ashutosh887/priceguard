@@ -1,0 +1,32 @@
+[
+  {
+    "title": "Apple MacBook Air (13.6 inch, M5, 16GB, 1TB, macOS Tahoe, Midnight)",
+    "price": 172990,
+    "list_price": 185900,
+    "currency": "INR",
+    "in_stock": false,
+    "input": {
+      "url": "https://www.croma.com/apple-macbook-air-13-6-inch-m5-16gb-1tb-macos-tahoe-midnight-/p/324346"
+    }
+  },
+  {
+    "title": "Apple MDHH4HN/A MacBook Air 13 (10-core Apple M5 Chip/16 GB/512 GB SSD/Mac OS/Liquid Retina), 34.46 cm (13.6 inch), Sky Blue",
+    "price": 13939900,
+    "list_price": 14990000,
+    "currency": "INR",
+    "in_stock": false,
+    "input": {
+      "url": "https://www.reliancedigital.in/product/apple-mdhh4hna-macbook-air-13-10-core-apple-m5-chip16-gb512-gb-ssdmac-osliquid-retina-3446-cm-136-inch-sky-blue-mmc4sg-9969472"
+    }
+  },
+  {
+    "title": "Apple MacBook Air M5 Chip (16GB RAM/ 1TB SSD/ 13\" Liquid Retina Display/ 10 core CPU and 10 core GPU/ Midnight) - MDHF4HN/A",
+    "price": 185900,
+    "list_price": 185900,
+    "currency": "INR",
+    "in_stock": false,
+    "input": {
+      "url": "https://www.vijaysales.com/p/P258892/258891/apple-macbook-air-m5-chip-16gb-ram-1tb-ssd-13-liquid-retina-display-10-core-cpu-and-10-core-gpu-midnight-mdhf4hn-a"
+    }
+  }
+]

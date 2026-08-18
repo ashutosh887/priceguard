@@ -46,9 +46,20 @@ export interface SnapshotContext {
 }
 
 /**
- * Keys we look for in a payload. UNVERIFIED as a group: no collector has been generated
- * yet, so the exact field names Scraper Studio emits are unknown. They are listed here,
- * in one block, so that the first real run is a five-minute edit rather than a rewrite.
+ * Keys we look for in a payload.
+ *
+ * **VERIFIED 2026-08-19** against the first real capture from all three collectors. The
+ * shape Scraper Studio actually emits is:
+ *
+ * ```json
+ * { "title": "…", "price": 172990, "list_price": 185900, "currency": "INR",
+ *   "in_stock": true, "input": { "url": "https://…" } }
+ * ```
+ *
+ * so `title`, `price`, `list_price`, `currency` and `in_stock` are confirmed, and the URL
+ * arrives nested under `input` (see `withEchoedInput`). The remaining aliases stay because
+ * a heal can rename a field — the whole point of this module is that a template change
+ * should cost an edit here, not a rewrite.
  */
 const KEYS = {
   rowContainers: ['data', 'rows', 'results', 'records'],
@@ -216,8 +227,10 @@ function parseRows(raw: readonly unknown[]): ProductRow[] {
 }
 
 function parseRow(raw: unknown, path: string): ProductRow {
-  const row = readRecord(raw);
-  if (row === null) throw new EnvelopeParseError(path, 'a row object', raw);
+  const record = readRecord(raw);
+  if (record === null) throw new EnvelopeParseError(path, 'a row object', raw);
+
+  const row = withEchoedInput(record);
 
   // `url` is an *input* we supply, so it can never legitimately go null (see
   // EXTRACTED_FIELDS in core/types.ts). Missing means the payload is not what we think.
@@ -244,6 +257,30 @@ function parseRow(raw: unknown, path: string): ProductRow {
     currency: parseCurrency(pick(row, KEYS.currency)) ?? price.currency,
     inStock: parseStock(pick(row, KEYS.stock)),
   };
+}
+
+/**
+ * Flattens the `input` echo so the URL we supplied can be found.
+ *
+ * VERIFIED 2026-08-19, from the first real capture of all three collectors. Scraper Studio
+ * does not put the input URL at the top level of a row — it echoes the whole input object
+ * back under `input`:
+ *
+ * ```json
+ * { "title": "…", "price": 172990, "currency": "INR", "input": { "url": "https://…" } }
+ * ```
+ *
+ * The first live run failed on every one of the 59 rows because of this, which is a fair
+ * argument for the rule that the raw envelope is written to disk before a byte of it is
+ * parsed: the fix cost a re-parse, not another 59 credits.
+ *
+ * Top-level keys win over echoed ones. A template that starts emitting `url` directly is
+ * then handled without another change here, and an echoed input can never shadow something
+ * the scraper actually extracted.
+ */
+function withEchoedInput(row: Record<string, unknown>): Record<string, unknown> {
+  const echoed = readRecord(row['input']);
+  return echoed === null ? row : { ...echoed, ...row };
 }
 
 /** A price may be a scalar or a `{ value, currency }` pair; take the currency when it is there. */
