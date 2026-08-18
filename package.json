@@ -1,0 +1,23 @@
+{
+  "name": "scrapeverse",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Drift detection for scrapers that break silently. Bright Data x WeMakeDevs, Into the Scrape-Verse.",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "replay": "tsx src/cli/replay.ts",
+    "fixtures:generate": "tsx src/replay/generate-fixtures.ts",
+    "watch:once": "tsx src/cli/watch.ts",
+    "board": "tsx src/cli/board.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}

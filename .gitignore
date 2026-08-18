@@ -1,0 +1,36 @@
+# Internal working folder — never committed
+docs/
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+credentials.json
+
+# Node
+node_modules/
+dist/
+build/
+.next/
+coverage/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+*.swp
+
+# Raw scraper dumps — root-anchored so committed fixtures/ survives
+/out/
+/snapshots/
