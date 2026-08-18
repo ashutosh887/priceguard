@@ -215,23 +215,24 @@ export function cliVersionIsPinnedConsistently(facts: RepoFacts): CheckResult {
  * It emits the pre-v0.3 bare payload and is documented as temporary, scheduled for removal.
  * Anything built on it is built on a shape that is going away.
  *
- * The pattern matches the flag as a **string literal**, not as a mention. The first version
- * of this check matched any occurrence and immediately flagged the doc comment in
- * `src/brightdata/snapshot.ts` that says we never pass it — a rule that fires on the comment
- * warning against the thing is a rule people learn to ignore.
+ * The pattern matches the flag as a **string literal**, not as a mention, and only under
+ * `src/`. Two false positives shaped this: the doc comment in `src/brightdata/snapshot.ts`
+ * saying we never pass it, and `expect(argv).not.toContain('--legacy-output')` in the tests.
+ * A rule that fires on the comment warning against the thing, and on the test asserting the
+ * thing is absent, is a rule people learn to scroll past.
  */
 const LEGACY_OUTPUT_ARGUMENT = /['"]--legacy-output['"]/;
 
 export function legacyOutputIsNotUsed(facts: RepoFacts): CheckResult {
   const { files, exempt } = scannable(facts);
   const hits = files
-    .filter(([path]) => path.startsWith('src/') || path.startsWith('tests/'))
+    .filter(([path]) => path.startsWith('src/'))
     .filter(([, text]) => LEGACY_OUTPUT_ARGUMENT.test(text))
     .map(([path]) => path);
 
   return hits.length === 0
     ? pass('no-legacy-output', 'No code path uses --legacy-output', 'weak',
-        noteExemptions(['0 occurrences in src/ and tests/'], exempt))
+        noteExemptions(['0 occurrences under src/'], exempt))
     : fail('no-legacy-output', 'No code path uses --legacy-output', 'weak', hits,
         'Parse the v0.3 envelope instead. The flag is a one-version migration hatch and is being removed.');
 }

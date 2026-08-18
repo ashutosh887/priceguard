@@ -135,23 +135,33 @@ function instant(flag: string, raw: string | undefined): Date | undefined {
   return parsed;
 }
 
-/** The store is `<root>/<collectorId>/*.json`, so one collector on disk needs no flag. */
-async function resolveCollectorId(root: string, requested: string | undefined): Promise<string> {
-  if (requested !== undefined && requested !== '') return requested;
+/**
+ * Which collectors feed the board.
+ *
+ * The store is `<root>/<collectorId>/*.json`, and there is **one collector per retailer** —
+ * `scraper create` takes a single URL and builds a template from that one page, so three
+ * retailers means three collectors. The board is a comparison across retailers, so by
+ * default it reads all of them and merges. `--collector` narrows it to one, which is what
+ * you want while checking a single retailer after a heal.
+ *
+ * Merging is safe because the projection buckets rows by `(sku, retailer)` and never looks
+ * at which collector a row arrived in — the retailer is derived from the row's own URL.
+ */
+async function resolveCollectorIds(root: string, requested: string | undefined): Promise<string[]> {
+  if (requested !== undefined && requested !== '') return [requested];
 
   let entries: string[];
   try {
     entries = (await readdir(root, { withFileTypes: true }))
       .filter((entry) => entry.isDirectory())
-      .map((entry) => entry.name);
+      .map((entry) => entry.name)
+      .sort();
   } catch {
     throw new UsageError(`No snapshot store at ${path.resolve(root)}. Pass --root.`);
   }
 
-  const only = entries[0];
-  if (entries.length === 1 && only !== undefined) return only;
   if (entries.length === 0) throw new UsageError(`No collectors found under ${path.resolve(root)}.`);
-  throw new UsageError(`Several collectors under ${root} (${entries.join(', ')}). Pass --collector.`);
+  return entries;
 }
 
 /** The morning after a capture, at 08:40 IST. Rolls to the next day if the capture is later. */
@@ -171,7 +181,7 @@ function morningAfter(capturedAt: string): Date {
 }
 
 interface Source {
-  collectorId: string;
+  collectorIds: string[];
   snapshots: Snapshot[];
   ownPrices: OwnPriceBook;
   ownPriceSource: OwnPriceSource;
@@ -182,14 +192,21 @@ interface Source {
  * Everything the projection needs, resolved once at startup so a bad flag fails before the
  * server binds — and re-read per request so the board picks up new captures.
  */
-async function readSource(options: Options, collectorId: string): Promise<Source> {
-  const snapshots = await new SnapshotStore(options.root).list(collectorId);
+async function readSource(options: Options, collectorIds: string[]): Promise<Source> {
+  const store = new SnapshotStore(options.root);
+  const perCollector = await Promise.all(collectorIds.map((id) => store.list(id)));
+  const snapshots = perCollector
+    .flat()
+    .sort((a, b) => a.capturedAt.localeCompare(b.capturedAt));
+
   const latest = snapshots[snapshots.length - 1];
   if (latest === undefined) {
-    throw new UsageError(`No captures for collector ${collectorId} under ${options.root}.`);
+    throw new UsageError(`No captures for ${collectorIds.join(', ')} under ${options.root}.`);
   }
 
-  const synthetic = isSyntheticCollectorId(collectorId);
+  // Synthetic only if *every* collector on the board is synthetic. A single real capture
+  // mixed in means the banner would be lying about the rest.
+  const synthetic = collectorIds.every((id) => isSyntheticCollectorId(id));
 
   let ownPrices: OwnPriceBook = new Map();
   let ownPriceSource: OwnPriceSource = 'none';
@@ -203,7 +220,7 @@ async function readSource(options: Options, collectorId: string): Promise<Source
   }
 
   return {
-    collectorId,
+    collectorIds,
     snapshots,
     ownPrices,
     ownPriceSource,
@@ -211,8 +228,8 @@ async function readSource(options: Options, collectorId: string): Promise<Source
   };
 }
 
-async function buildView(options: Options, collectorId: string) {
-  const source = await readSource(options, collectorId);
+async function buildView(options: Options, collectorIds: string[]) {
+  const source = await readSource(options, collectorIds);
   return projectBoard({
     snapshots: source.snapshots,
     asOf: source.asOf,
@@ -230,8 +247,8 @@ async function main(): Promise<number> {
     return 0;
   }
 
-  const collectorId = await resolveCollectorId(parsed.root, parsed.collector);
-  const view = await buildView(parsed, collectorId);
+  const collectorIds = await resolveCollectorIds(parsed.root, parsed.collector);
+  const view = await buildView(parsed, collectorIds);
 
   if (parsed.json) {
     process.stdout.write(`${JSON.stringify(view, null, 2)}\n`);
@@ -245,10 +262,10 @@ async function main(): Promise<number> {
   const { url } = await startBoardServer({
     host: parsed.host,
     port: parsed.port,
-    page: async () => renderBoard(await buildView(parsed, collectorId)),
+    page: async () => renderBoard(await buildView(parsed, collectorIds)),
   });
 
-  process.stdout.write(`${banner(view.synthetic, collectorId)}PriceGuard — ${url}\n`);
+  process.stdout.write(`${banner(view.synthetic, collectorIds.join(', '))}PriceGuard — ${url}\n`);
   process.stdout.write(
     `  ${view.rows.length} SKUs · ${view.totals.fresh}/${view.totals.cells} cells confirmed by the ` +
       `${view.latestCapturedAt} run · ${view.totals.stale} stale · ${view.totals.neverConfirmed} never confirmed\n`,

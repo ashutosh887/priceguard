@@ -121,7 +121,14 @@ export type OwnPriceSource = 'none' | 'file' | 'synthetic';
 
 /** Everything one screen of the board needs. Pure data — the renderer adds no facts. */
 export interface BoardView {
-  collectorId: string;
+  /**
+   * Every collector behind this board, sorted.
+   *
+   * Plural because there is one collector per retailer: `scraper create` builds a template
+   * from a single page, so three retailers means three collectors and each one owns exactly
+   * one column.
+   */
+  collectorIds: string[];
   /**
    * True when the captures behind this board were generated rather than scraped.
    *

@@ -179,7 +179,7 @@ describe('projectBoard', () => {
     expect(() => view([])).toThrow(BoardError);
   });
 
-  it('refuses to put two collectors on one grid', () => {
+  it('refuses two collectors feeding the same retailer column', () => {
     expect(() =>
       view([
         night(16, [row('LAP-001', 'croma', 55_790)]),

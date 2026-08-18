@@ -195,3 +195,11 @@ function asString(value: unknown, where: string): string {
   if (typeof value !== 'string' || value.trim() === '') throw new TypeError(`${where} must be a non-empty string`);
   return value;
 }
+
+export {
+  applySkuJoin,
+  joinTableFromHarvest,
+  normaliseUrl,
+  parseJoinTable,
+} from './join.js';
+export type { JoinOutcome, SkuJoinEntry, SkuJoinTable } from './join.js';

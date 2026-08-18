@@ -14,11 +14,13 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { basename, join } from 'node:path';
 
 import { parseSnapshotEnvelope, retailerFromUrl } from '../brightdata/index.js';
+import { applySkuJoin, parseJoinTable } from '../seeds/index.js';
 import { SnapshotStore } from '../store/index.js';
 import type { Retailer } from '../core/types.js';
 
 const RUNS_DIR = 'docs/runs';
 const LIVE_STORE = 'snapshots';
+const JOIN_TABLE = 'seeds/skus.json';
 
 const DIM = '\u001b[2m';
 const BOLD = '\u001b[1m';
@@ -71,6 +73,7 @@ async function main(): Promise<void> {
   const root = repoRoot();
   const ids = collectorIdByRetailer(root);
   const store = new SnapshotStore(join(root, LIVE_STORE));
+  const joinTable = parseJoinTable(JSON.parse(readFileSync(join(root, JOIN_TABLE), 'utf8')));
 
   const files = readdirSync(join(root, RUNS_DIR))
     .filter((f) => f.startsWith('scraper-run-') && f.endsWith('.json'))
@@ -88,15 +91,23 @@ async function main(): Promise<void> {
       continue;
     }
 
-    const snapshot = parseSnapshotEnvelope(raw, {
+    const parsed = parseSnapshotEnvelope(raw, {
       snapshotId: basename(file, '.json').replace('scraper-run-', 'run-'),
       collectorId: ids[retailer],
       capturedAt: capturedAtFrom(file),
     });
 
+    // The cross-retailer key is ours, not the platform's — see src/seeds/join.ts. Applied
+    // here so everything downstream (baseline, watchers, board) speaks one SKU vocabulary.
+    const { snapshot, unmatched } = applySkuJoin(parsed, joinTable);
+
     const path = await store.save(snapshot);
     const priced = snapshot.rows.filter((r) => r.price !== null).length;
     console.log(`  ${retailer.padEnd(18)} ${String(snapshot.rows.length).padStart(3)} rows, ${priced} priced ${DIM}→ ${path}${RESET}`);
+    if (unmatched.length > 0) {
+      console.log(`  ${' '.repeat(18)} ${RED}${unmatched.length} URL(s) not in ${JOIN_TABLE}${RESET}${DIM} — they stay as their own board rows${RESET}`);
+      for (const url of unmatched.slice(0, 3)) console.log(`  ${' '.repeat(20)} ${DIM}${url}${RESET}`);
+    }
   }
 
   console.log(`\n  ${BOLD}npm run watch:once${RESET} to read them.\n`);

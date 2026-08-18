@@ -12,6 +12,7 @@ import { execFileSync } from 'node:child_process';
 
 import {
   costOfOneRun,
+  joinTableFromHarvest,
   parseHarvest,
   renderSeedFile,
   splitIntoSeedFiles,
@@ -19,6 +20,7 @@ import {
 } from '../seeds/index.js';
 
 const HARVEST = 'docs/data/skus.json';
+const JOIN_TABLE = 'seeds/skus.json';
 
 function main(): void {
   const root = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
@@ -41,9 +43,15 @@ function main(): void {
     writeFileSync(path, renderSeedFile(seed));
   }
 
+  // The cross-retailer join, committed beside the seeds. Without it the board cannot put one
+  // laptop's three prices on one line — see src/seeds/join.ts.
+  const joinPath = join(root, JOIN_TABLE);
+  writeFileSync(joinPath, `${JSON.stringify(joinTableFromHarvest(skus), null, 2)}\n`);
+
   const cost = costOfOneRun(seeds);
   console.log(`\n${skus.length} SKUs → ${seeds.length} seed files\n`);
   for (const seed of seeds) console.log(`  ${seed.path.padEnd(30)} ${String(seed.urls.length).padStart(3)} URLs`);
+  console.log(`  ${JOIN_TABLE.padEnd(30)} the cross-retailer SKU join`);
   console.log(`\n  one run of every collector costs ${cost.pageLoads} page loads (1 credit each).`);
   console.log(`  the run/heal/verify loop bills three times over, so budget ~${cost.pageLoads * 3} for one full repair.\n`);
 }
