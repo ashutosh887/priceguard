@@ -1,0 +1,503 @@
+{
+  "snapshotId": "synthetic_night_05",
+  "collectorId": "SYNTHETIC-DEMO",
+  "capturedAt": "2026-08-12T02:14:00.000Z",
+  "status": "ready",
+  "rows": [
+    {
+      "sku": "LAP-001",
+      "retailer": "croma",
+      "url": "https://www.croma.example/p/lap-001",
+      "title": "Lenovo IdeaPad Slim 3 15.6\" i5-1235U 16GB 512GB SSD",
+      "price": 55490,
+      "listPrice": 60090,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "LAP-001",
+      "retailer": "reliance_digital",
+      "url": "https://www.reliancedigital.example/p/lap-001",
+      "title": "Lenovo IdeaPad Slim 3 15.6\" i5-1235U 16GB 512GB SSD",
+      "price": 55090,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "LAP-001",
+      "retailer": "vijay_sales",
+      "url": "https://www.vijaysales.example/p/lap-001",
+      "title": "Lenovo IdeaPad Slim 3 15.6\" i5-1235U 16GB 512GB SSD",
+      "price": 55290,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "LAP-002",
+      "retailer": "croma",
+      "url": "https://www.croma.example/p/lap-002",
+      "title": "HP Pavilion 14 i5-1340P 16GB 512GB SSD",
+      "price": 68190,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "LAP-002",
+      "retailer": "reliance_digital",
+      "url": "https://www.reliancedigital.example/p/lap-002",
+      "title": "HP Pavilion 14 i5-1340P 16GB 512GB SSD",
+      "price": 65990,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "LAP-002",
+      "retailer": "vijay_sales",
+      "url": "https://www.vijaysales.example/p/lap-002",
+      "title": "HP Pavilion 14 i5-1340P 16GB 512GB SSD",
+      "price": 68890,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "LAP-003",
+      "retailer": "croma",
+      "url": "https://www.croma.example/p/lap-003",
+      "title": "Dell Inspiron 15 3520 i3-1215U 8GB 512GB SSD",
+      "price": 38990,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "LAP-003",
+      "retailer": "reliance_digital",
+      "url": "https://www.reliancedigital.example/p/lap-003",
+      "title": "Dell Inspiron 15 3520 i3-1215U 8GB 512GB SSD",
+      "price": 38890,
+      "listPrice": 43290,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "LAP-003",
+      "retailer": "vijay_sales",
+      "url": "https://www.vijaysales.example/p/lap-003",
+      "title": "Dell Inspiron 15 3520 i3-1215U 8GB 512GB SSD",
+      "price": 39590,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "LAP-004",
+      "retailer": "croma",
+      "url": "https://www.croma.example/p/lap-004",
+      "title": "ASUS Vivobook 16 Ryzen 5 7530U 16GB 512GB SSD",
+      "price": 48690,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "LAP-004",
+      "retailer": "reliance_digital",
+      "url": "https://www.reliancedigital.example/p/lap-004",
+      "title": "ASUS Vivobook 16 Ryzen 5 7530U 16GB 512GB SSD",
+      "price": 50690,
+      "listPrice": 55590,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "LAP-005",
+      "retailer": "croma",
+      "url": "https://www.croma.example/p/lap-005",
+      "title": null,
+      "price": 43490,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "LAP-005",
+      "retailer": "reliance_digital",
+      "url": "https://www.reliancedigital.example/p/lap-005",
+      "title": "Acer Aspire Lite 14 i5-1235U 16GB 512GB SSD",
+      "price": 41590,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "LAP-005",
+      "retailer": "vijay_sales",
+      "url": "https://www.vijaysales.example/p/lap-005",
+      "title": "Acer Aspire Lite 14 i5-1235U 16GB 512GB SSD",
+      "price": 43390,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "LAP-006",
+      "retailer": "croma",
+      "url": "https://www.croma.example/p/lap-006",
+      "title": "Apple MacBook Air 13 M3 8GB 256GB",
+      "price": 98190,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "LAP-006",
+      "retailer": "vijay_sales",
+      "url": "https://www.vijaysales.example/p/lap-006",
+      "title": "Apple MacBook Air 13 M3 8GB 256GB",
+      "price": 99490,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "LAP-007",
+      "retailer": "croma",
+      "url": "https://www.croma.example/p/lap-007",
+      "title": "Apple MacBook Air 15 M3 16GB 512GB",
+      "price": 152990,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "LAP-007",
+      "retailer": "reliance_digital",
+      "url": "https://www.reliancedigital.example/p/lap-007",
+      "title": "Apple MacBook Air 15 M3 16GB 512GB",
+      "price": 145690,
+      "listPrice": 176190,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "LAP-008",
+      "retailer": "croma",
+      "url": "https://www.croma.example/p/lap-008",
+      "title": "HP Victus 15 i5-12450H RTX 3050 16GB 512GB",
+      "price": 62890,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "LAP-008",
+      "retailer": "reliance_digital",
+      "url": "https://www.reliancedigital.example/p/lap-008",
+      "title": "HP Victus 15 i5-12450H RTX 3050 16GB 512GB",
+      "price": 61990,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "LAP-008",
+      "retailer": "vijay_sales",
+      "url": "https://www.vijaysales.example/p/lap-008",
+      "title": "HP Victus 15 i5-12450H RTX 3050 16GB 512GB",
+      "price": 64390,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "LAP-009",
+      "retailer": "croma",
+      "url": "https://www.croma.example/p/lap-009",
+      "title": "Lenovo LOQ 15 i7-13650HX RTX 4060 16GB 512GB",
+      "price": 110890,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "LAP-009",
+      "retailer": "vijay_sales",
+      "url": "https://www.vijaysales.example/p/lap-009",
+      "title": "Lenovo LOQ 15 i7-13650HX RTX 4060 16GB 512GB",
+      "price": 110390,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "LAP-010",
+      "retailer": "croma",
+      "url": "https://www.croma.example/p/lap-010",
+      "title": "ASUS TUF Gaming A15 Ryzen 7 7435HS RTX 4050 16GB",
+      "price": 88790,
+      "listPrice": 105290,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "LAP-010",
+      "retailer": "reliance_digital",
+      "url": "https://www.reliancedigital.example/p/lap-010",
+      "title": "ASUS TUF Gaming A15 Ryzen 7 7435HS RTX 4050 16GB",
+      "price": 86790,
+      "listPrice": 95490,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "LAP-010",
+      "retailer": "vijay_sales",
+      "url": "https://www.vijaysales.example/p/lap-010",
+      "title": "ASUS TUF Gaming A15 Ryzen 7 7435HS RTX 4050 16GB",
+      "price": 91190,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "LAP-011",
+      "retailer": "croma",
+      "url": "https://www.croma.example/p/lap-011",
+      "title": "Dell XPS 13 9340 Ultra 7 155H 16GB 512GB",
+      "price": 157890,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "LAP-011",
+      "retailer": "reliance_digital",
+      "url": "https://www.reliancedigital.example/p/lap-011",
+      "title": "Dell XPS 13 9340 Ultra 7 155H 16GB 512GB",
+      "price": 157690,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "LAP-012",
+      "retailer": "reliance_digital",
+      "url": "https://www.reliancedigital.example/p/lap-012",
+      "title": "MSI Thin 15 i5-12450H RTX 4050 16GB 512GB",
+      "price": 70490,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "LAP-012",
+      "retailer": "vijay_sales",
+      "url": "https://www.vijaysales.example/p/lap-012",
+      "title": "MSI Thin 15 i5-12450H RTX 4050 16GB 512GB",
+      "price": 75090,
+      "listPrice": 83390,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "LAP-013",
+      "retailer": "croma",
+      "url": "https://www.croma.example/p/lap-013",
+      "title": "Samsung Galaxy Book4 15 i5-120U 16GB 512GB",
+      "price": 74390,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "LAP-013",
+      "retailer": "vijay_sales",
+      "url": "https://www.vijaysales.example/p/lap-013",
+      "title": "Samsung Galaxy Book4 15 i5-120U 16GB 512GB",
+      "price": 76590,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "LAP-014",
+      "retailer": "croma",
+      "url": "https://www.croma.example/p/lap-014",
+      "title": "Lenovo ThinkPad E14 Gen 5 Ryzen 5 7530U 16GB",
+      "price": 68790,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "LAP-014",
+      "retailer": "reliance_digital",
+      "url": "https://www.reliancedigital.example/p/lap-014",
+      "title": "Lenovo ThinkPad E14 Gen 5 Ryzen 5 7530U 16GB",
+      "price": 65990,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "LAP-014",
+      "retailer": "vijay_sales",
+      "url": "https://www.vijaysales.example/p/lap-014",
+      "title": "Lenovo ThinkPad E14 Gen 5 Ryzen 5 7530U 16GB",
+      "price": 67290,
+      "listPrice": 81290,
+      "currency": null,
+      "inStock": true
+    },
+    {
+      "sku": "LAP-015",
+      "retailer": "croma",
+      "url": "https://www.croma.example/p/lap-015",
+      "title": "HP 15s Ryzen 3 7320U 8GB 512GB SSD",
+      "price": 33490,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "LAP-015",
+      "retailer": "reliance_digital",
+      "url": "https://www.reliancedigital.example/p/lap-015",
+      "title": "HP 15s Ryzen 3 7320U 8GB 512GB SSD",
+      "price": 31690,
+      "listPrice": 34990,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "LAP-015",
+      "retailer": "vijay_sales",
+      "url": "https://www.vijaysales.example/p/lap-015",
+      "title": "HP 15s Ryzen 3 7320U 8GB 512GB SSD",
+      "price": 32790,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "LAP-016",
+      "retailer": "vijay_sales",
+      "url": "https://www.vijaysales.example/p/lap-016",
+      "title": "Acer Nitro V 15 i5-13420H RTX 4050 16GB 512GB",
+      "price": null,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "LAP-017",
+      "retailer": "croma",
+      "url": "https://www.croma.example/p/lap-017",
+      "title": "ASUS Zenbook 14 OLED Ultra 5 125H 16GB 1TB",
+      "price": 107290,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "LAP-017",
+      "retailer": "reliance_digital",
+      "url": "https://www.reliancedigital.example/p/lap-017",
+      "title": "ASUS Zenbook 14 OLED Ultra 5 125H 16GB 1TB",
+      "price": 101590,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "LAP-017",
+      "retailer": "vijay_sales",
+      "url": "https://www.vijaysales.example/p/lap-017",
+      "title": null,
+      "price": 109090,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "LAP-018",
+      "retailer": "croma",
+      "url": "https://www.croma.example/p/lap-018",
+      "title": "Dell Vostro 3535 Ryzen 5 7530U 16GB 512GB",
+      "price": 47890,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "LAP-018",
+      "retailer": "reliance_digital",
+      "url": "https://www.reliancedigital.example/p/lap-018",
+      "title": "Dell Vostro 3535 Ryzen 5 7530U 16GB 512GB",
+      "price": 46490,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "LAP-019",
+      "retailer": "reliance_digital",
+      "url": "https://www.reliancedigital.example/p/lap-019",
+      "title": "Apple MacBook Pro 14 M3 Pro 18GB 512GB",
+      "price": 191690,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "LAP-019",
+      "retailer": "vijay_sales",
+      "url": "https://www.vijaysales.example/p/lap-019",
+      "title": "Apple MacBook Pro 14 M3 Pro 18GB 512GB",
+      "price": 188590,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "LAP-020",
+      "retailer": "croma",
+      "url": "https://www.croma.example/p/lap-020",
+      "title": "Infinix Zerobook Ultra i9-13900H 32GB 1TB",
+      "price": 86190,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "LAP-020",
+      "retailer": "reliance_digital",
+      "url": "https://www.reliancedigital.example/p/lap-020",
+      "title": "Infinix Zerobook Ultra i9-13900H 32GB 1TB",
+      "price": 85390,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "LAP-020",
+      "retailer": "vijay_sales",
+      "url": "https://www.vijaysales.example/p/lap-020",
+      "title": "Infinix Zerobook Ultra i9-13900H 32GB 1TB",
+      "price": 85890,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    }
+  ],
+  "job": {
+    "pageLoads": 49,
+    "errorCode": null,
+    "errorMessage": null
+  }
+}
