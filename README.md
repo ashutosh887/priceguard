@@ -70,10 +70,10 @@ the per-cell timestamp exists so a stale cell is *visibly* stale rather than sil
 |---|---|
 | **Track** | Spider-Sense (Best Clean Code) |
 | **Bright Data CLI, pinned** | `@brightdata/cli@0.3.5` — the v0.3 envelope shape is version-specific; `--legacy-output` is never used |
-| **Scraper Studio collectors** | Croma `<!-- COLLECTOR_ID_CROMA -->` · Reliance Digital `<!-- COLLECTOR_ID_RELIANCE_DIGITAL -->` · Vijay Sales `<!-- COLLECTOR_ID_VIJAY_SALES -->` |
+| **Scraper Studio collectors** | Croma c_msz0s41t1e9x7iko4o · Reliance Digital c_msz0s7tt1xi6d8igif · Vijay Sales c_msz0s665f574kacpo |
 | **Example structured output** | `<!-- EXAMPLE_OUTPUT_PATH -->` — one real capture, committed |
 | **Reproduce the headline number** | `npm run replay` |
-| **Tests** | `<!-- TEST_COUNT -->`, `npm test` — no network, no credits |
+| **Tests** | 393, `npm test` — no network, no credits |
 | **Runtime dependencies** | none |
 | **Demo video** | `<!-- DEMO_VIDEO_URL -->` |
 
@@ -86,13 +86,28 @@ this repo parses HTML, and there is no BeautifulSoup or Playwright anywhere in i
 
 ```bash
 npx -p @brightdata/cli@0.3.5 bdata scraper create \
-  "https://www.croma.com/<representative-pdp>" \
-  "One row per input URL. Extract: title, the live selling price near the title (NOT the
-   struck-through MRP and NOT any price in the recommendations sidebar), the struck-through
-   MRP separately as list_price, currency code, and availability. Price as a number without
-   a currency symbol. If a field is absent, return null — never substitute another price." \
-  --name morning-price-line-croma --timeout 1200 -o docs/runs/create-croma.json
+  "https://www.croma.com/apple-macbook-air-13-6-inch-m5-16gb-1tb-macos-tahoe-midnight-/p/324346" \
+  "Extract one row from this laptop product page. Fields: title; price (selling price in
+   rupees, digits only); list_price (struck-through MRP, else null); currency (INR);
+   in_stock (true when buy/add-to-cart is active). Return null for anything the page does
+   not show — never a placeholder or 0. Prefer the page's JSON-LD Product block. A 200 can
+   carry a record whose name is literally \"undefined\" — that product is gone, return null
+   for every field. The JSON-LD is often malformed; decode tolerantly." \
+  --name mpl-croma-laptop-pdp --timeout 1500 --pretty \
+  -o docs/runs/create-croma-2026-08-18T18-52-21-721Z.json
 ```
+
+That is the command as it ran, not an illustration — `npm run collectors:create` builds it
+from `src/collectors/descriptions.ts` and the first line of `seeds/croma.txt`. The 500-char
+cap on the description is enforced by a test rather than discovered after paying for a
+generation.
+
+**Every clause after the field list was earned by fetching the live pages first.** Croma
+serves HTTP 200 with a *well-formed* Product record whose `name` is the literal string
+`"undefined"` for products that no longer exist, and its JSON-LD is syntactically invalid on
+every PDP — so a strict parse throws and every Croma field comes back null on a page that is
+perfectly healthy. Neither is guesswork; both are in
+`docs/reference/failure-surface.md`.
 
 **Three collectors, one per retailer.** `scraper create` takes exactly one URL and builds a
 template from one representative page. Three retailers have three unrelated DOMs, so a single
@@ -107,17 +122,18 @@ advance. Committed seed URLs live in `seeds/*.txt`, one URL per line, which is t
 `scraper run --input-file` reads.
 
 ```bash
-npx -p @brightdata/cli@0.3.5 bdata scraper run <collector_id> \
-  --input-file seeds/croma.txt -o docs/runs/run-croma.json
+npx -p @brightdata/cli@0.3.5 bdata scraper run c_msz0s41t1e9x7iko4o \
+  --input-file seeds/croma.txt --timeout 3600 --json \
+  -o docs/runs/scraper-run-2026-08-18T18-56-00-000Z.json
 ```
 
 Studio artefacts, for Rule 5:
 
 | Retailer | Collector | Studio view |
 |---|---|---|
-| Croma | `<!-- COLLECTOR_ID_CROMA -->` | `<!-- COLLECTOR_VIEW_URL_CROMA -->` |
-| Reliance Digital | `<!-- COLLECTOR_ID_RELIANCE_DIGITAL -->` | `<!-- COLLECTOR_VIEW_URL_RELIANCE_DIGITAL -->` |
-| Vijay Sales | `<!-- COLLECTOR_ID_VIJAY_SALES -->` | `<!-- COLLECTOR_VIEW_URL_VIJAY_SALES -->` |
+| Croma | c_msz0s41t1e9x7iko4o | https://brightdata.com/cp/scrapers/c_msz0s41t1e9x7iko4o |
+| Reliance Digital | c_msz0s7tt1xi6d8igif | https://brightdata.com/cp/scrapers/c_msz0s7tt1xi6d8igif |
+| Vijay Sales | c_msz0s665f574kacpo | https://brightdata.com/cp/scrapers/c_msz0s665f574kacpo |
 
 <details>
 <summary><strong>None of the three targets is a pre-built Scrapers Library scraper</strong> — the 43 pre-built types, verbatim from <code>bdata pipelines list</code></summary>
@@ -414,7 +430,7 @@ events measurable offline for zero credits, which is itself the reason there is 
 at all.
 
 **03 · Technical excellence — complete, reliable, well structured?**
-`<!-- TEST_COUNT -->` tests, strict TypeScript with `noUncheckedIndexedAccess` and
+393 tests, strict TypeScript with `noUncheckedIndexedAccess` and
 `exactOptionalPropertyTypes`,
 zero runtime dependencies, one shared type contract, a pure detector, named errors everywhere,
 atomic writes, every threshold justified in the file that holds it, and a reproducible proof
@@ -451,10 +467,10 @@ the approval gate, approve, the same collector id, the board correct again. `<!-
 | Both watchers | committed |
 | Bright Data CLI adapter (no network in tests) | committed |
 | Replay harness + staged-break catalogue + scorer | committed |
-| Tests (`<!-- TEST_COUNT -->`) and strict typecheck | committed |
+| Tests (393) and strict typecheck | committed |
 | Price board | in progress |
 | End-to-end repair path | in progress |
-| Scraper Studio collectors, `seeds/*.txt`, first real capture | pending — `<!-- COLLECTOR_ID_CROMA -->` |
+| Scraper Studio collectors, `seeds/*.txt`, first real capture | pending — c_msz0s41t1e9x7iko4o |
 | Real corpus replacing the synthetic numbers | pending — `<!-- REAL_CORPUS_NUMBERS -->` |
 | Demo video | pending — `<!-- DEMO_VIDEO_URL -->` |
 
