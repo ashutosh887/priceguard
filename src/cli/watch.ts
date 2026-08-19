@@ -21,7 +21,6 @@
  * implausible value (look at it first).
  */
 
-import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -35,6 +34,7 @@ import { createDriftWatcher, createPlausibilityWatcher, statusWatcher } from '..
 import { ALL_MUTATIONS, applyMutation, getMutation } from '../replay/index.js';
 import type { Baseline, ProductRow, Snapshot, Verdict, Watcher } from '../core/types.js';
 import { verdictClassOf } from '../core/types.js';
+import { repoRoot } from './paths.js';
 
 const DIM = '\u001b[2m';
 const BOLD = '\u001b[1m';
@@ -50,9 +50,19 @@ const FIXTURE_STORE = 'fixtures/snapshots';
 
 const COLUMN_WIDTH = 38;
 
-function repoRoot(): string {
-  return execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
-}
+const USAGE = `
+Usage: npm run watch:once -- [options]
+
+  --break <mutation-id>   stage a break on the newest capture before any watcher reads it.
+                          Every watcher gets the identical mutated snapshot, and the id is
+                          named on screen so nobody mistakes it for something the site did.
+  --help
+
+Mutation ids:
+${wrap(ALL_MUTATIONS.map((m) => m.id).join(' '), 72).map((line) => `  ${line}`).join('\n')}
+
+Exit codes: 0 quiet · 1 extraction break, heal it · 2 bad input · 3 implausible value, look first.
+`.trim();
 
 /**
  * Picks the store to read.
@@ -110,7 +120,7 @@ function columnFor(verdict: Verdict): string[] {
 
 /** Visible width, ignoring ANSI escapes, so padding lines up. */
 function visibleLength(text: string): number {
-  return text.replace(/\[[0-9;]*m/g, '').length;
+  return text.replace(/\u001b\[[0-9;]*m/g, '').length;
 }
 
 function padTo(text: string, width: number): string {
@@ -297,6 +307,11 @@ function stagedBreakFromArgv(): string | null {
 }
 
 async function main(): Promise<void> {
+  if (process.argv.includes('--help')) {
+    process.stdout.write(`${USAGE}\n`);
+    return;
+  }
+
   const root = repoRoot();
   const { dir, synthetic } = chooseStore(root);
   const collectors = collectorsIn(dir);

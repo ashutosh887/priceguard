@@ -8,7 +8,6 @@
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { execFileSync } from 'node:child_process';
 
 import {
   costOfOneRun,
@@ -18,12 +17,29 @@ import {
   splitIntoSeedFiles,
   validateHarvest,
 } from '../seeds/index.js';
+import { repoRoot } from './paths.js';
 
 const HARVEST = 'docs/data/skus.json';
 const JOIN_TABLE = 'seeds/skus.json';
 
+const USAGE = `
+Usage: npm run seeds
+
+  Reads ${HARVEST} (internal, gitignored) and rewrites the committed seed files
+  plus ${JOIN_TABLE}. Takes no options, touches no network, spends nothing.
+
+  --help
+
+Exit codes: 0 ok · 1 the harvest file is missing or unreadable.
+`.trim();
+
 function main(): void {
-  const root = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
+  if (process.argv.includes('--help')) {
+    process.stdout.write(`${USAGE}\n`);
+    return;
+  }
+
+  const root = repoRoot();
 
   let skus;
   try {

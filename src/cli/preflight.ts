@@ -6,10 +6,9 @@
  * nothing.
  */
 
-import { execFileSync } from 'node:child_process';
-
 import { gatherRepoFacts, runPreflight } from '../preflight/index.js';
 import type { CheckResult } from '../preflight/index.js';
+import { repoRoot } from './paths.js';
 
 const GREEN = '\u001b[32m';
 const RED = '\u001b[31m';
@@ -17,10 +16,6 @@ const YELLOW = '\u001b[33m';
 const DIM = '\u001b[2m';
 const BOLD = '\u001b[1m';
 const RESET = '\u001b[0m';
-
-function repoRoot(): string {
-  return execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
-}
 
 function render(result: CheckResult): string {
   const mark = result.passed ? `${GREEN}pass${RESET}` : result.severity === 'disqualifying' ? `${RED}FAIL${RESET}` : `${YELLOW}warn${RESET}`;

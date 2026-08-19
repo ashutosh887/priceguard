@@ -364,7 +364,7 @@ function collectQuotes(
 
   for (const row of [...rows, ...peerRows]) {
     if (usablePrice(row) === null) continue;
-    const key = `${row.sku} ${row.retailer}`;
+    const key = `${row.sku}\0${row.retailer}`;
     if (!cells.has(key)) cells.set(key, row);
   }
 
