@@ -1,0 +1,193 @@
+{
+  "snapshotId": "wayback-2017-03",
+  "collectorId": "WAYBACK-CROMA",
+  "capturedAt": "2017-03-01T00:00:00.000Z",
+  "status": "ready",
+  "rows": [
+    {
+      "sku": "croma-196386",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/hitachi-2-ton-rau524avd-zunoh-5200f-split-air-conditioner-white-/p/196386",
+      "title": "Hitachi 2 Ton RAU524AVD Zunoh 5200f Split Air Conditioner (White)",
+      "price": 57990,
+      "listPrice": 59190,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-185543",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/dell-inspiron-3148-11-6-laptop-silver-/p/185543",
+      "title": "Dell Inspiron 3148 11.6",
+      "price": 39590,
+      "listPrice": 40990,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-162933",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/belkin-n300-share-wireless-n+-modem-router/p/162933",
+      "title": "Belkin N300 Share Wireless N+ Modem Router",
+      "price": 994,
+      "listPrice": 4299,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-187985",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/airplus-slider-flpcvr-iphone-6+-tan-brwn/p/187985",
+      "title": "Airplus Slider FlpCvr iPhone 6+ Tan Brwn",
+      "price": 4,
+      "listPrice": 1699,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-196747",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/apple-ipad-pro-wi-fi-256-gb-gold-/p/196747",
+      "title": "Apple iPad Pro Wi-Fi (256 GB, Gold)",
+      "price": 81900,
+      "listPrice": 91900,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-180661",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/asus-transformer-book-t100-10-1-notebook-grey-/p/180661",
+      "title": "Asus Transformer Book T100 10.1",
+      "price": 14944,
+      "listPrice": 34099,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-185484",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/bajaj-majesty-swx-3-sandwich-toaster-white-/p/185484",
+      "title": "Bajaj Majesty SWX 3 Sandwich Toaster (White)",
+      "price": 1249,
+      "listPrice": 1399,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-178297",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/beats-powerbeats-white-earphon/p/178297",
+      "title": "Beats Powerbeats White Earphon",
+      "price": 10990,
+      "listPrice": 13000,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-199818",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/circle-cg-16xr-led-gaming-fan-red-/p/199818",
+      "title": "Circle CG 16XR LED Gaming Fan (Red)",
+      "price": 999,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-199870",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/circle-cg-marksman-4-ultra-speed-gaming-mouse-black-/p/199870",
+      "title": "Circle CG Marksman 4 Ultra Speed Gaming Mouse (Black)",
+      "price": 1799,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-166796",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/croma-crah4047-hair-dryer/p/166796",
+      "title": "Croma CRAH4047 Hair Dryer",
+      "price": 799,
+      "listPrice": 900,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-174092",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/croma-tripod-stand-for-tablet/p/174092",
+      "title": "Croma Tripod Stand For Tablet",
+      "price": 94,
+      "listPrice": 500,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-153807",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/apple-ipod-touch-16gb-space-gray-/p/153807",
+      "title": null,
+      "price": null,
+      "listPrice": null,
+      "currency": null,
+      "inStock": null
+    },
+    {
+      "sku": "croma-183927",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/capdase-pkapmba11-c001-carria-prokeeper-case-for-apple-11-inch-macbook-air-black-/p/183927",
+      "title": "Capdase PKAPMBA11-C001 Carria Prokeeper Case for Apple 11-inch Macbook Air (Black)",
+      "price": 480,
+      "listPrice": 1599,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-171109",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/e-iball-deskset-feather-touch/p/171109",
+      "title": "E-iBall Deskset Feather Touch",
+      "price": 1149,
+      "listPrice": 1349,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-173629",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/hp-laserjet-pro-p1106-printer-black-/p/173629",
+      "title": "HP LaserJet Pro P1106 Printer (Black)",
+      "price": 5999,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-195158",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/daikin-1-5-ton-atf50qrv16-split-air-conditioner-white-/p/195158",
+      "title": "Daikin 1.5 Ton ATF50QRV16 Split Air Conditioner (White)",
+      "price": 46490,
+      "listPrice": 47200,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-193035",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/bluestar-chf500b-500-l-deep-freezer-white-/p/193035",
+      "title": "Bluestar CHF500B 500 L Deep Freezer (White)",
+      "price": 35000,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": false
+    }
+  ],
+  "job": {
+    "pageLoads": null,
+    "errorCode": null,
+    "errorMessage": null
+  }
+}

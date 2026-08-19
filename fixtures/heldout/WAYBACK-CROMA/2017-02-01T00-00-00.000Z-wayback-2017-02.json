@@ -1,0 +1,193 @@
+{
+  "snapshotId": "wayback-2017-02",
+  "collectorId": "WAYBACK-CROMA",
+  "capturedAt": "2017-02-01T00:00:00.000Z",
+  "status": "ready",
+  "rows": [
+    {
+      "sku": "croma-183924",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/ahha-carrier-bag-mac-13inch-black/p/183924",
+      "title": "AHHA Carrier bag Mac 13inch Black",
+      "price": 1399,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-199670",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/apple-watch-series-2-42mm-space-grey-aluminium-case-with-black-woven-nylon-band/p/199670",
+      "title": "Apple Watch Series 2 42mm Space Grey Aluminium Case with Black Woven Nylon Band",
+      "price": 34900,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-184948",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/belkin-car-charger-1amp-black/p/184948",
+      "title": "Belkin Car Charger 1Amp Black",
+      "price": 4,
+      "listPrice": 599,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-196398",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/hitachi-1-5-ton-rau518hth-ace-reidan-split-air-conditioner-white-/p/196398",
+      "title": "Hitachi 1.5 Ton RAU518HTH Ace-Reidan Split Air Conditioner (White)",
+      "price": 44390,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-196441",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/acer-r11-r3-131t-29-4cm-windows-10-pentium-n3700-4gb-500gb-/p/196441",
+      "title": "Acer R11 R3-131T 29.4cm Windows 10 (Pentium N3700, 4GB, 500GB)",
+      "price": 28990,
+      "listPrice": 29499,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-100122",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/glen-3-burner-gl-1035-plhf-gas-stove-stainless-steel-/p/100122",
+      "title": "Glen 3 Burner GL 1035 PLHF Gas Stove (Stainless Steel)",
+      "price": 3445,
+      "listPrice": 6890,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-100104",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/glen-4-burner-gl-1064-tr-built-in-glass-hob/p/100104",
+      "title": "Glen 4 Burner GL 1064 TR Built in Glass Hob",
+      "price": 12510,
+      "listPrice": 13900,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-199263",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/apple-iphone-7-plus-rose-gold-256gb-mobile-phone/p/199263",
+      "title": "Apple iPhone 7 Plus (Rose gold, 256GB) Mobile Phone",
+      "price": 92000,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-193875",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/bosch-9-kg-wap24420in-front-loading-washing-machine-white-/p/193875",
+      "title": "Bosch 9 kg WAP24420IN Front Loading Washing Machine (White)",
+      "price": 62999,
+      "listPrice": 63499,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-181241",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/gm-conv-plug-2pin6a-gm3006/p/181241?",
+      "title": "GM Conv Plug 2Pin6A GM3006",
+      "price": 19,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-168783",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/apple-mc966-13-inch-mac-book-air/p/168783",
+      "title": "Apple MC966 13-inch Mac Book Air",
+      "price": 82994,
+      "listPrice": 89900,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-199959",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/dell-inspiron-14-7460-35-5cm-windows-10-intel-core-i5-8gb-1tb-hdd-/p/199959",
+      "title": "Dell Inspiron 14 7460 35.5cm Windows 10 (Intel Core i5, 8GB, 1TB HDD)",
+      "price": 71590,
+      "listPrice": 75313,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-166367",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/apple-mc505-11-inch-macbook-air/p/166367",
+      "title": "Apple MC505 11-inch Macbook Air",
+      "price": 44994,
+      "listPrice": 72900,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-196745",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/apple-ipad-pro-wi-fi-256-gb-space-grey-/p/196745",
+      "title": "Apple iPad Pro Wi-Fi (256 GB, Space Grey)",
+      "price": 81900,
+      "listPrice": 91900,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-196750",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/apple-ipad-pro-wi-fi-+-cellular-256-gb-gold-/p/196750",
+      "title": "Apple iPad Pro Wi-fi + Cellular (256 GB, Gold)",
+      "price": 93900,
+      "listPrice": 103900,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-178026",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/apple-macbook-air-md712-27cm/p/178026",
+      "title": "Apple Macbook Air MD712 27cm",
+      "price": 62904,
+      "listPrice": 81900,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-168782",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/apple-13-inch-macbook-air-mc965-laptop/p/168782",
+      "title": "Apple 13-inch Macbook Air MC965 Laptop",
+      "price": 59994,
+      "listPrice": 73900,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-178027",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/apple-macbook-air-md760-33cm/p/178027",
+      "title": "Apple Macbook Air MD760 33cm",
+      "price": 37450,
+      "listPrice": 74900,
+      "currency": "INR",
+      "inStock": false
+    }
+  ],
+  "job": {
+    "pageLoads": null,
+    "errorCode": null,
+    "errorMessage": null
+  }
+}

@@ -1,0 +1,193 @@
+{
+  "snapshotId": "wayback-2016-12",
+  "collectorId": "WAYBACK-CROMA",
+  "capturedAt": "2016-12-01T00:00:00.000Z",
+  "status": "ready",
+  "rows": [
+    {
+      "sku": "croma-198389",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/dell-inspiron-3558-z565302hin9-39-62cm-windows-10-intel-core-i3-4gb-1tb-hdd-/p/198389",
+      "title": "Dell Inspiron 3558 (Z565302HIN9) 39.62cm Windows 10 (Intel Core i3, 4GB, 1TB HDD)",
+      "price": 35990,
+      "listPrice": 36190,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-187795",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/hitachi-1-ton-rau012kvea-kampa-inverter-split-air-conditioner-white-/p/187795",
+      "title": "Hitachi 1 Ton RAU012KVEA Kampa Inverter Split Air Conditioner (White)",
+      "price": 41990,
+      "listPrice": 43190,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-199509",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/hp-deskjet-ink-advantage-3776-all-in-one-printer-green-/p/199509",
+      "title": "HP DeskJet Ink Advantage 3776 All-in-One Printer (Green)",
+      "price": 6699,
+      "listPrice": 7176,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-200254",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/apple-macbook-pro-33-78cm-core-i5-8gb-256gb-sdd-macos-sierra-silver-/p/200254",
+      "title": "Apple MacBook Pro 33.78cm (Core i5, 8GB, 256GB SDD, macOS Sierra) (Silver)",
+      "price": 155900,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-140899",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/canon-efs55-250mm-slr-lens/p/140899?",
+      "title": "Canon EFS55 250mm SLR Lens",
+      "price": 17455,
+      "listPrice": 17995,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-199508",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/hp-3775-deskjet-ink-advantage-j9v87b-all-in-one-printer-blue-/p/199508",
+      "title": "HP 3775 DeskJet Ink Advantage J9V87B All-in-One Printer (Blue)",
+      "price": 6699,
+      "listPrice": 7176,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-200250",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/apple-macbook-pro-39-11cm-core-i7-16gb-256gb-ssd-macos-sierra-grey-/p/200250",
+      "title": "Apple MacBook Pro 39.11cm (Core i7, 16GB, 256GB SSD, macOS Sierra) (Grey)",
+      "price": 205900,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-199626",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/apple-watch-nike+-42mm-space-grey-aluminium-case-with-black-cool-grey-nike-sport-band/p/199626",
+      "title": "Apple Watch Nike+ 42mm Space Grey Aluminium Case with Black/Cool Grey Nike Sport Band",
+      "price": 34900,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-198600",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/d-link-dir-842-ac1200-wi-fi-gigabit-router-black-/p/198600?",
+      "title": "D-Link DIR-842 AC1200 Wi-Fi Gigabit Router (Black)",
+      "price": 3999,
+      "listPrice": 5198,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-200506",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/blackberry-dtek-50-black-16gb-/p/200506",
+      "title": "Blackberry DTEK 50 (Black, 16GB)",
+      "price": 21900,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-168430",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/blackberry-play-book-prd-64gb/p/168430?",
+      "title": "Blackberry Play Book PRD 64GB",
+      "price": 5994,
+      "listPrice": 37990,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-183457",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/bosch-6-kg-wax20168in-front-loading-washing-machine-silver-/p/183457",
+      "title": "Bosch 6 Kg WAX20168IN Front Loading Washing Machine (Silver)",
+      "price": 32499,
+      "listPrice": 32999,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-199015",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/braun-mg-5090-multi-groomer-black-/p/199015",
+      "title": "Braun MG 5090 Multi Groomer (Black)",
+      "price": 5795,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-174471",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/apple-2gb-ipod-shuffle-2012-silver-/p/174471",
+      "title": "Apple 2GB iPod Shuffle 2012 (Silver)",
+      "price": 2994,
+      "listPrice": 4300,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-199068",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/croma-crel7324-v-2-101cm-40inches-fhd-led-tv/p/199068",
+      "title": "Croma CREL7324 V.2 101cm (40inches) FHD LED TV",
+      "price": 26990,
+      "listPrice": 30000,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-171035",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/e-intex-m-m-spkr-1825-w-usb/p/171035",
+      "title": "E-Intex M/M Spkr 1825 w USB",
+      "price": 1900,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-178583",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/hp-pav-ts-14b173tu-35cm-with-cc/p/178583",
+      "title": "HP Pav TS 14b173TU 35cm with cc",
+      "price": 36990,
+      "listPrice": 40274,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-194681",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/beats-solo-2-headphones-blue-/p/194681?",
+      "title": "Beats Solo 2 Headphones (Blue)",
+      "price": 14400,
+      "listPrice": 18000,
+      "currency": "INR",
+      "inStock": true
+    }
+  ],
+  "job": {
+    "pageLoads": null,
+    "errorCode": null,
+    "errorMessage": null
+  }
+}

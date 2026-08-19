@@ -1,0 +1,193 @@
+{
+  "snapshotId": "wayback-2016-11",
+  "collectorId": "WAYBACK-CROMA",
+  "capturedAt": "2016-11-01T00:00:00.000Z",
+  "status": "ready",
+  "rows": [
+    {
+      "sku": "croma-188252",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/asus-x200la-kx037h-29-46-cm-laptop-grey-/p/188252",
+      "title": "Asus X200LA-KX037H 29.46 cm Laptop (Grey)",
+      "price": 30490,
+      "listPrice": 31490,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-189867",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/dell-xps-13-i7-8gb-256gb-touch-win-8-1/p/189867",
+      "title": "Dell XPS 13/i7/8GB/256GB/Touch/Win 8.1",
+      "price": 119324,
+      "listPrice": 121466,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-196291",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/chubb-safes-elements-lx-210-el-safe-locker-black-/p/196291",
+      "title": "Chubb Safes Elements LX 210 EL Safe Locker (Black)",
+      "price": 12999,
+      "listPrice": 13500,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-171631",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/dell-xps-15-l502x-15-6-notebook-anodized-aluminium-/p/171631",
+      "title": "Dell XPS 15 (L502x) 15.6",
+      "price": 64790,
+      "listPrice": 65571,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-174587",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/croma-1600w-induction-cooker-black-/p/174587",
+      "title": "Croma 1600W Induction Cooker (Black)",
+      "price": 994,
+      "listPrice": 3500,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-162292",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/croma-12x-36x-binoculars-black-/p/162292",
+      "title": "Croma 12x-36x Binoculars (Black)",
+      "price": 2490,
+      "listPrice": 3500,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-142550",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/apple-imac-mac-application-2-years-/p/142550?",
+      "title": "Apple iMac/Mac Application (2 Years)",
+      "price": 9134,
+      "listPrice": 9140,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-100302",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/bajaj-twister-mixer-grinder-white-/p/100302",
+      "title": "Bajaj Twister Mixer Grinder (White)",
+      "price": 3599,
+      "listPrice": 5599,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-196305",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/casemate-google-cardboard-virtual-reality-black-/p/196305",
+      "title": "Casemate Google Cardboard Virtual Reality (Black)",
+      "price": 1299,
+      "listPrice": 1495,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-199028",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/fitbit-flex-2-fitness-wristband-black-/p/199028",
+      "title": "Fitbit Flex 2 Fitness Wristband (Black)",
+      "price": 8499,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-181365",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/hitachi-s-ac-1-2t-ace-fms-rau514euda-5s/p/181365",
+      "title": "Hitachi S/AC 1.2T ACE FMS RAU514EUDA 5S",
+      "price": 36990,
+      "listPrice": 42200,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-174452",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/bajaj-gx11-mixer-grinder-white-/p/174452",
+      "title": "Bajaj GX11 Mixer Grinder (White)",
+      "price": 4499,
+      "listPrice": 4800,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-168543",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/croma-customer-takeaway-bag-b/p/168543",
+      "title": "Croma Customer Takeaway bag B",
+      "price": 7,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-198999",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/fitbit-charge-2-heart-rate-+-fitness-wristband-large-black-silver-/p/198999?",
+      "title": "Fitbit Charge 2 Heart Rate + Fitness Wristband - Large (Black Silver)",
+      "price": 11999,
+      "listPrice": 14999,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-198464",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/hindware-atlantic%C2%A0hi03pdb30%C2%A03-litre-instant-water-heater-white-/p/198464",
+      "title": "Hindware Atlantic HI03PDB30 3 litre Instant Water Heater (White)",
+      "price": 2999,
+      "listPrice": 4190,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-180761",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/hitachi-510-litres-r-wb550pnd2-frost-free-refrigerator-glass-brown-/p/180761",
+      "title": "Hitachi 510 Litres R-WB550PND2 Frost Free Refrigerator (Glass Brown)",
+      "price": 77250,
+      "listPrice": 83000,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-166793",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/croma-crah4044-lady-shaver-white-/p/166793",
+      "title": "Croma CRAH4044 Lady Shaver (White)",
+      "price": 994,
+      "listPrice": 1200,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-182412",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/hitachi-510-litres-r-wb550pnd2-gbk-frost-free-refrigerator-glass-black-/p/182412",
+      "title": "Hitachi 510 Litres R-WB550PND2-(GBK) Frost Free Refrigerator (Glass Black)",
+      "price": 77250,
+      "listPrice": 83000,
+      "currency": "INR",
+      "inStock": true
+    }
+  ],
+  "job": {
+    "pageLoads": null,
+    "errorCode": null,
+    "errorMessage": null
+  }
+}

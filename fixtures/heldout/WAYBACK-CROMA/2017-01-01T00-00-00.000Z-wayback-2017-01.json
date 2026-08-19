@@ -1,0 +1,193 @@
+{
+  "snapshotId": "wayback-2017-01",
+  "collectorId": "WAYBACK-CROMA",
+  "capturedAt": "2017-01-01T00:00:00.000Z",
+  "status": "ready",
+  "rows": [
+    {
+      "sku": "croma-199070",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/croma-crel7326-80cm-32inches-hd-android-led-tv/p/199070",
+      "title": "Croma CREL7326 80cm (32inches) HD Android LED TV",
+      "price": 20990,
+      "listPrice": 25000,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-155556",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/eveready-2700-series-aa-rechargeable-battery-pack-of-2-/p/155556",
+      "title": "Eveready 2700 Series AA Rechargeable Battery (Pack of 2)",
+      "price": 244,
+      "listPrice": 400,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-200209",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/ferrari-real-carbon-hard-case-for-iphone-7-black-/p/200209",
+      "title": "Ferrari Real Carbon Hard Case For iPhone 7 (Black)",
+      "price": 2499,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-196058",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/fitbit-blaze-band-classic-large-blue-/p/196058?",
+      "title": "Fitbit Blaze Band Classic Large (Blue)",
+      "price": 2999,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-168560",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/hp-507772-b21-1tb-internal-hard-drive/p/168560",
+      "title": "HP 507772-B21 1TB Internal Hard Drive",
+      "price": 4558,
+      "listPrice": 72049,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-194325",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/dell-insp-5558-5thgen-ci3-4-1tb-ubu-wt-c/p/194325",
+      "title": "Dell Insp 5558 5thGEN/CI3/4/1TB/Ubu WT C",
+      "price": 35090,
+      "listPrice": 36090,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-186243",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/apple-mf886hn-a-27-imac-with-retina-5k-display-silver-/p/186243",
+      "title": "Apple MF886HN/A 27",
+      "price": 143920,
+      "listPrice": 179900,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-188972",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/canon-ixus-160-20mp-digital-camera-red-/p/188972",
+      "title": "Canon IXUS 160 20MP Digital Camera (Red)",
+      "price": 5820,
+      "listPrice": 5995,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-199296",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/dell-inspiron-13-5378-33cm-windows-10-intel-core-i7-8gb-1tb-hdd-/p/199296?",
+      "title": "Dell Inspiron 13-5378 33cm Windows 10 (Intel Core i7, 8GB, 1TB HDD)",
+      "price": 77590,
+      "listPrice": 82662,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-194952",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/eureka-forbes-aquaguard-superb-green-ro-water-purifier-white-/p/194952",
+      "title": "Eureka Forbes Aquaguard Superb Green RO Water Purifier (White)",
+      "price": 14699,
+      "listPrice": 14999,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-184143",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/a-o-smith-puritee+-ro-water-purifier-white-/p/184143",
+      "title": "A.O Smith Puritee+ RO Water Purifier (White)",
+      "price": 15994,
+      "listPrice": 20250,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-180037",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/croma-crxt1131-trifold-case-blk-19-9cm/p/180037?",
+      "title": "Croma CRXT1131 Trifold Case Blk 19.9cm",
+      "price": 494,
+      "listPrice": 800,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-194274",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/hitachi-565-litres-r-v610pnd3kx-frost-free-refrigerator-inox-/p/194274?",
+      "title": "Hitachi 565 Litres R-V610PND3KX Frost Free Refrigerator (Inox)",
+      "price": 74500,
+      "listPrice": 80500,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-199680",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/hp-t8w40b-deskjet-ink-advantage-3777-all-in-one-printer-red-/p/199680",
+      "title": "HP T8W40B DeskJet Ink Advantage 3777 All-in-One Printer (Red)",
+      "price": 6499,
+      "listPrice": 7176,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-195449",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/a-o-smith-z6-+-hot-ro-water-purifier/p/195449",
+      "title": "A.O Smith Z6 + Hot RO Water Purifier",
+      "price": 22799,
+      "listPrice": 24500,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-181318",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/e-sony-vaio-sve1413y-b-35-5cm/p/181318",
+      "title": "E- Sony Vaio SVE1413Y/B 35.5cm",
+      "price": 57000,
+      "listPrice": 65990,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-172116",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/elica-builtinhob-3b-vetro75-sp/p/172116",
+      "title": "Elica BuiltinHob 3B Vetro75 SP",
+      "price": 5995,
+      "listPrice": 11990,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-173446",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/gift-philips-earphone-shl1000/p/173446",
+      "title": "GIFT Philips Earphone SHL1000",
+      "price": 1499,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": false
+    }
+  ],
+  "job": {
+    "pageLoads": null,
+    "errorCode": null,
+    "errorMessage": null
+  }
+}

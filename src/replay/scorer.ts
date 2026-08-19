@@ -12,15 +12,9 @@
 import type { Snapshot, Watcher } from '../core/types.js';
 import { classifyCorpus, isSyntheticCollectorId } from './corpus.js';
 import { applyMutation, DEFAULT_SEED, MUTATIONS } from './mutations.js';
-import type { MutationBreakdown, ReplayInput, ReplayReport, WatcherScore } from './types.js';
-
-/** Mutable tally, collapsed into a `WatcherScore` at the end. */
-interface Tally {
-  caught: number;
-  totalBreaks: number;
-  falseAlarms: number;
-  totalOrdinary: number;
-}
+import { emptyTally, record, toScore } from './tally.js';
+import type { Tally } from './tally.js';
+import type { MutationBreakdown, ReplayInput, ReplayReport } from './types.js';
 
 export function replay(input: ReplayInput): ReplayReport {
   const seed = input.seed ?? DEFAULT_SEED;
@@ -32,10 +26,7 @@ export function replay(input: ReplayInput): ReplayReport {
   const skipped = input.snapshots.filter((snapshot) => !isUsableBase(snapshot));
 
   const tallies = new Map<string, Tally>(
-    watchers.map((watcher) => [
-      watcher.name,
-      { caught: 0, totalBreaks: 0, falseAlarms: 0, totalOrdinary: 0 },
-    ]),
+    watchers.map((watcher) => [watcher.name, emptyTally()]),
   );
   const byMutation: MutationBreakdown[] = [];
 
@@ -53,13 +44,7 @@ export function replay(input: ReplayInput): ReplayReport {
         const tally = tallies.get(watcher.name);
         if (tally === undefined) continue;
 
-        if (expectBreak) {
-          tally.totalBreaks += 1;
-          if (verdict.fired) tally.caught += 1;
-        } else {
-          tally.totalOrdinary += 1;
-          if (verdict.fired) tally.falseAlarms += 1;
-        }
+        record(tally, expectBreak, verdict.fired);
         if (verdict.fired) fired.set(watcher.name, (fired.get(watcher.name) ?? 0) + 1);
       }
     }
@@ -99,23 +84,6 @@ export function replay(input: ReplayInput): ReplayReport {
  */
 function isUsableBase(snapshot: Snapshot): boolean {
   return snapshot.provenance === undefined && snapshot.status === 'ready' && snapshot.rows.length > 0;
-}
-
-function toScore(name: string, tally: Tally | undefined): WatcherScore {
-  const counts = tally ?? { caught: 0, totalBreaks: 0, falseAlarms: 0, totalOrdinary: 0 };
-  return {
-    watcher: name,
-    caught: counts.caught,
-    totalBreaks: counts.totalBreaks,
-    falseAlarms: counts.falseAlarms,
-    totalOrdinary: counts.totalOrdinary,
-    catchRate: ratio(counts.caught, counts.totalBreaks),
-    falseAlarmRate: ratio(counts.falseAlarms, counts.totalOrdinary),
-  };
-}
-
-function ratio(numerator: number, denominator: number): number {
-  return denominator === 0 ? 0 : numerator / denominator;
 }
 
 /** Watcher names key every tally and every table column, so collisions must be loud. */

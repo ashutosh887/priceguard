@@ -1,0 +1,193 @@
+{
+  "snapshotId": "wayback-2017-07",
+  "collectorId": "WAYBACK-CROMA",
+  "capturedAt": "2017-07-01T00:00:00.000Z",
+  "status": "ready",
+  "rows": [
+    {
+      "sku": "croma-188189",
+      "retailer": "croma",
+      "url": "https://www.croma.com/cs-soft-back-cover-nexus-5-color/p/188189",
+      "title": "CS Soft Back Cover Nexus 5 Color",
+      "price": 4,
+      "listPrice": 350,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-162002",
+      "retailer": "croma",
+      "url": "https://www.croma.com/croma-crea4071-3-5mm-headphones/p/162002",
+      "title": "Croma CREA4071 3.5mm Headphones",
+      "price": 4,
+      "listPrice": 1200,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-180397",
+      "retailer": "croma",
+      "url": "https://www.croma.com/apple-macbook-pro-me866hn-a-13-3-notebook/p/180397",
+      "title": "Apple MacBook Pro ME866HN/A 13.3",
+      "price": 89994,
+      "listPrice": 124900,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-197794",
+      "retailer": "croma",
+      "url": "https://www.croma.com/harman-kardon-avr-161-s-5-1-channel-audio-video-receiver-black-/p/197794",
+      "title": "Harman Kardon AVR 161 S 5.1 Channel Audio Video Receiver (Black)",
+      "price": 55000,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-198120",
+      "retailer": "croma",
+      "url": "https://www.croma.com/bandridge-5m-hdmi-cable-with-ethernet-hdmi-connector-black-/p/198120",
+      "title": "Bandridge 5m HDMI Cable with Ethernet HDMI Connector (Black)",
+      "price": 1499,
+      "listPrice": 2499,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-200497",
+      "retailer": "croma",
+      "url": "https://www.croma.com/honeywell-2m-audio-aux-cable-black-/p/200497",
+      "title": "Honeywell 2m Audio Aux Cable (Black)",
+      "price": 499,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-200493",
+      "retailer": "croma",
+      "url": "https://www.croma.com/honeywell-3-metres-hdmi-cable-with-ethernet-black-/p/200493",
+      "title": "Honeywell 3 metres HDMI cable with Ethernet (Black)",
+      "price": 999,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-178276",
+      "retailer": "croma",
+      "url": "https://www.croma.com/bandridge-bbm34500w20-2m-hdmi-cable-white-/p/178276",
+      "title": "Bandridge BBM34500W20 2m HDMI Cable (White)",
+      "price": 94,
+      "listPrice": 999,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-178278",
+      "retailer": "croma",
+      "url": "https://www.croma.com/bandridge-bbm39000w02-0-2m-mhl-adapter-white-/p/178278",
+      "title": "Bandridge BBM39000W02 0.2m MHL Adapter (White)",
+      "price": 94,
+      "listPrice": 1999,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-203434",
+      "retailer": "croma",
+      "url": "https://www.croma.com/alba-smart-cloud-camera-white-/p/203434",
+      "title": "Alba Smart Cloud Camera (White)",
+      "price": 4366,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-197130",
+      "retailer": "croma",
+      "url": "https://www.croma.com/godrej-4-channel-720p-hybrid-dvr-cctv-security-kit-white-/p/197130",
+      "title": "Godrej 4 Channel 720P Hybrid DVR CCTV Security Kit (White)",
+      "price": 13799,
+      "listPrice": 22999,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-183182",
+      "retailer": "croma",
+      "url": "https://www.croma.com/croma-crca0063-5200-mah-power-bank-white-/p/183182",
+      "title": "Croma CRCA0063 5200 mAh Power Bank (White)",
+      "price": 794,
+      "listPrice": 1800,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-189945",
+      "retailer": "croma",
+      "url": "https://www.croma.com/croma-ca2266-sync-charge-micro-usb-cable-black-/p/189945",
+      "title": "Croma CA2266 Sync & Charge Micro USB Cable (Black)",
+      "price": 299,
+      "listPrice": 400,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-200935",
+      "retailer": "croma",
+      "url": "https://www.croma.com/croma-crca0070-15000-mah-powerbank-grey-/p/200935",
+      "title": "Croma CRCA0070 15000 mAh Powerbank (Grey)",
+      "price": 2690,
+      "listPrice": 3000,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-202901",
+      "retailer": "croma",
+      "url": "https://www.croma.com/croma-el7329-80cm-32inch-hd-ready-led-tv/p/202901",
+      "title": "Croma EL7329 80cm (32inch) HD Ready LED TV",
+      "price": 15900,
+      "listPrice": 20000,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-202870",
+      "retailer": "croma",
+      "url": "https://www.croma.com/croma-el7067-60cm-24inch-hd-ready-dled-tv/p/202870",
+      "title": "Croma EL7067 60cm (24inch) HD Ready DLED TV",
+      "price": 11200,
+      "listPrice": 14000,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-195093",
+      "retailer": "croma",
+      "url": "https://www.croma.com/fitbit-charge-hr-wristband-small-black-/p/195093",
+      "title": "Fitbit Charge HR Wristband-Small (Black)",
+      "price": 6999,
+      "listPrice": 14999,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-200474",
+      "retailer": "croma",
+      "url": "https://www.croma.com/assassins-creed-syndicate-ps4-/p/200474",
+      "title": "Assassins Creed Syndicate (PS4)",
+      "price": 1299,
+      "listPrice": 1999,
+      "currency": "INR",
+      "inStock": true
+    }
+  ],
+  "job": {
+    "pageLoads": null,
+    "errorCode": null,
+    "errorMessage": null
+  }
+}

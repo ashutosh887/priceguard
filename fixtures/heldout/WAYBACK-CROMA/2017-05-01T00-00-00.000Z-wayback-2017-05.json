@@ -1,0 +1,193 @@
+{
+  "snapshotId": "wayback-2017-05",
+  "collectorId": "WAYBACK-CROMA",
+  "capturedAt": "2017-05-01T00:00:00.000Z",
+  "status": "ready",
+  "rows": [
+    {
+      "sku": "croma-202810",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/dell-inspiron-15-7568-39-62cm-windows-10-intel-core-i5-8gb-500gb-hdd-/p/202810",
+      "title": "Dell Inspiron 15 7568 39.62cm Windows 10 (Intel Core i5, 8GB, 500GB HDD)",
+      "price": 51000,
+      "listPrice": 72958,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-201035",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/croma-crar0211-170-litre-direct-cool-refrigerator-silver-/p/201035",
+      "title": "Croma CRAR0211 170 Litre Direct Cool Refrigerator (Silver)",
+      "price": 11290,
+      "listPrice": 11500,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-199615",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/apple-iphone-6s-plus-space-grey-32gb-mobile-phone/p/199615",
+      "title": "Apple iPhone 6s Plus (Space Grey, 32GB) Mobile Phone",
+      "price": 60000,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-201039",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/croma-crf0023-55w-pedestal-fan-black-/p/201039",
+      "title": "Croma CRF0023 55W Pedestal Fan (Black)",
+      "price": 2490,
+      "listPrice": 2500,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-187810",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/hitachi-1-ton-kampa-split-air-conditioner-white-/p/187810",
+      "title": "Hitachi 1 Ton Kampa Split Air Conditioner (White)",
+      "price": 32990,
+      "listPrice": 33890,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-194377",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/hp-pavilion-23-q142-all-in-one-58-cm-desktop-pc-silver-/p/194377",
+      "title": "HP Pavilion 23-Q142 All-in-One 58 cm Desktop PC (Silver)",
+      "price": 96990,
+      "listPrice": 105074,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-199433",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/beats-ep-on-ear-headphone-red-/p/199433",
+      "title": "Beats EP On-Ear Headphone (Red)",
+      "price": 7900,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-167845",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/braun-cruzer-z60-men%E2%80%99s-shaver/p/167845",
+      "title": "Braun Cruzer Z60 Men’s Shaver",
+      "price": 2999,
+      "listPrice": 5440,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-178873",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/godrej-240-litres-rt-eon-240-p-4-2/p/178873",
+      "title": "Godrej 240 Litres RT Eon 240 P 4.2",
+      "price": 18267,
+      "listPrice": 24200,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-199702",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/dell-inspiron-3558-39-6cm-windows-10-intel-core-i5-4gb-1tb-hdd-/p/199702",
+      "title": "Dell Inspiron 3558 39.6cm Windows 10 (Intel Core i5, 4GB, 1TB HDD)",
+      "price": 48990,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-201668",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/bluestar-5hw12sbtu-1-ton-split-air-conditioner-white-/p/201668",
+      "title": "Bluestar 5HW12SBTU 1 Ton Split Air Conditioner (White)",
+      "price": 34490,
+      "listPrice": 36400,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-199826",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/circle-650-watts-80-plus-bronze-power-supply-black-/p/199826",
+      "title": "Circle 650 Watts 80 Plus Bronze Power Supply (Black)",
+      "price": 5999,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-176010",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/croma-crxh2219-4-2-channel-pc-speaker/p/176010",
+      "title": "Croma CRXH2219 4.2 Channel PC Speaker",
+      "price": 1994,
+      "listPrice": 4000,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-202920",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/asus-a555lf-xx409t-39-62cm-windows-10-intel-core-i3-4gb-1tb-hdd-/p/202920?",
+      "title": "Asus A555LF-XX409T 39.62cm Windows 10 (Intel Core i3, 4GB, 1TB HDD)",
+      "price": 34490,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-195030",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/bajaj-dc2015-icon-digital-43-litre-room-cooler-white-/p/195030",
+      "title": "Bajaj DC2015 ICON Digital 43 Litre Room Cooler (White)",
+      "price": 12890,
+      "listPrice": 12990,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-178909",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/hp-1000-1401au-14-notebook/p/178909",
+      "title": "HP 1000-1401AU 14",
+      "price": 25990,
+      "listPrice": 27277,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-194036",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/amzer-pudding-tpu-case-for-samsung-galaxy-j7-black-/p/194036",
+      "title": "Amzer Pudding TPU Case for Samsung Galaxy J7 (Black)",
+      "price": 399,
+      "listPrice": 499,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-186241",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/apple-mgen2hn-a-mac-mini-with-2-6-ghz-processor-white-/p/186241",
+      "title": "Apple MGEN2HN/A Mac Mini with 2.6 GHz Processor (White)",
+      "price": 49990,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": false
+    }
+  ],
+  "job": {
+    "pageLoads": null,
+    "errorCode": null,
+    "errorMessage": null
+  }
+}

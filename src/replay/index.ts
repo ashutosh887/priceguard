@@ -36,3 +36,34 @@ export { generateSyntheticCorpus, SYNTHETIC_NIGHTS, SYNTHETIC_SEED } from './syn
 export type { SyntheticCorpusOptions } from './synthetic.js';
 export { createRng, hashString, mixSeed } from './rng.js';
 export type { Rng } from './rng.js';
+export { emptyTally, record, toScore } from './tally.js';
+export type { Tally } from './tally.js';
+
+/**
+ * The held-out corpus — a layout change nobody here authored, scored by its own entry point.
+ *
+ * Deliberately a separate surface from `replay()`. That harness is mutation driven and reads its
+ * ground truth off `provenance.expectBreak`; a real archived capture has no mutation and no
+ * provenance, so the two cannot share a scorer without one of them lying about where its label
+ * came from. See `fixtures/heldout/README.md`.
+ */
+export { extractWithOldTemplate, skuFromUrl } from './heldout/extract.js';
+export {
+  BUCKET_AGREEMENT,
+  classifyBucket,
+  classifyPage,
+  countMarkers,
+  expectBreak,
+} from './heldout/markers.js';
+export type { BucketClassification, BucketTemplate, PageMarkers, PageTemplate } from './heldout/markers.js';
+export { loadHeldOutCorpus } from './heldout/load.js';
+export type { HeldOutBucket, HeldOutCorpus } from './heldout/load.js';
+export { scoreChronology } from './heldout/score.js';
+export type { BaselinePolicy, ChronologyInput, ChronologyReport, ChronologyStep } from './heldout/score.js';
+export {
+  HELDOUT_COLLECTOR_ID,
+  HELDOUT_ROOT,
+  NEW_MONTHS,
+  OLD_MONTHS,
+  ROWS_PER_BUCKET,
+} from './heldout/plan.js';

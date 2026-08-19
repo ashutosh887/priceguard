@@ -1,0 +1,193 @@
+{
+  "snapshotId": "wayback-2017-12",
+  "collectorId": "WAYBACK-CROMA",
+  "capturedAt": "2017-12-01T00:00:00.000Z",
+  "status": "ready",
+  "rows": [
+    {
+      "sku": "croma-203551",
+      "retailer": "croma",
+      "url": "https://www.croma.com/bajaj-majesty-hb12-hand-blender-white-/p/203551",
+      "title": "Bajaj Majesty HB12 Hand Blender (White)",
+      "price": 1849,
+      "listPrice": 2499,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-203873",
+      "retailer": "croma",
+      "url": "https://www.croma.com/a-o-smith-hse-sgs-015-15-litres-geyser-white-/p/203873",
+      "title": "A.O Smith HSE-SGS-015 15 Litres Geyser (White)",
+      "price": 9775,
+      "listPrice": 11500,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-162976",
+      "retailer": "croma",
+      "url": "https://www.croma.com/airtel-999-tv-voucher/p/162976",
+      "title": "Airtel 999 TV Voucher",
+      "price": 999,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-182241",
+      "retailer": "croma",
+      "url": "https://www.croma.com/croma-crea4207-illuminating-over-the-ear-headphone-black-/p/182241",
+      "title": "Croma CREA4207 Illuminating Over-the-Ear Headphone (Black)",
+      "price": 594,
+      "listPrice": 1800,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-175768",
+      "retailer": "croma",
+      "url": "https://www.croma.com/croma-crcb2093-gsm-mobile-phone-dual-sim-grey-/p/175768",
+      "title": "Croma CRCB2093 GSM Mobile Phone (Dual SIM) (Grey)",
+      "price": 3994,
+      "listPrice": 10000,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-205742",
+      "retailer": "croma",
+      "url": "https://www.croma.com/apple-iphone-x-space-grey-64gb-mobile-phone/p/205742",
+      "title": "Apple iPhone X (Space Grey, 64GB) Mobile Phone",
+      "price": 89000,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-204367",
+      "retailer": "croma",
+      "url": "https://www.croma.com/hp-x360-15g-br010tx-39-62cm-windows-10-intel-core-i7-8gb-1tb-hdd-/p/204367",
+      "title": "HP x360 15g-br010tx 39.62cm Windows 10 (Intel Core i7, 8GB, 1TB HDD)",
+      "price": 71990,
+      "listPrice": 72139,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-198539",
+      "retailer": "croma",
+      "url": "https://www.croma.com/croma-7-2kg-craw1301-top-loading-fully-automatic-washing-machine-white-/p/198539",
+      "title": "Croma 7.2kg CRAW1301 Top Loading Fully Automatic Washing Machine (White)",
+      "price": 17990,
+      "listPrice": 23000,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-206610",
+      "retailer": "croma",
+      "url": "https://www.croma.com/apple-leather-back-case-cover-for-iphone-x-black-/p/206610",
+      "title": "Apple Leather Back Case Cover for iPhone X (Black)",
+      "price": 4700,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-206033",
+      "retailer": "croma",
+      "url": "https://www.croma.com/apple-watch-series-3-space-gray-aluminum-case-with-gray-sport-band-42mm/p/206033",
+      "title": "Apple Watch Series 3 Space Gray Aluminum Case with Gray Sport Band 42mm",
+      "price": 31900,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-205598",
+      "retailer": "croma",
+      "url": "https://www.croma.com/croma-crel7070-60cm-24inch-hd-ready-led-tv/p/205598",
+      "title": "Croma CREL7070 60cm (24inch) HD Ready LED TV",
+      "price": 9990,
+      "listPrice": 14000,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-206272",
+      "retailer": "croma",
+      "url": "https://www.croma.com/hp-pavilion-15-cc103tx-39-62cm-windows-10-intel-core-i5-8gb-1tb-hdd-/p/206272",
+      "title": "HP Pavilion 15-cc103tx 39.62cm Windows 10 (Intel Core i5, 8GB, 1TB HDD)",
+      "price": 64290,
+      "listPrice": 65468,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-204290",
+      "retailer": "croma",
+      "url": "https://www.croma.com/asus-x541na-39-62cm-windows-10-intel-pentium-4gb-500gb-hdd-/p/204290",
+      "title": "Asus X541NA 39.62cm Windows 10 (Intel Pentium, 4GB, 500GB HDD)",
+      "price": 24990,
+      "listPrice": 27990,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-201770",
+      "retailer": "croma",
+      "url": "https://www.croma.com/gopro-hero-session-8-mp-camera-black-/p/201770",
+      "title": "GoPro Hero Session 8 MP Camera (Black)",
+      "price": 16999,
+      "listPrice": 20100,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-203749",
+      "retailer": "croma",
+      "url": "https://www.croma.com/hitachi-led-4k-140cm-55inch-smart-ld55sys02u-ciw/p/203749",
+      "title": "Hitachi LED 4k 140cm (55inch) Smart - LD55SYS02U-CIW",
+      "price": 99990,
+      "listPrice": 125000,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-203748",
+      "retailer": "croma",
+      "url": "https://www.croma.com/croma-led-full-hd-140cm-55inch-smart-el7333/p/203748",
+      "title": "Croma LED Full HD 140cm (55inch) Smart - EL7333",
+      "price": 39990,
+      "listPrice": 65000,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-201309",
+      "retailer": "croma",
+      "url": "https://www.croma.com/croma-6-5kg-craw2203-semi-automatic-washing-machine/p/201309",
+      "title": "Croma 6.5kg CRAW2203 Semi-Automatic Washing Machine",
+      "price": 8990,
+      "listPrice": 10000,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-202425",
+      "retailer": "croma",
+      "url": "https://www.croma.com/hitachi-led-107cm-42inch-ld42sy01a-ciw2/p/202425",
+      "title": "Hitachi LED 107cm (42inch) - LD42SY01A-CIW2",
+      "price": 33323,
+      "listPrice": 35990,
+      "currency": "INR",
+      "inStock": true
+    }
+  ],
+  "job": {
+    "pageLoads": null,
+    "errorCode": null,
+    "errorMessage": null
+  }
+}

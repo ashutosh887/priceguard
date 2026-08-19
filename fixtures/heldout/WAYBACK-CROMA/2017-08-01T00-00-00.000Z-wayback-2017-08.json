@@ -1,0 +1,193 @@
+{
+  "snapshotId": "wayback-2017-08",
+  "collectorId": "WAYBACK-CROMA",
+  "capturedAt": "2017-08-01T00:00:00.000Z",
+  "status": "ready",
+  "rows": [
+    {
+      "sku": "croma-202555",
+      "retailer": "croma",
+      "url": "https://www.croma.com/acer-aspire-e5-575g-39-62cm-windows-10-intel-core-i5-4gb-1tb-hdd-/p/202555",
+      "title": "Acer Aspire E5-575G 39.62cm Windows 10 (Intel Core i5, 4GB, 1TB HDD)",
+      "price": 39095,
+      "listPrice": 46999,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-196569",
+      "retailer": "croma",
+      "url": "https://www.croma.com/croma-crak4170-mini-juice-extractor-silver-/p/196569",
+      "title": "Croma CRAK4170 Mini Juice Extractor (Silver)",
+      "price": 2590,
+      "listPrice": 3200,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-196418",
+      "retailer": "croma",
+      "url": "https://www.croma.com/croma-crk4172-hand-mixer-black-/p/196418",
+      "title": "Croma CRK4172 Hand Mixer (Black)",
+      "price": 2090,
+      "listPrice": 2600,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-194156",
+      "retailer": "croma",
+      "url": "https://www.croma.com/croma-48-litres-crao0063-oven-toaster-griller-black-/p/194156",
+      "title": "Croma 48 Litres CRAO0063 Oven Toaster Griller (Black)",
+      "price": 6490,
+      "listPrice": 8000,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-194154",
+      "retailer": "croma",
+      "url": "https://www.croma.com/croma-crao0061-18-litre-oven-toaster-and-grill-black-/p/194154",
+      "title": "Croma CRAO0061 18 Litre Oven Toaster and Grill (Black)",
+      "price": 3690,
+      "listPrice": 4300,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-196419",
+      "retailer": "croma",
+      "url": "https://www.croma.com/croma-crk4173-bs-hand-mixer-with-bowl-black-/p/196419",
+      "title": "Croma CRK4173 BS Hand Mixer With Bowl (Black)",
+      "price": 2790,
+      "listPrice": 3400,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-194155",
+      "retailer": "croma",
+      "url": "https://www.croma.com/croma-crao0062-33-litres-oven-toaster-and-griller-black-/p/194155",
+      "title": "Croma CRAO0062 33 Litres Oven Toaster and Griller (Black)",
+      "price": 4490,
+      "listPrice": 6000,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-196417",
+      "retailer": "croma",
+      "url": "https://www.croma.com/croma-crk4171-hand-blender-chopper-and-whisker-black-/p/196417",
+      "title": "Croma CRK4171 Hand Blender, Chopper and Whisker (Black)",
+      "price": 2990,
+      "listPrice": 4000,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-198522",
+      "retailer": "croma",
+      "url": "https://www.croma.com/hp-v150w-8gb-usb-2-0-flash-drive-blue-/p/198522",
+      "title": "HP V150W 8GB USB 2.0 Flash Drive (Blue)",
+      "price": 70,
+      "listPrice": 350,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-167889",
+      "retailer": "croma",
+      "url": "https://www.croma.com/godrej-6-5-kg-6502-top-loading-washing-machine/p/167889",
+      "title": "Godrej 6.5 Kg 6502 Top Loading Washing Machine",
+      "price": 11290,
+      "listPrice": 11700,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-153993",
+      "retailer": "croma",
+      "url": "https://www.croma.com/apple-mini-display-port-to-vga-adaptor/p/153993",
+      "title": "Apple Mini Display Port to VGA Adaptor",
+      "price": 2494,
+      "listPrice": 2500,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-157991",
+      "retailer": "croma",
+      "url": "https://www.croma.com/bandridge-bcl1102-2m-15hd-vga-monitor-cable/p/157991",
+      "title": "Bandridge BCL1102 2m 15HD VGA Monitor Cable",
+      "price": 70,
+      "listPrice": 699,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-177447",
+      "retailer": "croma",
+      "url": "https://www.croma.com/hama-43236-video-connecting-cable-black-/p/177447",
+      "title": "Hama 43236 Video Connecting Cable (Black)",
+      "price": 44,
+      "listPrice": 650,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-171762",
+      "retailer": "croma",
+      "url": "https://www.croma.com/apple-mc704zm-a-usb-ethernet-adapter/p/171762",
+      "title": "Apple MC704ZM/A USB Ethernet Adapter",
+      "price": 2494,
+      "listPrice": 2500,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-189395",
+      "retailer": "croma",
+      "url": "https://www.croma.com/apple-iphone-5s-grey-16gb-mobile-phone/p/189395",
+      "title": "Apple iPhone 5S (Grey, 16GB) Mobile Phone",
+      "price": 16999,
+      "listPrice": 25000,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-202212",
+      "retailer": "croma",
+      "url": "https://www.croma.com/hp-am091tu-35-6cm-windows-10-intel-core-i3-4gb-1tb-hdd-exclusive-at-croma-/p/202212",
+      "title": "HP AM091TU 35.6cm Windows 10 (Intel Core i3, 4GB, 1TB HDD)(Exclusive at Croma)",
+      "price": 36990,
+      "listPrice": 38916,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-202556",
+      "retailer": "croma",
+      "url": "https://www.croma.com/dell-inspiron-3567-39-6cm-windows-10-intel-core-i3-4gb-1tb-hdd-black-/p/202556",
+      "title": "Dell Inspiron 3567 39.6cm Windows 10 (Intel Core i3, 4GB, 1TB HDD) (Black)",
+      "price": 42990,
+      "listPrice": 44241,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-202918",
+      "retailer": "croma",
+      "url": "https://www.croma.com/asus-rog-gl553vd-39-62cm-windows-10-intel-core-i7-16gb-1tb-hdd-+-256gb-ssd-/p/202918",
+      "title": "Asus ROG GL553VD 39.62cm Windows 10 (Intel Core i7, 16GB, 1TB HDD + 256GB SSD)",
+      "price": 109990,
+      "listPrice": 124990,
+      "currency": "INR",
+      "inStock": true
+    }
+  ],
+  "job": {
+    "pageLoads": null,
+    "errorCode": null,
+    "errorMessage": null
+  }
+}

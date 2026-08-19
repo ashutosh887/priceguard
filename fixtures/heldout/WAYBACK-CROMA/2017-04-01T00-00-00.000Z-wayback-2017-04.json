@@ -1,0 +1,193 @@
+{
+  "snapshotId": "wayback-2017-04",
+  "collectorId": "WAYBACK-CROMA",
+  "capturedAt": "2017-04-01T00:00:00.000Z",
+  "status": "ready",
+  "rows": [
+    {
+      "sku": "croma-188420",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/carrier-1-5-ton-estrella-premium-window-air-conditioner-white-/p/188420",
+      "title": "Carrier 1.5 Ton Estrella Premium Window Air Conditioner (White)",
+      "price": 35300,
+      "listPrice": 35800,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-107781",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/croma-crxi3069-mini-wireless-mouse/p/107781",
+      "title": "Croma CRXI3069 Mini Wireless Mouse",
+      "price": 94,
+      "listPrice": 1200,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-186727",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/cs-soft-back-cover-grand-prime-tintedblk/p/186727",
+      "title": "CS Soft Back Cover Grand Prime TintedBlk",
+      "price": 4,
+      "listPrice": 375,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-181396",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/hitachi-1-5-ton-kaze-plus-raw318kud-window-air-conditioner-white-/p/181396?",
+      "title": "Hitachi 1.5 Ton KAZE Plus RAW318KUD Window Air Conditioner (White)",
+      "price": 26604,
+      "listPrice": 31400,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-175568",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/hp-aio-18-1106-1206in-47cm-183650-/p/175568",
+      "title": "HP AIO 18-1106/1206in 47cm (183650)",
+      "price": 25499,
+      "listPrice": 31406,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-202714",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/apple-iphone-7-plus-red-256gb-mobile-phone/p/202714",
+      "title": "Apple iPhone 7 Plus (Red, 256GB) Mobile Phone",
+      "price": 92000,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-202712",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/apple-iphone-7-red-256gb-mobile-phone/p/202712",
+      "title": "Apple iPhone 7 (Red, 256GB) Mobile Phone",
+      "price": 80000,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-202711",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/apple-iphone-7-red-128gb-mobile-phone/p/202711",
+      "title": "Apple iPhone 7 (Red, 128GB) Mobile Phone",
+      "price": 70000,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-202713",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/apple-iphone-7-plus-red-128gb-mobile-phone/p/202713",
+      "title": "Apple iPhone 7 Plus (Red, 128GB) Mobile Phone",
+      "price": 82000,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-201309",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/croma-craw2203-6-5kg-semi-automatic-washing-machine/p/201309",
+      "title": "Croma CRAW2203 6.5kg Semi-Automatic Washing Machine",
+      "price": 9490,
+      "listPrice": 10000,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-198534",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/croma-crey3023-party-bluetooth-dj-machine-black-/p/198534?",
+      "title": "Croma CREY3023 Party Bluetooth DJ Machine (Black)",
+      "price": 19990,
+      "listPrice": 22000,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-202191",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/havells-freddo-i-70-litre-room-cooler-white-/p/202191?",
+      "title": "Havells Freddo i 70 Litre Room Cooler (White)",
+      "price": 17790,
+      "listPrice": 19990,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-198770",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/apple-md878hn-a-mac-pro-black-/p/198770",
+      "title": "Apple MD878HN/A Mac Pro (Black)",
+      "price": 329900,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-184431",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/apple-me253hn-a-mac-pro-quad-core-black-/p/184431",
+      "title": "Apple ME253HN/A Mac Pro Quad Core (Black)",
+      "price": 249900,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-181530",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/croma-1-5-ton-crac1184-window-air-conditioner-white-/p/181530",
+      "title": "Croma 1.5 Ton CRAC1184 Window Air Conditioner (White)",
+      "price": 21994,
+      "listPrice": 35000,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-198701",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/croma-crk7001-3-in-1-sandwich-maker-black-/p/198701?",
+      "title": "Croma CRK7001 3-in-1 Sandwich Maker (Black)",
+      "price": 2090,
+      "listPrice": 2200,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-184406",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/apple-imac-mf883hn-a-21-5-desktop-silver-/p/184406?",
+      "title": "Apple iMac MF883HN/A 21.5",
+      "price": 63920,
+      "listPrice": 79900,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-175048",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/apple-ipad-mini-32gb-wi-fi-wht/p/175048",
+      "title": "Apple iPad mini 32GB Wi-Fi Wht",
+      "price": 12100,
+      "listPrice": 27900,
+      "currency": "INR",
+      "inStock": false
+    }
+  ],
+  "job": {
+    "pageLoads": null,
+    "errorCode": null,
+    "errorMessage": null
+  }
+}
