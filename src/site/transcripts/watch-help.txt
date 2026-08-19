@@ -1,0 +1,15 @@
+Usage: npm run watch:once -- [options]
+
+  --break <mutation-id>   stage a break on the newest capture before any watcher reads it.
+                          Every watcher gets the identical mutated snapshot, and the id is
+                          named on screen so nobody mistakes it for something the site did.
+  --help
+
+Mutation ids:
+  selector-moved-price selector-moved-partial list-price-captured
+  currency-vanished rows-collapsed rows-halved title-emptied stale-repeat
+  ordinary-price-moves stock-churn discontinued-sku no-discount-today
+  identity price-scaled-100x placeholder-price-repeated
+  clearance-at-one-retailer joined-config-mismatch
+
+Exit codes: 0 quiet · 1 extraction break, heal it · 2 bad input · 3 implausible value, look first.

@@ -1,0 +1,26 @@
+[1mpreflight[0m [2m— would this repo survive being handed to a judge right now?[0m
+
+  [32mpass[0m  No credential is tracked by git
+        [2mscanned 126 tracked text files[0m
+        [2mexempt as declared counterexamples: tests/preflight.test.ts[0m
+  [32mpass[0m  The internal docs/ folder is not tracked
+        [2m0 tracked paths under docs/[0m
+  [32mpass[0m  Fixtures a measured claim rests on are in the clone
+        [2m13 fixture snapshots tracked[0m
+  [32mpass[0m  Every reported count says where it came from
+        [2mevery markdown file reporting counts states its provenance[0m
+        [2mexempt as declared counterexamples: tests/preflight.test.ts[0m
+  [32mpass[0m  The sponsor is quoted verbatim
+        [2mbyte-for-byte against @brightdata/cli@0.3.5's own README[0m
+  [32mpass[0m  Every reference pins @brightdata/cli@0.3.5
+        [2m10 references, all @0.3.5[0m
+        [2mexempt as declared counterexamples: tests/preflight.test.ts[0m
+  [32mpass[0m  No code path uses --legacy-output
+        [2m0 occurrences under src/[0m
+        [2mexempt as declared counterexamples: tests/preflight.test.ts[0m
+  [32mpass[0m  Every .env key is documented in .env.example
+        [2m7 keys documented[0m
+  [32mpass[0m  The README names the command that regenerates its number
+        [2mREADME.md cites `npm run replay`[0m
+
+[32m[1mclean[0m — 9 checks, nothing to fix.

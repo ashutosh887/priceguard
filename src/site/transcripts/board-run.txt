@@ -1,0 +1,3 @@
+PriceGuard — http://127.0.0.1:4173/
+  21 SKUs · 59/63 cells confirmed by their retailer's last run · 0 stale · 0 never confirmed · newest capture 2026-08-18T19:10:15.000Z
+  Ctrl-C to stop. Refresh the page after a new capture lands.

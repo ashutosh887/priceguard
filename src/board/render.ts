@@ -1,26 +1,28 @@
 /**
- * The board, as one self-contained HTML document.
+ * The board, as one page of the static site.
  *
- * No framework, no build step, no CDN, no web font — the demo has to run with the network
- * off, and a pricing board that needs a package manager to open is not a pricing board. The
- * whole page is a pure function of the view model, so what is on screen can be reasoned about
- * from `projectBoard`'s output alone.
+ * No framework, no build step, no CDN, no web font — the demo has to run with the network off,
+ * and a pricing board that needs a package manager to open is not a pricing board. The whole
+ * page is a pure function of the view model, so what is on screen can be reasoned about from
+ * `projectBoard`'s output alone.
  *
- * The visual language is shadcn/ui's, rebuilt by hand: the same zinc token names
- * (`--background`, `--foreground`, `--muted`, `--border`, `--radius`), the same HSL-triplet
- * convention, the same 0.5rem radius, the same border-first surfaces with no shadows, and the
- * system font stack. Nothing is installed to get it — the tokens are forty lines of CSS.
- *
- * The one idea the design is built on: **emphasis follows confidence.** On a confirmed cell
- * the price is loud and its timestamp is a whisper. On a stale cell that inverts — the price
- * fades to muted and the timestamp comes forward in amber, because "₹79,900, last seen on
- * Saturday" is a different fact from "₹79,900" and must not look like it. A cell nobody
- * tracks is left genuinely blank; there is no number there to soften.
+ * The head, tokens, nav and footer come from `src/site/shell.ts`, shared with the other four
+ * pages; everything below is the grid's own. The one idea the grid is built on:
+ * **emphasis follows confidence.** On a confirmed cell the price is loud and its timestamp is a
+ * whisper. On a stale cell that inverts — the price fades to muted and the timestamp comes
+ * forward in amber, because "₹79,900, last seen on Saturday" is a different fact from "₹79,900"
+ * and must not look like it. A cell nobody tracks is left genuinely blank; there is no number
+ * there to soften.
  */
 
 import type { Retailer } from '../core/types.js';
+import { escapeHtml } from '../site/html.js';
+import { banner, callout, fraction, renderPage, statStrip, tableWrap } from '../site/shell.js';
+import type { StatOptions } from '../site/shell.js';
 import { formatMoney } from './money.js';
 import type { BoardCell, BoardRow, BoardView } from './types.js';
+
+export { escapeHtml };
 
 /** Display names. The store speaks in ids; the buyer speaks in shop names. */
 export const RETAILER_LABELS: Readonly<Record<Retailer, string>> = {
@@ -29,76 +31,68 @@ export const RETAILER_LABELS: Readonly<Record<Retailer, string>> = {
   vijay_sales: 'Vijay Sales',
 };
 
-export function renderBoard(view: BoardView): string {
-  const title = `${view.synthetic ? 'SYNTHETIC — ' : ''}PriceGuard`;
+/** Sentence case, because `ready` shouted in lower case reads like a log line, not a status. */
+const STATUS_LABELS: Readonly<Record<string, string>> = {
+  ready: 'Ready',
+  running: 'Running',
+  failed: 'Failed',
+  expired: 'Expired',
+  unknown: 'Unknown',
+};
 
-  return `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light dark">
-<title>${escapeHtml(title)}</title>
-<style>${STYLES}</style>
-</head>
-<body>
-${view.synthetic ? syntheticBanner(view) : ''}
-<div class="page">
-${masthead(view)}
-${summary(view)}
-${grid(view)}
-${notes(view)}
-</div>
-<script>${SCRIPT}</script>
-</body>
-</html>
-`;
+export function renderBoard(view: BoardView): string {
+  return renderPage(
+    {
+      title: view.synthetic ? 'SYNTHETIC — the board' : 'The board',
+      description: `Competitor prices for ${view.rows.length} laptop SKUs across ${view.retailers.length} Indian retailers, each price carrying the capture that last confirmed it.`,
+      current: 'board',
+      banner: view.synthetic ? syntheticBanner(view) : undefined,
+      styles: BOARD_STYLES,
+    },
+    [masthead(view), summary(view), renderBoardGrid(view), notes(view), why()].join('\n'),
+  );
 }
 
 // ---------------------------------------------------------------------------
 // Head matter
 // ---------------------------------------------------------------------------
 
-/**
- * The honesty banner.
- *
- * It is pinned to the top of the viewport rather than scrolled with the page, so there is no
- * scroll position — and no cropped screenshot of the grid — where a reader sees a price
- * without the warning in frame. The column head carries a second marker for the same reason.
- * This is the one loud element on the page, and it is loud on purpose.
- */
+/** The column head carries a second synthetic marker, so a cropped screenshot still says so. */
 function syntheticBanner(view: BoardView): string {
   const ownNote =
     view.ownPriceSource === 'synthetic'
       ? ' The <em>Yours</em> column is generated too — there is no real price list behind it.'
       : '';
 
-  return `<div class="banner" role="alert">
-  <div class="banner-inner">
-    <p class="banner-title">Synthetic data — not a real price board</p>
-    <p class="banner-body">Every price, product and timestamp below was generated by seeded code
+  return banner(
+    'Synthetic data — not a real price board',
+    `Every price, product and timestamp below was generated by seeded code
     (${view.collectorIds.length === 1 ? 'collector' : 'collectors'} <code>${escapeHtml(view.collectorIds.join(', '))}</code>). No retailer page was loaded
-    to produce it and no Bright Data credit was spent.${ownNote}</p>
-  </div>
-</div>`;
+    to produce it and no Bright Data credit was spent.${ownNote}`,
+  );
 }
 
+/**
+ * One heading, one status, one time.
+ *
+ * There used to be three timestamps here — when the run captured, when the projection read it,
+ * and how long the tab had been open — and together they read as debug output. The only one a
+ * buyer needs is the last one that confirmed a price, so that is the only one left.
+ */
 function masthead(view: BoardView): string {
-  const asOf = new Date(view.asOf);
   const captured = new Date(view.latestCapturedAt);
-  const ready = view.latestStatus === 'ready';
+  const status = STATUS_LABELS[view.latestStatus] ?? view.latestStatus;
 
   return `<header class="masthead">
   <div class="masthead-text">
-    <h1>PriceGuard</h1>
-    <p class="lede">Competitor prices for ${view.rows.length} ${view.rows.length === 1 ? 'SKU' : 'SKUs'} across ${listRetailers(view)}, each cell carrying the run that last confirmed it.</p>
+    <h1>Competitor price board</h1>
+    <p class="lede">${view.rows.length} laptop ${view.rows.length === 1 ? 'SKU' : 'SKUs'} across ${listRetailers(view)}, priced by ${view.collectorIds.length} Bright Data
+    Scraper Studio ${view.collectorIds.length === 1 ? 'collector' : 'collectors'}. Every price carries the capture that last confirmed it, so an
+    old number is visibly old instead of quietly wrong.</p>
   </div>
   <div class="masthead-aside">
-    <span class="badge ${ready ? '' : 'badge-danger'}">${escapeHtml(view.latestStatus)}</span>
-    <div class="masthead-run">
-      <span class="run-time ${view.runIsStale ? 'is-stale-ink' : ''}">${clock(captured)} ${dayWord(captured, asOf)}</span>
-      <span class="run-label">last run · read ${clock(asOf)} UTC, ${dateline(asOf)}</span>
-    </div>
+    <span class="badge ${view.latestStatus === 'ready' ? '' : 'badge-danger'}">Last run: ${escapeHtml(status)}</span>
+    <span class="run-time ${view.runIsStale ? 'is-stale-ink' : ''}">Prices last confirmed ${clock(captured)} UTC, ${dateline(captured)}</span>
   </div>
 </header>`;
 }
@@ -110,52 +104,61 @@ function listRetailers(view: BoardView): string {
 }
 
 /**
- * The confidence strip: how much of this grid the last run actually stood behind.
+ * How much of this grid the last run actually stood behind, in a buyer's words.
  *
- * Only counts the projection already computed. A tile turns amber or red when its number is
- * one the buyer has to act on, and stays plain grey when it is zero — colour here means
- * "look at me", so it cannot be spent on a healthy board.
+ * The labels used to name the projection's internal states — "never confirmed", "not tracked" —
+ * which is precise and unreadable. A tile turns amber or red only when its number is one
+ * somebody has to act on: colour here means "look at me", so it cannot be spent on a healthy
+ * board.
  */
 function summary(view: BoardView): string {
   const { totals } = view;
-  const tiles = [
-    tile('Confirmed this run', `${totals.fresh}`, `of ${totals.cells} cells`, ''),
-    tile('Stale', `${totals.stale}`, 'unconfirmed since', totals.stale > 0 ? 'is-warn' : ''),
-    tile(
-      'Never confirmed',
-      `${totals.neverConfirmed}`,
-      'tracked, no price',
-      totals.neverConfirmed > 0 ? 'is-danger' : '',
-    ),
-    tile('Not tracked', `${totals.untracked}`, 'not in the basket', ''),
+  const tiles: StatOptions[] = [
+    {
+      label: 'Confirmed by the last run',
+      value: `${totals.fresh}`,
+      unit: `of ${totals.cells} prices`,
+    },
+    {
+      label: 'Older than the last run',
+      value: `${totals.stale}`,
+      unit: 'prices',
+      verdict: totals.stale > 0 ? 'quiet' : undefined,
+    },
+    {
+      label: 'Watched, never priced',
+      value: `${totals.neverConfirmed}`,
+      unit: 'pages',
+      verdict: totals.neverConfirmed > 0 ? 'bad' : undefined,
+    },
+    {
+      label: 'Not sold at that shop',
+      value: `${totals.untracked}`,
+      unit: 'gaps',
+    },
   ];
 
   if (view.ownPriceSource !== 'none') {
-    tiles.push(
-      tile(
-        'Undercut',
-        `${totals.undercutRows}`,
-        `of ${view.rows.length} SKUs`,
-        totals.undercutRows > 0 ? 'is-danger' : '',
-      ),
-    );
+    tiles.push({
+      label: 'Cheaper somewhere else',
+      value: `${totals.undercutRows}`,
+      unit: `of ${view.rows.length} SKUs`,
+      verdict: totals.undercutRows > 0 ? 'bad' : undefined,
+    });
   }
 
-  return `<section class="stats" aria-label="Board summary">${tiles.join('')}</section>`;
-}
-
-function tile(label: string, value: string, unit: string, modifier: string): string {
-  return `<div class="stat ${modifier}">
-    <span class="stat-label">${escapeHtml(label)}</span>
-    <span class="stat-value">${escapeHtml(value)} <span class="stat-unit">${escapeHtml(unit)}</span></span>
-  </div>`;
+  return statStrip(tiles, 'Board summary');
 }
 
 // ---------------------------------------------------------------------------
 // The grid
 // ---------------------------------------------------------------------------
 
-function grid(view: BoardView): string {
+/**
+ * The grid itself, exported so the overview page can show the first few rows of the real board
+ * without a second copy of this markup existing to drift away from it.
+ */
+export function renderBoardGrid(view: BoardView, rows: readonly BoardRow[] = view.rows): string {
   const showOwn = view.ownPriceSource !== 'none';
   const heads = view.retailers
     .map((retailer) => `<th scope="col" class="num">${escapeHtml(RETAILER_LABELS[retailer])}</th>`)
@@ -164,20 +167,18 @@ function grid(view: BoardView): string {
   const unreliable: ReadonlySet<string> = new Set(view.stockUnreliableRetailers);
 
   return `<div class="card">
-  <div class="table-wrap">
-    <table>
+  ${tableWrap(`<table class="board-table">
       <thead>
         <tr>
-          <th scope="col" class="col-sku">SKU${view.synthetic ? '<span class="badge badge-danger badge-inline">synthetic</span>' : ''}</th>
+          <th scope="col" class="col-sku">Laptop${view.synthetic ? '<span class="badge badge-danger badge-inline">synthetic</span>' : ''}</th>
           ${showOwn ? '<th scope="col" class="num col-own">Yours</th>' : ''}
           ${heads}
         </tr>
       </thead>
       <tbody>
-${view.rows.map((row) => rowHtml(row, showOwn, unreliable)).join('\n')}
+${rows.map((row) => rowHtml(row, showOwn, unreliable)).join('\n')}
       </tbody>
-    </table>
-  </div>
+    </table>`)}
 </div>`;
 }
 
@@ -202,9 +203,9 @@ ${own}${row.cells.map((cell) => cellHtml(cell, row, unreliable)).join('\n')}
  * One price, or one honest blank.
  *
  * Three shapes, and the buyer should be able to tell them apart from across the desk:
- * a confirmed price with a quiet timestamp; a stale price gone grey under an amber timestamp;
- * and, where a retailer is not in the basket for this SKU, an empty cell with nothing in it
- * at all. The fourth case — tracked, captured every night, still no number — is the one worth
+ * a confirmed price with a quiet timestamp; an unconfirmed price gone grey under an amber
+ * timestamp; and, where a retailer does not stock the SKU, an empty cell with nothing in it at
+ * all. The fourth case — watched, captured every night, still no number — is the one worth
  * chasing, so it says so in words rather than showing a dash that looks like the blank above.
  */
 function cellHtml(cell: BoardCell, row: BoardRow, unreliable: ReadonlySet<string>): string {
@@ -214,9 +215,9 @@ function cellHtml(cell: BoardCell, row: BoardRow, unreliable: ReadonlySet<string
   const tooltip = ` title="${escapeHtml(cellTooltip(cell, row))}"`;
 
   if (cell.state === 'missing') {
-    // Not in the basket: nothing is wrong, so nothing is drawn.
+    // Not stocked there: nothing is wrong, so nothing is drawn.
     const body = cell.tracked
-      ? `<span class="price is-none">not confirmed</span>
+      ? `<span class="price is-none">no price</span>
           <span class="stamp">${escapeHtml(cell.confirmedLabel)}</span>`
       : '';
     return `          <td class="${classes.join(' ')}"${tooltip}>${body ? `\n          ${body}\n        ` : ''}</td>`;
@@ -239,9 +240,9 @@ function cellHtml(cell: BoardCell, row: BoardRow, unreliable: ReadonlySet<string
 /**
  * `▼6%` on a retailer selling below you, and nothing at all otherwise.
  *
- * Only undercuts are marked. The buyer's decision before the 09:00 call is about where they
- * are being beaten; every other price is on the row, aligned, and reads itself. Marking all
- * three directions turns the column into decoration and the undercut stops standing out.
+ * Only undercuts are marked. The buyer's decision before the 09:00 call is about where they are
+ * being beaten; every other price is on the row, aligned, and reads itself. Marking all three
+ * directions turns the column into decoration and the undercut stops standing out.
  */
 function deltaHtml(cell: BoardCell): string {
   if (cell.delta === null || cell.delta.direction !== 'below') return '';
@@ -256,7 +257,7 @@ function cellTooltip(cell: BoardCell, row: BoardRow): string {
     parts.push(
       cell.tracked
         ? 'this page is captured every run and has never returned a price'
-        : 'this retailer is not in the basket for this SKU',
+        : 'this retailer does not stock the SKU',
     );
   } else {
     parts.push(`${cell.confirmedLabel} · capture ${cell.snapshotId ?? 'unknown'}`);
@@ -283,32 +284,38 @@ function cellTooltip(cell: BoardCell, row: BoardRow): string {
 /**
  * The key, written in the styles it describes.
  *
- * Every sample below is the real markup from the grid rather than a swatch standing in for
- * it, so the key cannot drift away from the thing it explains.
+ * Every sample is the real markup from the grid rather than a swatch standing in for it, so the
+ * key cannot drift away from the thing it explains. Three states, because the fourth — a fresh
+ * price under a quiet timestamp — is the one nobody has to be taught.
  */
 function notes(view: BoardView): string {
   const undercutKey =
     view.ownPriceSource === 'none'
       ? ''
-      : `\n    <li><span class="delta">▼6%</span><span>a retailer selling below your price</span></li>`;
+      : `\n    <li><span class="delta">▼6%</span><span>selling below your price</span></li>`;
 
-  const ownNote =
-    view.ownPriceSource === 'synthetic'
-      ? ' The <em>Yours</em> column is generated demo data.'
-      : view.ownPriceSource === 'none'
-        ? ''
-        : ' The <em>Yours</em> column is an input, not a capture, so it carries no confirmation time.';
-
-  return `<footer class="notes">
+  return `<div class="notes">
   <ul class="key">
-    <li><span class="stamp stamp-confirm">confirmed ${escapeHtml(clock(new Date(view.latestCapturedAt)))} today</span><span>the run that last returned this price</span></li>
-    <li><span class="stamp stamp-confirm is-stale-ink">confirmed ${escapeHtml(clock(new Date(view.latestCapturedAt)))} Sat 15 Aug</span><span>stale — nothing since has confirmed it</span></li>
-    <li><span class="price is-none">not confirmed</span><span>tracked, but no capture in ${view.historyDepth} runs returned a price</span></li>
-    <li><span class="key-blank"></span><span>blank — this retailer is not in the basket for that SKU</span></li>${undercutKey}
+    <li><span class="stamp stamp-confirm is-stale-ink">confirmed Sat 15 Aug</span><span>an amber time means nothing since has confirmed it</span></li>
+    <li><span class="price is-none">no price</span><span>watched every run, never returned a price</span></li>
+    <li><span class="key-blank"></span><span>blank — not sold at that shop</span></li>${undercutKey}
   </ul>
-  <p class="notes-text">Cells stay fresh for ${view.freshWithinHours}h after the run that confirmed them.${ownNote} All times UTC. Hover a cell for the capture behind it.</p>
-  <p class="notes-meta"><span>${view.collectorIds.length === 1 ? 'Collector' : 'Collectors'} <code>${escapeHtml(view.collectorIds.join(' · '))}</code></span><span>Built <span class="rendered">just now</span></span></p>
-</footer>`;
+  <p class="footnote">Prices stay current for ${view.freshWithinHours}h after the run that confirmed them. All times UTC.
+  Hover a price for the capture behind it. ${view.collectorIds.length === 1 ? 'Collector' : 'Collectors'} <code>${escapeHtml(view.collectorIds.join(' · '))}</code>.</p>
+</div>`;
+}
+
+/** The board is the artifact; the detector is why it can be trusted. One sentence of each. */
+function why(): string {
+  return `<div class="board-why">
+${callout(
+  'Why every price carries a time',
+  `<p>An overnight capture can fail while every health signal says it worked — status
+  <code>ready</code>, row count on baseline, null rate 0%, and every price wrong by two orders of
+  magnitude. That happened here on 18 August. <a href="/heal">See the repair</a>, or
+  <a href="/proof">how the detector was measured</a>.</p>`,
+)}
+</div>`;
 }
 
 // ---------------------------------------------------------------------------
@@ -329,262 +336,51 @@ function dateline(at: Date): string {
   return `${WEEKDAYS[at.getUTCDay()] ?? ''} ${at.getUTCDate()} ${MONTHS[at.getUTCMonth()] ?? ''} ${at.getUTCFullYear()}`;
 }
 
-function dayWord(at: Date, asOf: Date): string {
-  const days = Math.round(
-    (Date.UTC(asOf.getUTCFullYear(), asOf.getUTCMonth(), asOf.getUTCDate()) -
-      Date.UTC(at.getUTCFullYear(), at.getUTCMonth(), at.getUTCDate())) /
-      86_400_000,
-  );
-  if (days === 0) return 'today';
-  if (days === 1) return 'yesterday';
-  return `${at.getUTCDate()} ${MONTHS[at.getUTCMonth()] ?? ''}`;
-}
-
-export function escapeHtml(value: string): string {
-  return value
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;');
+/** A one-line summary of the board, for the overview page's preview card. */
+export function boardPreviewNote(view: BoardView): string {
+  return `${view.rows.length} SKUs · ${view.totals.cells} prices · ${fraction(
+    view.totals.fresh,
+    view.totals.cells,
+    { size: 'md', showPercent: false },
+  )} confirmed by the last run`;
 }
 
 // ---------------------------------------------------------------------------
 // Styles
 //
-// shadcn/ui's token set, written out by hand: HSL triplets on `:root`, consumed through
-// `hsl(var(--token))` so a colour can be tinted at the point of use, and overridden only
-// inside the dark media query. Surfaces are drawn with borders rather than shadows, radii
-// come from one `--radius`, and every size below is on the same 4px step.
+// The grid's own rules. Tokens, reset, tables, cards and the counter strip live in the shell.
 // ---------------------------------------------------------------------------
 
-const STYLES = `
-:root {
-  --background: 0 0% 100%;
-  --foreground: 240 10% 3.9%;
-  --card: 0 0% 100%;
-  --muted: 240 4.8% 95.9%;
-  --muted-foreground: 240 3.8% 46.1%;
-  --border: 240 5.9% 90%;
-  --ring: 240 5.9% 10%;
-  --danger: 0 72% 51%;
-  --danger-ink: 0 72% 44%;
-  --danger-foreground: 0 0% 100%;
-  --warning-ink: 32 90% 34%;
-  --radius: 0.5rem;
-  --sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
-    "Helvetica Neue", Arial, "Noto Sans", sans-serif;
-  --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: 240 10% 3.9%;
-    --foreground: 0 0% 98%;
-    --card: 240 6% 7%;
-    --muted: 240 3.7% 15.9%;
-    --muted-foreground: 240 5% 64.9%;
-    --border: 240 3.7% 15.9%;
-    --ring: 240 4.9% 83.9%;
-    --danger: 0 63% 31%;
-    --danger-ink: 0 91% 71%;
-    --danger-foreground: 0 0% 98%;
-    --warning-ink: 43 96% 62%;
-  }
-}
-
-*, *::before, *::after { box-sizing: border-box; }
-
-html { -webkit-text-size-adjust: 100%; }
-
-body {
-  margin: 0;
-  background: hsl(var(--background));
-  color: hsl(var(--foreground));
-  font-family: var(--sans);
-  font-size: 14px;
-  line-height: 1.5;
-  -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
-}
-
-code { font-family: var(--mono); font-size: .92em; }
-
-.page {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 40px 24px 72px;
-}
-
-/* --- the honesty banner --------------------------------------------------- */
-/* Pinned, full-bleed and solid: no scroll position and no crop loses it. */
-.banner {
-  position: sticky;
-  top: 0;
-  z-index: 30;
-  background: hsl(var(--danger));
-  color: hsl(var(--danger-foreground));
-  border-bottom: 1px solid hsl(var(--danger) / .6);
-}
-.banner-inner { max-width: 1200px; margin: 0 auto; padding: 12px 24px; }
-.banner p { margin: 0; }
-.banner-title {
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: -.005em;
-}
-.banner .banner-body { font-size: 13px; max-width: 92ch; opacity: .92; margin-top: 2px; }
-.banner code { font-weight: 600; }
-.banner em { font-style: italic; }
-
-/* --- masthead ------------------------------------------------------------- */
+export const BOARD_STYLES = `
 .masthead {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 24px 32px;
+  gap: 16px 32px;
   flex-wrap: wrap;
-}
-.masthead h1 {
-  margin: 0;
-  font-size: 24px;
-  line-height: 1.2;
-  font-weight: 600;
-  letter-spacing: -.02em;
-}
-.lede {
-  margin: 6px 0 0;
-  font-size: 14px;
-  color: hsl(var(--muted-foreground));
-  max-width: 68ch;
+  margin-bottom: 24px;
 }
 .masthead-aside {
   display: flex;
-  align-items: center;
-  gap: 12px;
-  padding-top: 2px;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  text-align: right;
 }
-.masthead-run { text-align: right; display: flex; flex-direction: column; }
-.run-time {
-  font-size: 14px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-}
-.run-label { font-size: 12px; color: hsl(var(--muted-foreground)); }
+.run-time { font-size: 12px; color: hsl(var(--muted-foreground)); font-variant-numeric: tabular-nums; }
 
-/* --- badge ---------------------------------------------------------------- */
-.badge {
-  display: inline-flex;
-  align-items: center;
-  border: 1px solid hsl(var(--border));
-  background: hsl(var(--muted));
-  color: hsl(var(--muted-foreground));
-  border-radius: 9999px;
-  padding: 2px 10px;
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: .01em;
-  white-space: nowrap;
-}
-.badge-danger {
-  background: hsl(var(--danger));
-  border-color: hsl(var(--danger));
-  color: hsl(var(--danger-foreground));
-  font-weight: 600;
-}
-.badge-inline { margin-left: 10px; text-transform: none; letter-spacing: .02em; }
+.stats + .card { margin-top: 16px; }
 
-/* --- summary tiles -------------------------------------------------------- */
-.stats {
-  display: flex;
-  flex-wrap: wrap;
-  background: hsl(var(--card));
-  border: 1px solid hsl(var(--border));
-  border-radius: var(--radius);
-  overflow: hidden;
-  margin: 28px 0 0;
-}
-/* Each tile draws its own top and left rule and then pulls back over it, so the strip
-   divides cleanly however many tiles wrap — and never leaves an empty lit cell behind. */
-.stat {
-  flex: 1 1 170px;
-  padding: 14px 16px;
-  border-left: 1px solid hsl(var(--border));
-  border-top: 1px solid hsl(var(--border));
-  margin: -1px 0 0 -1px;
-}
-.stat-label {
-  display: block;
-  font-size: 12px;
-  color: hsl(var(--muted-foreground));
-}
-.stat-value {
-  display: block;
-  margin-top: 2px;
-  font-size: 20px;
-  font-weight: 600;
-  letter-spacing: -.02em;
-  font-variant-numeric: tabular-nums;
-}
-.stat-unit {
-  font-size: 12px;
-  font-weight: 400;
-  letter-spacing: 0;
-  color: hsl(var(--muted-foreground));
-}
-.stat.is-warn .stat-value { color: hsl(var(--warning-ink)); }
-.stat.is-danger .stat-value { color: hsl(var(--danger-ink)); }
-
-/* --- the grid ------------------------------------------------------------- */
-.card {
-  margin-top: 20px;
-  border: 1px solid hsl(var(--border));
-  border-radius: var(--radius);
-  background: hsl(var(--card));
-  overflow: hidden;
-}
-.table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-table {
-  width: 100%;
-  min-width: 760px;
-  border-collapse: separate;
-  border-spacing: 0;
-}
-thead th {
-  background: hsl(var(--muted) / .55);
-  border-bottom: 1px solid hsl(var(--border));
-  color: hsl(var(--muted-foreground));
-  font-size: 12px;
-  font-weight: 500;
-  text-align: left;
-  padding: 10px 16px;
-  white-space: nowrap;
-}
-thead th.num { text-align: right; }
-
-/* Every cell paints the row's own background, so the sticky SKU column keeps its
-   fill (and its hover) instead of letting prices slide under it. */
-tbody tr { --row: var(--card); }
-tbody tr:hover { --row: 240 4.8% 95.9%; }
-@media (prefers-color-scheme: dark) { tbody tr:hover { --row: 240 4% 11%; } }
-tbody th, tbody td {
-  background: hsl(var(--row));
-  border-bottom: 1px solid hsl(var(--border));
-  padding: 12px 16px;
-  vertical-align: top;
-}
-tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
-
+.board-table { min-width: 760px; }
 .col-sku {
   position: sticky;
   left: 0;
   z-index: 2;
-  text-align: left;
-  font-weight: 400;
   min-width: 300px;
   box-shadow: 1px 0 0 0 hsl(var(--border));
 }
 thead .col-sku { z-index: 3; }
+/* The rail: this SKU is cheaper somewhere else. */
 tr.is-undercut .col-sku { box-shadow: inset 2px 0 0 0 hsl(var(--danger-ink)), 1px 0 0 0 hsl(var(--border)); }
 
 .sku-title {
@@ -609,7 +405,6 @@ tr.is-undercut .col-sku { box-shadow: inset 2px 0 0 0 hsl(var(--danger-ink)), 1p
   white-space: nowrap;
 }
 
-.num { text-align: right; white-space: nowrap; }
 .col-own { box-shadow: inset -1px 0 0 0 hsl(var(--border)); }
 /* Tinted with a background-image so the row's own fill (and its hover) still shows. */
 tbody .col-own { background-image: linear-gradient(hsl(var(--muted) / .45), hsl(var(--muted) / .45)); }
@@ -636,7 +431,7 @@ tbody .col-own { background-image: linear-gradient(hsl(var(--muted) / .45), hsl(
 .cell.is-stale .price { color: hsl(var(--muted-foreground)); font-weight: 400; }
 .cell.is-stale .stamp-confirm { color: hsl(var(--warning-ink)); font-weight: 500; }
 
-/* Tracked, captured every night, still no number. The blank worth chasing. */
+/* Watched every night, still no number. The blank worth chasing. */
 .price.is-none {
   color: hsl(var(--danger-ink));
   font-size: 13px;
@@ -652,8 +447,7 @@ tbody .col-own { background-image: linear-gradient(hsl(var(--muted) / .45), hsl(
   font-variant-numeric: tabular-nums;
 }
 
-/* --- notes ---------------------------------------------------------------- */
-.notes { margin-top: 20px; }
+.notes { margin-top: 16px; }
 .key {
   list-style: none;
   margin: 0;
@@ -666,7 +460,6 @@ tbody .col-own { background-image: linear-gradient(hsl(var(--muted) / .45), hsl(
 }
 .key li { display: flex; align-items: baseline; gap: 8px; }
 .key .stamp, .key .price, .key .delta { display: inline; margin: 0; }
-.key .stamp-confirm { color: hsl(var(--foreground)); }
 .key .stamp-confirm.is-stale-ink { color: hsl(var(--warning-ink)); font-weight: 500; }
 .key-blank {
   width: 24px;
@@ -676,59 +469,13 @@ tbody .col-own { background-image: linear-gradient(hsl(var(--muted) / .45), hsl(
   transform: translateY(2px);
   flex: none;
 }
-.notes-text {
-  margin: 14px 0 0;
-  font-size: 12px;
-  color: hsl(var(--muted-foreground));
-  max-width: 90ch;
-}
-.notes-meta {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 6px 24px;
-  margin: 16px 0 0;
-  padding-top: 14px;
-  border-top: 1px solid hsl(var(--border));
-  font-size: 12px;
-  color: hsl(var(--muted-foreground));
-}
 .is-stale-ink { color: hsl(var(--warning-ink)); }
 
-:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
+.board-why { margin-top: 28px; }
 
-@media (max-width: 640px) {
-  .page { padding: 24px 16px 56px; }
-  .banner-inner { padding: 12px 16px; }
-  .masthead h1 { font-size: 20px; }
-  .masthead-aside { padding-top: 0; }
+@media (max-width: 720px) {
+  .masthead-aside { align-items: flex-start; text-align: left; }
   .col-sku { min-width: 220px; }
   .sku-title, .sku-code { max-width: 34ch; }
-  tbody th, tbody td { padding: 10px 12px; }
-  thead th { padding: 9px 12px; }
 }
-`;
-
-// ---------------------------------------------------------------------------
-// Script
-// ---------------------------------------------------------------------------
-
-/**
- * Twelve lines, and they exist for the same reason the per-cell timestamps do: a tab left open
- * against a stopped server looks exactly like a live board. So the page ages itself out loud,
- * counting from the moment it loaded rather than from any timestamp the server wrote into it.
- */
-const SCRIPT = `
-(function () {
-  var el = document.querySelector('.rendered');
-  if (!el) return;
-  var at = Date.now();
-  function tick() {
-    var mins = Math.floor((Date.now() - at) / 60000);
-    el.textContent = mins < 1 ? 'just now' : mins === 1 ? '1 minute ago' : mins + ' minutes ago';
-    if (mins >= 15) el.style.color = 'hsl(var(--warning-ink))';
-  }
-  tick();
-  setInterval(tick, 30000);
-})();
 `;

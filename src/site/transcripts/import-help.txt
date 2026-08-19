@@ -1,0 +1,9 @@
+Usage: npm run import -- [options]
+
+  --from <dir>   captures to read (default: docs/runs when it exists, else examples)
+  --to <dir>     snapshot store to write (default: snapshots)
+  --help
+
+Any *.json in the directory is read. Spends no credits.
+
+Exit codes: 0 ok · 2 bad input.

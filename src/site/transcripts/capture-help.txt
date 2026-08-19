@@ -1,0 +1,9 @@
+Usage: npm run capture -- [options]
+
+  --go                  actually run the collectors. Without it this prints the plan and
+                        what it would cost, and spends nothing.
+  --only <retailer>     capture one collector (default: every collector in collectors.json)
+  --label <text>        prefix for the stored snapshot ids, e.g. --label baseline-03
+  --help
+
+Exit codes: 0 ok · 1 nothing matched --only · 2 no API key configured.

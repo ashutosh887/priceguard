@@ -1,0 +1,19 @@
+ ✓ tests/brightdata.test.ts (40 tests) 26ms
+ ✓ tests/replay.test.ts (71 tests) 20ms
+ ✓ tests/plausibility.test.ts (59 tests) 17ms
+ ✓ tests/board.test.ts (52 tests) 18ms
+ ✓ tests/store.test.ts (36 tests) 83ms
+ ✓ tests/import.test.ts (24 tests) 116ms
+ ✓ tests/seeds.test.ts (20 tests) 9ms
+ ✓ tests/heal.test.ts (45 tests) 95ms
+ ✓ tests/join.test.ts (9 tests) 3ms
+ ✓ tests/pluggable.test.ts (6 tests) 7ms
+ ✓ tests/collector-create.test.ts (16 tests) 7ms
+ ✓ tests/collectors.test.ts (15 tests) 11ms
+ ✓ tests/real-payload.test.ts (7 tests) 3ms
+ ✓ tests/heal-cli.test.ts (13 tests) 291ms
+
+ Test Files  16 passed (16)
+      Tests  510 passed (510)
+   Start at  13:31:44
+   Duration  814ms (transform 935ms, setup 0ms, collect 1.60s, tests 714ms, environment 2ms, prepare 613ms)
