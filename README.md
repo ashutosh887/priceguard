@@ -36,7 +36,8 @@ half that notices.**
   status. Including the case with no history at all: zero rows on a run the platform called `ready`.
 - **Corroborates across sources** to catch values that are complete, plausible and wrong. Three
   retailers price the same laptop, so one of them disagreeing by two orders of magnitude is an
-  extraction fault, not a price move.
+  extraction fault, not a price move — and rows byte-identical to last night's are a cached
+  template, which only comparing the prior *rows* can see.
 - **Repairs in place** — builds a specific heal prompt from the drift evidence, surfaces the
   proposed template at an approval gate, and verifies the re-run. **The collector id never changes.**
 - **Works on any collector**, not just this board. The rules count rows and nulls; they have no
@@ -60,7 +61,7 @@ npm run heldout                               # the real number: archived Croma 
 npm run replay                                # the staged harness: 17 conditions, three watchers
 npm run board -- --root fixtures/live         # the real board, from committed captures
 npm run watch:once -- --break rows-halved     # stage a break, watch one watcher sleep through it
-npm test                                      # 713 tests
+npm test                                      # 870 tests
 ```
 
 Run them one at a time: `watch:once --break` exits 1 by design — a staged break *should* fire the
@@ -378,7 +379,7 @@ defines is below.
 | `npm run collectors:create` | Generates the three Scraper Studio collectors. Dry by default | **yes**, with `--go` |
 | `npm run budget` | `bdata budget` — the account's USD balance, straight from the CLI | no |
 | `npm run fixtures:generate` | Regenerates the committed synthetic fixtures from their seed | no |
-| `npm test` · `npm run test:watch` · `npm run typecheck` | 713 tests in 20 files, no network. Strict TypeScript | no |
+| `npm test` · `npm run test:watch` · `npm run typecheck` | 870 tests in 22 files, no network. Strict TypeScript | no |
 
 Most take `--help`; `fixtures:generate` does not. Both credit-spending commands refuse outright without
 `BRIGHTDATA_API_KEY` — that guard exists because an audit run spent 39 credits proving it was
