@@ -5,9 +5,29 @@
   "status": "ready",
   "rows": [
     {
+      "sku": "croma-263619",
+      "retailer": "croma",
+      "url": "https://www.croma.com/3m-zip-ew-smart-phones-30k-to-40k/p/263619",
+      "title": null,
+      "price": null,
+      "listPrice": null,
+      "currency": null,
+      "inStock": null
+    },
+    {
       "sku": "croma-265398",
       "retailer": "croma",
       "url": "https://www.croma.com/1-yr-zipcareprotect-damage-advanced/p/265398",
+      "title": null,
+      "price": null,
+      "listPrice": null,
+      "currency": null,
+      "inStock": null
+    },
+    {
+      "sku": "croma-263629",
+      "retailer": "croma",
+      "url": "https://www.croma.com/3m-zip-ew-smart-phones-130k-to-135k/p/263629",
       "title": null,
       "price": null,
       "listPrice": null,
@@ -65,6 +85,16 @@
       "inStock": null
     },
     {
+      "sku": "croma-229717",
+      "retailer": "croma",
+      "url": "https://www.croma.com/applecare+-for-iphone-6s/p/229717",
+      "title": null,
+      "price": null,
+      "listPrice": null,
+      "currency": null,
+      "inStock": null
+    },
+    {
       "sku": "croma-259752",
       "retailer": "croma",
       "url": "https://www.croma.com/app-pro+-with-acs-for-ipad-8th-earlier/p/259752",
@@ -105,6 +135,26 @@
       "inStock": null
     },
     {
+      "sku": "croma-259774",
+      "retailer": "croma",
+      "url": "https://www.croma.com/apple-protect+-with-acs-for-iphone-8plus/p/259774",
+      "title": null,
+      "price": null,
+      "listPrice": null,
+      "currency": null,
+      "inStock": null
+    },
+    {
+      "sku": "croma-265444",
+      "retailer": "croma",
+      "url": "https://www.croma.com/1-yr-zipcareprotect-damage-advanced/p/265444",
+      "title": null,
+      "price": null,
+      "listPrice": null,
+      "currency": null,
+      "inStock": null
+    },
+    {
       "sku": "croma-243704",
       "retailer": "croma",
       "url": "https://www.croma.com/applecare+-for-ipad-9th-generation-/p/243704",
@@ -125,59 +175,9 @@
       "inStock": null
     },
     {
-      "sku": "croma-265369",
+      "sku": "croma-265428",
       "retailer": "croma",
-      "url": "https://www.croma.com/1-yr-zipcareprotect-damage-advanced/p/265369",
-      "title": null,
-      "price": null,
-      "listPrice": null,
-      "currency": null,
-      "inStock": null
-    },
-    {
-      "sku": "croma-263621",
-      "retailer": "croma",
-      "url": "https://www.croma.com/3m-zip-ew-smart-phones-50k-to-60k/p/263621",
-      "title": null,
-      "price": null,
-      "listPrice": null,
-      "currency": null,
-      "inStock": null
-    },
-    {
-      "sku": "croma-263635",
-      "retailer": "croma",
-      "url": "https://www.croma.com/3m-zip-ew-smart-phones-160k-to-165k/p/263635",
-      "title": null,
-      "price": null,
-      "listPrice": null,
-      "currency": null,
-      "inStock": null
-    },
-    {
-      "sku": "croma-243709",
-      "retailer": "croma",
-      "url": "https://www.croma.com/applecare+-for-iphone-13-pro-max/p/243709",
-      "title": null,
-      "price": null,
-      "listPrice": null,
-      "currency": null,
-      "inStock": null
-    },
-    {
-      "sku": "croma-263627",
-      "retailer": "croma",
-      "url": "https://www.croma.com/3m-zip-ew-smart-phones-120k-to-125k/p/263627",
-      "title": null,
-      "price": null,
-      "listPrice": null,
-      "currency": null,
-      "inStock": null
-    },
-    {
-      "sku": "croma-229728",
-      "retailer": "croma",
-      "url": "https://www.croma.com/applecare+-for-ipad-air-10-9-inch-4th-generation-/p/229728",
+      "url": "https://www.croma.com/1-yr-zipcareprotect-damage-advanced/p/265428",
       "title": null,
       "price": null,
       "listPrice": null,

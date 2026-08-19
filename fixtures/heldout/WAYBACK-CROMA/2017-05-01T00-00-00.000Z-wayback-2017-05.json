@@ -35,6 +35,16 @@
       "inStock": false
     },
     {
+      "sku": "croma-194682",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/beats-solo-2-wired-headphones-grey-/p/194682?",
+      "title": "Beats Solo 2 Wired Headphones (Grey)",
+      "price": 18000,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
       "sku": "croma-201039",
       "retailer": "croma",
       "url": "http://www.croma.com:80/croma-crf0023-55w-pedestal-fan-black-/p/201039",
@@ -73,6 +83,26 @@
       "listPrice": null,
       "currency": "INR",
       "inStock": false
+    },
+    {
+      "sku": "croma-172465",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/belkin-cooling-pad-dual-fan/p/172465?",
+      "title": "Belkin Cooling Pad Dual Fan",
+      "price": 194,
+      "listPrice": 1929,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-185354",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/braun-cruzer-6-clean-shave-men-s-shaver-black-grey-/p/185354",
+      "title": "Braun Cruzer 6 Clean Shave Men's Shaver (Black/Grey)",
+      "price": 4999,
+      "listPrice": 6595,
+      "currency": "INR",
+      "inStock": true
     },
     {
       "sku": "croma-167845",
@@ -135,52 +165,22 @@
       "inStock": true
     },
     {
-      "sku": "croma-202920",
+      "sku": "croma-202276",
       "retailer": "croma",
-      "url": "http://www.croma.com:80/asus-a555lf-xx409t-39-62cm-windows-10-intel-core-i3-4gb-1tb-hdd-/p/202920?",
-      "title": "Asus A555LF-XX409T 39.62cm Windows 10 (Intel Core i3, 4GB, 1TB HDD)",
-      "price": 34490,
-      "listPrice": null,
+      "url": "http://www.croma.com:80/acer-aspire-e5-575-39-62cm-windows-10-intel-core-i5-4gb-1tb-hdd-/p/202276",
+      "title": "Acer Aspire E5-575 39.62cm Windows 10 (Intel Core i5, 4GB, 1TB HDD)",
+      "price": 44990,
+      "listPrice": 44999,
       "currency": "INR",
       "inStock": true
     },
     {
-      "sku": "croma-195030",
+      "sku": "croma-183950",
       "retailer": "croma",
-      "url": "http://www.croma.com:80/bajaj-dc2015-icon-digital-43-litre-room-cooler-white-/p/195030",
-      "title": "Bajaj DC2015 ICON Digital 43 Litre Room Cooler (White)",
-      "price": 12890,
-      "listPrice": 12990,
-      "currency": "INR",
-      "inStock": true
-    },
-    {
-      "sku": "croma-178909",
-      "retailer": "croma",
-      "url": "http://www.croma.com:80/hp-1000-1401au-14-notebook/p/178909",
-      "title": "HP 1000-1401AU 14",
-      "price": 25990,
-      "listPrice": 27277,
-      "currency": "INR",
-      "inStock": false
-    },
-    {
-      "sku": "croma-194036",
-      "retailer": "croma",
-      "url": "http://www.croma.com:80/amzer-pudding-tpu-case-for-samsung-galaxy-j7-black-/p/194036",
-      "title": "Amzer Pudding TPU Case for Samsung Galaxy J7 (Black)",
-      "price": 399,
-      "listPrice": 499,
-      "currency": "INR",
-      "inStock": true
-    },
-    {
-      "sku": "croma-186241",
-      "retailer": "croma",
-      "url": "http://www.croma.com:80/apple-mgen2hn-a-mac-mini-with-2-6-ghz-processor-white-/p/186241",
-      "title": "Apple MGEN2HN/A Mac Mini with 2.6 GHz Processor (White)",
-      "price": 49990,
-      "listPrice": null,
+      "url": "http://www.croma.com:80/canon-ixus-265-hs-16mp-digital-camera-black-25-300mm-/p/183950",
+      "title": "Canon IXUS 265 HS 16MP Digital Camera (Black) (25-300mm)",
+      "price": 5994,
+      "listPrice": 8995,
       "currency": "INR",
       "inStock": false
     }

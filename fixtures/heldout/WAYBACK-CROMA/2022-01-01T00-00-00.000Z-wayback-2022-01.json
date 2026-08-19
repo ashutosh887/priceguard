@@ -55,6 +55,16 @@
       "inStock": null
     },
     {
+      "sku": "croma-234362",
+      "retailer": "croma",
+      "url": "https://www.croma.com/apple-airtag-loop-lightweight-and-durable-mk0x3zm-a-electric-orange-/p/234362",
+      "title": null,
+      "price": null,
+      "listPrice": null,
+      "currency": null,
+      "inStock": null
+    },
+    {
       "sku": "croma-223824",
       "retailer": "croma",
       "url": "https://www.croma.com/anchor-uno-mini-16a-dp-c-type-mcb-98248-white-/p/223824",
@@ -115,6 +125,36 @@
       "inStock": null
     },
     {
+      "sku": "croma-229584",
+      "retailer": "croma",
+      "url": "https://www.croma.com/amazon-echo-dot-4th-gen-alexa-built-in-smart-speaker-powerful-bass-b084l41r96-white-/p/229584",
+      "title": null,
+      "price": null,
+      "listPrice": null,
+      "currency": null,
+      "inStock": null
+    },
+    {
+      "sku": "croma-229582",
+      "retailer": "croma",
+      "url": "https://www.croma.com/amazon-echo-dot-4th-gen-alexa-built-in-smart-speaker-powerful-bass-b084dwh53t-black-/p/229582",
+      "title": null,
+      "price": null,
+      "listPrice": null,
+      "currency": null,
+      "inStock": null
+    },
+    {
+      "sku": "croma-214739",
+      "retailer": "croma",
+      "url": "https://www.croma.com/amazon-echo-dot-3rd-generation-smart-speaker-b07pgl2zsl-white-/p/214739",
+      "title": null,
+      "price": null,
+      "listPrice": null,
+      "currency": null,
+      "inStock": null
+    },
+    {
       "sku": "croma-209652",
       "retailer": "croma",
       "url": "https://www.croma.com/amazon-echo-spot-adjustable-stand-white-/p/209652",
@@ -125,59 +165,19 @@
       "inStock": null
     },
     {
+      "sku": "croma-221553",
+      "retailer": "croma",
+      "url": "https://www.croma.com/airtel-xstream-smart-tv-stick-7100001949-black-/p/221553",
+      "title": null,
+      "price": null,
+      "listPrice": null,
+      "currency": null,
+      "inStock": null
+    },
+    {
       "sku": "croma-229026",
       "retailer": "croma",
       "url": "https://www.croma.com/amazon-smart-plug-works-with-alexa-b07v39t8f2-white-/p/229026",
-      "title": null,
-      "price": null,
-      "listPrice": null,
-      "currency": null,
-      "inStock": null
-    },
-    {
-      "sku": "croma-243697",
-      "retailer": "croma",
-      "url": "https://www.croma.com/apple-magsafe-leather-back-case-for-iphone-12-iphone-12-mini-iphone-12-pro-iphone-12-pro-max-iphone-13-iphone-13-mini-iphone-13-pro-iphone-13-pro-max-strong-built-in-magnets-mm0x3zm-a-dark-cherry-/p/243697",
-      "title": null,
-      "price": null,
-      "listPrice": null,
-      "currency": null,
-      "inStock": null
-    },
-    {
-      "sku": "croma-244864",
-      "retailer": "croma",
-      "url": "https://www.croma.com/apple-watch-series-7-smart-watch-gps+cellular-41mm-blood-oxygen-sensor-mkhw3hn-a-silver-stainless-steel-starlight-sport-band-/p/244864",
-      "title": null,
-      "price": null,
-      "listPrice": null,
-      "currency": null,
-      "inStock": null
-    },
-    {
-      "sku": "croma-245232",
-      "retailer": "croma",
-      "url": "https://www.croma.com/apple-macbook-pro-14-m1-pro-chip-macos-monterey-laptop-16gb-ram-512gb-ssd-apple-m1-gpu-35-97-cm-space-grey-/p/245232",
-      "title": null,
-      "price": null,
-      "listPrice": null,
-      "currency": null,
-      "inStock": null
-    },
-    {
-      "sku": "croma-243690",
-      "retailer": "croma",
-      "url": "https://www.croma.com/apple-magsafe-silicone-back-case-for-iphone-13-pro-max-supports-wireless-charging-mm2u3zm-a-midnight-/p/243690",
-      "title": null,
-      "price": null,
-      "listPrice": null,
-      "currency": null,
-      "inStock": null
-    },
-    {
-      "sku": "croma-243693",
-      "retailer": "croma",
-      "url": "https://www.croma.com/apple-magsafe-polycarbonate-back-case-for-iphone-13-supports-wireless-charging-mm2x3zm-a-clear-/p/243693",
       "title": null,
       "price": null,
       "listPrice": null,

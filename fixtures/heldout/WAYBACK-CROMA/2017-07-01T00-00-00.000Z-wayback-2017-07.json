@@ -65,6 +65,26 @@
       "inStock": true
     },
     {
+      "sku": "croma-200498",
+      "retailer": "croma",
+      "url": "https://www.croma.com/honeywell-2m-metallic-aux-cable-black-/p/200498",
+      "title": "Honeywell 2m Metallic Aux Cable (Black)",
+      "price": 599,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-200499",
+      "retailer": "croma",
+      "url": "https://www.croma.com/honeywell-2m-digital-optical-cable-black-/p/200499",
+      "title": "Honeywell 2m Digital Optical Cable (Black)",
+      "price": 649,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
       "sku": "croma-200493",
       "retailer": "croma",
       "url": "https://www.croma.com/honeywell-3-metres-hdmi-cable-with-ethernet-black-/p/200493",
@@ -73,6 +93,16 @@
       "listPrice": null,
       "currency": "INR",
       "inStock": true
+    },
+    {
+      "sku": "croma-189932",
+      "retailer": "croma",
+      "url": "https://www.croma.com/hama-1-5m-5s-flexislim-hdmi-122127/p/189932",
+      "title": "Hama 1.5m 5S Flexislim HDMI 122127",
+      "price": 394,
+      "listPrice": 1500,
+      "currency": "INR",
+      "inStock": false
     },
     {
       "sku": "croma-178276",
@@ -151,36 +181,6 @@
       "title": "Croma EL7329 80cm (32inch) HD Ready LED TV",
       "price": 15900,
       "listPrice": 20000,
-      "currency": "INR",
-      "inStock": true
-    },
-    {
-      "sku": "croma-202870",
-      "retailer": "croma",
-      "url": "https://www.croma.com/croma-el7067-60cm-24inch-hd-ready-dled-tv/p/202870",
-      "title": "Croma EL7067 60cm (24inch) HD Ready DLED TV",
-      "price": 11200,
-      "listPrice": 14000,
-      "currency": "INR",
-      "inStock": true
-    },
-    {
-      "sku": "croma-195093",
-      "retailer": "croma",
-      "url": "https://www.croma.com/fitbit-charge-hr-wristband-small-black-/p/195093",
-      "title": "Fitbit Charge HR Wristband-Small (Black)",
-      "price": 6999,
-      "listPrice": 14999,
-      "currency": "INR",
-      "inStock": true
-    },
-    {
-      "sku": "croma-200474",
-      "retailer": "croma",
-      "url": "https://www.croma.com/assassins-creed-syndicate-ps4-/p/200474",
-      "title": "Assassins Creed Syndicate (PS4)",
-      "price": 1299,
-      "listPrice": 1999,
       "currency": "INR",
       "inStock": true
     }

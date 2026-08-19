@@ -26,7 +26,12 @@ import {
   HELDOUT_STATUS_WATCHER,
 } from '../src/replay/heldout/summary.js';
 import { formatHeldOut, formatHeldOutVerdict } from '../src/replay/heldout/format.js';
-import { HELDOUT_COLLECTOR_ID, ROWS_PER_BUCKET } from '../src/replay/heldout/plan.js';
+import {
+  HELDOUT_COLLECTOR_ID,
+  NEW_MONTHS,
+  OLD_MONTHS,
+  ROWS_PER_BUCKET,
+} from '../src/replay/heldout/plan.js';
 
 // ---------------------------------------------------------------------------
 // Miniature stand-ins for the two real templates. Trimmed from archived Croma
@@ -218,6 +223,10 @@ describe('the committed held-out corpus', () => {
     const pre = corpus.buckets.filter((bucket) => !bucket.expectBreak);
     expect(pre.length).toBeGreaterThanOrEqual(3);
     expect(post.length).toBeGreaterThanOrEqual(3);
+    // The corpus is complete against plan.ts: every month in OLD_MONTHS and NEW_MONTHS
+    // retrieved, so these assertions are reached rather than skipped.
+    expect(pre.length).toBe(OLD_MONTHS.length);
+    expect(post.length).toBe(NEW_MONTHS.length);
     // Chronological: every pre-migration bucket precedes every post-migration one.
     const lastPre = pre[pre.length - 1];
     const firstPost = post[0];
@@ -418,6 +427,23 @@ describe('heldOutReport — the one value both surfaces render', () => {
       expect(bucket.pages).toBe(ROWS_PER_BUCKET);
       expect(bucket.pagesWithPriceIP + bucket.pagesWithLdJsonProduct).toBeGreaterThan(0);
     }
+  });
+
+  it('ties every page of counts to the bytes they were taken over', async () => {
+    const corpus = await loadHeldOutCorpus();
+    const hashes = new Set<string>();
+    for (const bucket of corpus.buckets) {
+      for (const page of bucket.pages) {
+        expect(page.sha256).toMatch(/^[0-9a-f]{64}$/);
+        hashes.add(page.sha256);
+      }
+    }
+    // The manifest is what lets an outside verifier refetch one page and check the counts
+    // without refetching all of them. Distinct pages must not collapse to one hash.
+    expect(hashes.size).toBe(corpus.buckets.length * ROWS_PER_BUCKET);
+    expect(countMarkers(OLD_PAGE, { timestamp: 'x', url: OLD_URL }).sha256).toBe(
+      countMarkers(OLD_PAGE, { timestamp: 'y', url: NEW_URL }).sha256,
+    );
   });
 
   it('carries every caveat as data, so a renderer cannot drop one', async () => {

@@ -55,6 +55,16 @@
       "inStock": false
     },
     {
+      "sku": "croma-152385",
+      "retailer": "croma",
+      "url": "https://www.croma.com/croma-crxi3085-laser-presenter/p/152385",
+      "title": "Croma CRXI3085 Laser Presenter",
+      "price": 94,
+      "listPrice": 2000,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
       "sku": "croma-205742",
       "retailer": "croma",
       "url": "https://www.croma.com/apple-iphone-x-space-grey-64gb-mobile-phone/p/205742",
@@ -91,6 +101,16 @@
       "title": "Apple Leather Back Case Cover for iPhone X (Black)",
       "price": 4700,
       "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-198886",
+      "retailer": "croma",
+      "url": "https://www.croma.com/bajaj-majesty-fx9-700-w-food-processor-black-/p/198886",
+      "title": "Bajaj Majesty FX9 700 W Food Processor(Black)",
+      "price": 4990,
+      "listPrice": 5499,
       "currency": "INR",
       "inStock": true
     },
@@ -135,6 +155,16 @@
       "inStock": true
     },
     {
+      "sku": "croma-205174",
+      "retailer": "croma",
+      "url": "https://www.croma.com/hp-deskjet-2622-all-in-one-printer-white-/p/205174",
+      "title": "HP DeskJet 2622 All-in-One Printer (White)",
+      "price": 4099,
+      "listPrice": 5353,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
       "sku": "croma-201770",
       "retailer": "croma",
       "url": "https://www.croma.com/gopro-hero-session-8-mp-camera-black-/p/201770",
@@ -151,36 +181,6 @@
       "title": "Hitachi LED 4k 140cm (55inch) Smart - LD55SYS02U-CIW",
       "price": 99990,
       "listPrice": 125000,
-      "currency": "INR",
-      "inStock": true
-    },
-    {
-      "sku": "croma-203748",
-      "retailer": "croma",
-      "url": "https://www.croma.com/croma-led-full-hd-140cm-55inch-smart-el7333/p/203748",
-      "title": "Croma LED Full HD 140cm (55inch) Smart - EL7333",
-      "price": 39990,
-      "listPrice": 65000,
-      "currency": "INR",
-      "inStock": true
-    },
-    {
-      "sku": "croma-201309",
-      "retailer": "croma",
-      "url": "https://www.croma.com/croma-6-5kg-craw2203-semi-automatic-washing-machine/p/201309",
-      "title": "Croma 6.5kg CRAW2203 Semi-Automatic Washing Machine",
-      "price": 8990,
-      "listPrice": 10000,
-      "currency": "INR",
-      "inStock": true
-    },
-    {
-      "sku": "croma-202425",
-      "retailer": "croma",
-      "url": "https://www.croma.com/hitachi-led-107cm-42inch-ld42sy01a-ciw2/p/202425",
-      "title": "Hitachi LED 107cm (42inch) - LD42SY01A-CIW2",
-      "price": 33323,
-      "listPrice": 35990,
       "currency": "INR",
       "inStock": true
     }

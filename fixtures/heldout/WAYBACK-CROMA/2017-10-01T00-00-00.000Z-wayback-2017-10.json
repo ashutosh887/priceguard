@@ -5,6 +5,16 @@
   "status": "ready",
   "rows": [
     {
+      "sku": "croma-203336",
+      "retailer": "croma",
+      "url": "https://www.croma.com/hp-678-tri-color-ink-cartridge/p/203336",
+      "title": "HP 678 Tri-color Ink Cartridge",
+      "price": 636,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
       "sku": "croma-162203",
       "retailer": "croma",
       "url": "https://www.croma.com/hp-802-small-inkjet-cartridge-black-/p/162203",
@@ -105,6 +115,36 @@
       "inStock": true
     },
     {
+      "sku": "croma-194247",
+      "retailer": "croma",
+      "url": "https://www.croma.com/croma-surge-prtctd-2x-pwr-adptr-crp1051/p/194247",
+      "title": "Croma surge prtctd 2x pwr adptr CRP1051",
+      "price": 349,
+      "listPrice": 350,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-166631",
+      "retailer": "croma",
+      "url": "https://www.croma.com/croma-3way-surge-usb-crap1039/p/166631",
+      "title": "Croma 3Way Surge USB CRAP1039",
+      "price": 790,
+      "listPrice": 800,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-179536",
+      "retailer": "croma",
+      "url": "https://www.croma.com/croma-crap1046-4-way-surge-switch-white-/p/179536",
+      "title": "Croma CRAP1046 4 Way Surge Switch (White)",
+      "price": 799,
+      "listPrice": 1200,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
       "sku": "croma-192192",
       "retailer": "croma",
       "url": "https://www.croma.com/cyber-power-b0415sa0-un-4-way-surge-protector-black-/p/192192",
@@ -115,72 +155,32 @@
       "inStock": true
     },
     {
+      "sku": "croma-199067",
+      "retailer": "croma",
+      "url": "https://www.croma.com/croma-el7315-v-4-80cm-32inch-hd-ready-dled-tv/p/199067",
+      "title": "Croma EL7315 V.4 80cm (32inch) HD Ready DLED TV",
+      "price": 13490,
+      "listPrice": 18000,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-199071",
+      "retailer": "croma",
+      "url": "https://www.croma.com/croma-el7328-101cm-40inch-full-hd-android-led-tv/p/199071",
+      "title": "Croma EL7328 101cm (40inch) Full HD Android LED TV",
+      "price": 27990,
+      "listPrice": 34000,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
       "sku": "croma-202424",
       "retailer": "croma",
       "url": "https://www.croma.com/hitachi-led-81-cm-32inch-ld32sy01a-ciw2/p/202424",
       "title": "Hitachi LED 81 cm (32inch) - LD32SY01A-CIW2",
       "price": 18990,
       "listPrice": 21500,
-      "currency": "INR",
-      "inStock": true
-    },
-    {
-      "sku": "croma-202872",
-      "retailer": "croma",
-      "url": "https://www.croma.com/croma-led-hdr-98cm-39inch-el7331/p/202872",
-      "title": "Croma LED HDR 98cm (39inch) - EL7331",
-      "price": 21990,
-      "listPrice": 27000,
-      "currency": "INR",
-      "inStock": true
-    },
-    {
-      "sku": "croma-203040",
-      "retailer": "croma",
-      "url": "https://www.croma.com/asus-x541ua-dm1232t-39-62cm-windows-10-intel-core-i3-4gb-1tb-hdd-/p/203040",
-      "title": "Asus X541UA-DM1232T 39.62cm Windows 10 (Intel Core i3, 4GB, 1TB HDD)",
-      "price": 33990,
-      "listPrice": 37990,
-      "currency": "INR",
-      "inStock": true
-    },
-    {
-      "sku": "croma-197955",
-      "retailer": "croma",
-      "url": "https://www.croma.com/hp-15-ay083tu-39cm-windows-10-intel-core-i3-4gb-500gb-sata-/p/197955",
-      "title": "HP 15-ay083TU 39cm Windows 10 (Intel Core i3, 4GB, 500GB SATA)",
-      "price": 33290,
-      "listPrice": 36665,
-      "currency": "INR",
-      "inStock": true
-    },
-    {
-      "sku": "croma-203754",
-      "retailer": "croma",
-      "url": "https://www.croma.com/croma-led-full-hd-109cm-43inch-smart-el7332/p/203754",
-      "title": "Croma LED Full HD 109cm (43inch) Smart - EL7332",
-      "price": 29990,
-      "listPrice": 43000,
-      "currency": "INR",
-      "inStock": true
-    },
-    {
-      "sku": "croma-198540",
-      "retailer": "croma",
-      "url": "https://www.croma.com/croma-6-5kg-craw2202-semi-automatic-top-loading-washing-machine-white-/p/198540",
-      "title": "Croma 6.5kg CRAW2202 Semi Automatic Top Loading Washing Machine (White)",
-      "price": 9490,
-      "listPrice": 11000,
-      "currency": "INR",
-      "inStock": true
-    },
-    {
-      "sku": "croma-178291",
-      "retailer": "croma",
-      "url": "https://www.croma.com/beats-studio-headphone-purple-/p/178291",
-      "title": "Beats Studio Headphone (Purple)",
-      "price": 14994,
-      "listPrice": 25000,
       "currency": "INR",
       "inStock": true
     }

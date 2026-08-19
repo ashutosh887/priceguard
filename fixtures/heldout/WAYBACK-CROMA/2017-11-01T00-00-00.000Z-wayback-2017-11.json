@@ -1,0 +1,193 @@
+{
+  "snapshotId": "wayback-2017-11",
+  "collectorId": "WAYBACK-CROMA",
+  "capturedAt": "2017-11-01T00:00:00.000Z",
+  "status": "ready",
+  "rows": [
+    {
+      "sku": "croma-204300",
+      "retailer": "croma",
+      "url": "https://www.croma.com/asus-x541na-39-62cm-windows-10-intel-pentium-4gb-500gb-hdd-/p/204300",
+      "title": "Asus X541NA 39.62cm Windows 10 (Intel Pentium, 4GB, 500GB HDD)",
+      "price": 24990,
+      "listPrice": 27990,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-202969",
+      "retailer": "croma",
+      "url": "https://www.croma.com/asus-x541uv-go638t-39-62cm-windows-10-intel-core-i3-8gb-1tb-hdd-/p/202969",
+      "title": "Asus X541UV-GO638T 39.62cm Windows 10 (Intel Core i3, 8GB, 1TB HDD)",
+      "price": 37290,
+      "listPrice": 44990,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-203633",
+      "retailer": "croma",
+      "url": "https://www.croma.com/dell-inspiron-5567-39-62cm-windows-10-intel-core-i5-8gb-2tb-hdd-/p/203633",
+      "title": "Dell Inspiron 5567 39.62cm Windows 10 (Intel Core i5, 8GB, 2TB HDD)",
+      "price": 61990,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-204365",
+      "retailer": "croma",
+      "url": "https://www.croma.com/hp-15-bs580tx-39-62cm-windows-10-intel-core-i3-8gb-1tb-hdd-/p/204365",
+      "title": "HP 15-bs580tx 39.62cm Windows 10 (Intel Core i3, 8GB, 1TB HDD)",
+      "price": 42990,
+      "listPrice": 45346,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-205983",
+      "retailer": "croma",
+      "url": "https://www.croma.com/gpo-ambassador-vinyl-record-player-green-/p/205983",
+      "title": "Gpo Ambassador Vinyl Record Player (Green)",
+      "price": 17999,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-206030",
+      "retailer": "croma",
+      "url": "https://www.croma.com/apple-watch-series-3-space-gray-aluminum-case-with-black-sport-band-42mm/p/206030",
+      "title": "Apple Watch Series 3 Space Gray Aluminum Case with Black Sport Band 42mm",
+      "price": 31900,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-206358",
+      "retailer": "croma",
+      "url": "https://www.croma.com/apple-tv-4k-32gb-black-/p/206358",
+      "title": "Apple TV 4K 32GB (Black)",
+      "price": 15900,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-203811",
+      "retailer": "croma",
+      "url": "https://www.croma.com/apple-macbook-pro-mpxq2hn-a-33-78cm-macos-sierra-intel-core-i5-8gb-128gb-ssd-space-grey-/p/203811",
+      "title": "Apple MacBook Pro MPXQ2HN/A 33.78cm macOS Sierra (Intel Core i5, 8GB, 128GB SSD)(Space Grey)",
+      "price": 104900,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-194756",
+      "retailer": "croma",
+      "url": "https://www.croma.com/a-o-smith-eljv-100-litres-geyser-white-/p/194756",
+      "title": "A.O.Smith ELJV 100 Litres Geyser (White)",
+      "price": 29100,
+      "listPrice": null,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-197021",
+      "retailer": "croma",
+      "url": "https://www.croma.com/godrej-8-5kg-gws-8502-ppl-semi-automatic-washing-machine-apple-green-/p/197021",
+      "title": "Godrej 8.5kg GWS 8502 PPL Semi-Automatic Washing Machine (Apple Green)",
+      "price": 14650,
+      "listPrice": 14800,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-199071",
+      "retailer": "croma",
+      "url": "https://www.croma.com/croma-led-full-hd-101cm-40inch-android-el7328/p/199071",
+      "title": "Croma LED Full HD 101cm (40inch) Android - EL7328",
+      "price": 27990,
+      "listPrice": 34000,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-204487",
+      "retailer": "croma",
+      "url": "https://www.croma.com/dell-inspiron-3567-39-62cm-windows-10-intel-core-i5-8gb-1tb-hdd-/p/204487",
+      "title": null,
+      "price": null,
+      "listPrice": null,
+      "currency": null,
+      "inStock": null
+    },
+    {
+      "sku": "croma-203806",
+      "retailer": "croma",
+      "url": "https://www.croma.com/apple-macbook-air-33-78cm-macos-sierra-intel-core-i5-8gb-256gb-ssd-/p/203806",
+      "title": "Apple Macbook Air 33.78cm macOS Sierra (Intel Core i5, 8GB, 256GB SSD)",
+      "price": 79990,
+      "listPrice": 92500,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-206192",
+      "retailer": "croma",
+      "url": "https://www.croma.com/envent-bthdn730-bk-bluetooth-headphones-black-/p/206192",
+      "title": "Envent BTHDN730-BK Bluetooth Headphones (Black)",
+      "price": 6999,
+      "listPrice": 9990,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-202355",
+      "retailer": "croma",
+      "url": "https://www.croma.com/carrier-octra-cacs12oc3j6-1-0-ton-split-air-conditioner-white-/p/202355",
+      "title": "Carrier Octra CACS12OC3J6 1.0 Ton Split Air Conditioner (White)",
+      "price": 33990,
+      "listPrice": 40600,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-173522",
+      "retailer": "croma",
+      "url": "https://www.croma.com/a-o-smith-ews-3-4-5kw-3-litres-water-heater-white-/p/173522",
+      "title": "A.O.Smith EWS-3 (4.5KW) 3 Litres Water Heater (White)",
+      "price": 4465,
+      "listPrice": 4570,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-179869",
+      "retailer": "croma",
+      "url": "https://www.croma.com/bajaj-majesty-34-litres-3400-tmc-ss-digital-otg-cum-pizza-oven/p/179869",
+      "title": "Bajaj Majesty 34 Litres 3400 TMC SS Digital OTG Cum Pizza Oven",
+      "price": 994,
+      "listPrice": 11999,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "croma-201091",
+      "retailer": "croma",
+      "url": "https://www.croma.com/croma-led-full-hd-122cm-48inch-el7330/p/201091",
+      "title": "Croma LED Full HD 122cm (48inch) - EL7330",
+      "price": 29990,
+      "listPrice": 35000,
+      "currency": "INR",
+      "inStock": true
+    }
+  ],
+  "job": {
+    "pageLoads": null,
+    "errorCode": null,
+    "errorMessage": null
+  }
+}

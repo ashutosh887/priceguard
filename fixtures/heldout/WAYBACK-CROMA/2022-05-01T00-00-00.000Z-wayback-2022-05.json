@@ -25,6 +25,16 @@
       "inStock": null
     },
     {
+      "sku": "croma-203957",
+      "retailer": "croma",
+      "url": "https://www.croma.com/a-o-smith-z1-uv-water-purifier-black-/p/203957",
+      "title": null,
+      "price": null,
+      "listPrice": null,
+      "currency": null,
+      "inStock": null
+    },
+    {
       "sku": "croma-230111",
       "retailer": "croma",
       "url": "https://www.croma.com/apple-iphone-11-64gb-rom-4gb-ram-mhdg3hn-a-green-/p/230111",
@@ -35,9 +45,49 @@
       "inStock": null
     },
     {
+      "sku": "croma-224524",
+      "retailer": "croma",
+      "url": "https://www.croma.com/amazon-echo-show-8-alexa-8-inches-hd-smart-display-hands-free-video-calling-b07kd8l89h-black-/p/224524",
+      "title": null,
+      "price": null,
+      "listPrice": null,
+      "currency": null,
+      "inStock": null
+    },
+    {
       "sku": "croma-243476",
       "retailer": "croma",
       "url": "https://www.croma.com/apple-iphone-13-512gb-rom-mlqg3hn-a-blue-/p/243476",
+      "title": null,
+      "price": null,
+      "listPrice": null,
+      "currency": null,
+      "inStock": null
+    },
+    {
+      "sku": "croma-247553",
+      "retailer": "croma",
+      "url": "https://www.croma.com/asus-14-vivobook-x415ea-eb552ws-11th-gen-core-i5-windows-11-home-laptop-8gb-ram-512gb-ssd-intel-iris-xe-graphics-ms-office-35-56cm-90nb0tt1-m17180-transparent-silver-/p/247553",
+      "title": null,
+      "price": null,
+      "listPrice": null,
+      "currency": null,
+      "inStock": null
+    },
+    {
+      "sku": "croma-189395",
+      "retailer": "croma",
+      "url": "https://www.croma.com/apple-iphone-5s-space-gray-16-gb-1-gb-ram-/p/189395",
+      "title": null,
+      "price": null,
+      "listPrice": null,
+      "currency": null,
+      "inStock": null
+    },
+    {
+      "sku": "croma-245225",
+      "retailer": "croma",
+      "url": "https://www.croma.com/apple-airpods-3-mme73hn-a-in-ear-truly-wireless-earbuds-with-mic-bluetooth-5-0-fast-charging-white-/p/245225",
       "title": null,
       "price": null,
       "listPrice": null,
@@ -68,6 +118,26 @@
       "sku": "croma-249507",
       "retailer": "croma",
       "url": "https://www.croma.com/acer-109cm-43-inch-4k-ultra-hd-led-android-smart-tv-frameless-design-ar43ap2851udflb-black-/p/249507",
+      "title": null,
+      "price": null,
+      "listPrice": null,
+      "currency": null,
+      "inStock": null
+    },
+    {
+      "sku": "croma-251324",
+      "retailer": "croma",
+      "url": "https://www.croma.com/apple-airpods-2nd-generation-mv7n2hn-a-in-ear-truly-wireless-earbuds-with-mic-bluetooth-5-0-charging-case-white-/p/251324",
+      "title": null,
+      "price": null,
+      "listPrice": null,
+      "currency": null,
+      "inStock": null
+    },
+    {
+      "sku": "croma-246907",
+      "retailer": "croma",
+      "url": "https://www.croma.com/acer-125-7cm-50-inch-4k-ultra-hd-led-android-smart-tv-frameless-design-ar50ap2851udfl-black-/p/246907",
       "title": null,
       "price": null,
       "listPrice": null,
@@ -108,76 +178,6 @@
       "sku": "croma-240389",
       "retailer": "croma",
       "url": "https://www.croma.com/amfah-dehumidifier-automatic-defrost-function-amf-aqua-70-white-/p/240389",
-      "title": null,
-      "price": null,
-      "listPrice": null,
-      "currency": null,
-      "inStock": null
-    },
-    {
-      "sku": "croma-249874",
-      "retailer": "croma",
-      "url": "https://www.croma.com/apple-ipad-air-5th-gen-wifi-ipados-tablet-ipados-15-apple-m1-27-69cm-10-9-inches-8gb-ram-64gb-rom-mm9d3hn-a-pink-/p/249874",
-      "title": null,
-      "price": null,
-      "listPrice": null,
-      "currency": null,
-      "inStock": null
-    },
-    {
-      "sku": "croma-221893",
-      "retailer": "croma",
-      "url": "https://www.croma.com/akg-n200-gp-n200hahhdaa-wireless-earphones-blue-/p/221893",
-      "title": null,
-      "price": null,
-      "listPrice": null,
-      "currency": null,
-      "inStock": null
-    },
-    {
-      "sku": "croma-191208",
-      "retailer": "croma",
-      "url": "https://www.croma.com/2yr-ongo-ew-water-purifier-16k/p/191208",
-      "title": null,
-      "price": null,
-      "listPrice": null,
-      "currency": null,
-      "inStock": null
-    },
-    {
-      "sku": "croma-229128",
-      "retailer": "croma",
-      "url": "https://www.croma.com/apple-ipad-air-wifi-+-4g-ios-tablet-ipados-14-apple-a14-bionic-chip-27-68-cm-10-9-inch-3gb-ram-64gb-rom-myh02hn-a-sky-blue-/p/229128",
-      "title": null,
-      "price": null,
-      "listPrice": null,
-      "currency": null,
-      "inStock": null
-    },
-    {
-      "sku": "croma-251322",
-      "retailer": "croma",
-      "url": "https://www.croma.com/apple-airpods-pro-mlwk3hn-a-in-ear-active-noise-cancellation-truly-wireless-earbuds-with-mic-bluetooth-5-0-with-magsafe-charging-case-white-/p/251322",
-      "title": null,
-      "price": null,
-      "listPrice": null,
-      "currency": null,
-      "inStock": null
-    },
-    {
-      "sku": "croma-177424",
-      "retailer": "croma",
-      "url": "https://www.croma.com/apple-in-ear-wired-earphones-with-mic-mnhf2zm-a-white-/p/177424",
-      "title": null,
-      "price": null,
-      "listPrice": null,
-      "currency": null,
-      "inStock": null
-    },
-    {
-      "sku": "croma-221128",
-      "retailer": "croma",
-      "url": "https://www.croma.com/apple-iphone-11-pro-512gb-rom-4gb-ram-space-grey-/p/221128",
       "title": null,
       "price": null,
       "listPrice": null,

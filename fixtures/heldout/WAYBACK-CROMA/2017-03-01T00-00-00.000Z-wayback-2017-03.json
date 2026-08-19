@@ -5,6 +5,16 @@
   "status": "ready",
   "rows": [
     {
+      "sku": "croma-189740",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/bestbon-back-cover-samsung-s6-edge-clear/p/189740",
+      "title": "Bestbon Back Cover Samsung S6 Edge Clear",
+      "price": 4,
+      "listPrice": 375,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
       "sku": "croma-196386",
       "retailer": "croma",
       "url": "http://www.croma.com:80/hitachi-2-ton-rau524avd-zunoh-5200f-split-air-conditioner-white-/p/196386",
@@ -173,16 +183,6 @@
       "listPrice": 47200,
       "currency": "INR",
       "inStock": true
-    },
-    {
-      "sku": "croma-193035",
-      "retailer": "croma",
-      "url": "http://www.croma.com:80/bluestar-chf500b-500-l-deep-freezer-white-/p/193035",
-      "title": "Bluestar CHF500B 500 L Deep Freezer (White)",
-      "price": 35000,
-      "listPrice": null,
-      "currency": "INR",
-      "inStock": false
     }
   ],
   "job": {

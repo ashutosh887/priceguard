@@ -35,6 +35,26 @@
       "inStock": false
     },
     {
+      "sku": "croma-201713",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/daikin-0-75-ton-atc25srv-split-air-conditioner-white-/p/201713",
+      "title": "Daikin 0.75 Ton ATC25SRV Split Air Conditioner (White)",
+      "price": 27300,
+      "listPrice": 27500,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "croma-201746",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/daikin-atkp35srv-1-ton-split-air-conditioner-white-/p/201746",
+      "title": "Daikin ATKP35SRV 1 Ton Split Air Conditioner (White)",
+      "price": 43000,
+      "listPrice": 43200,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
       "sku": "croma-181396",
       "retailer": "croma",
       "url": "http://www.croma.com:80/hitachi-1-5-ton-kaze-plus-raw318kud-window-air-conditioner-white-/p/181396?",
@@ -53,6 +73,16 @@
       "listPrice": 31406,
       "currency": "INR",
       "inStock": false
+    },
+    {
+      "sku": "croma-195318",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/drav-1m-usb-type-c-cable-red-/p/195318",
+      "title": "Drav 1m USB Type-C Cable (Red)",
+      "price": 449,
+      "listPrice": 599,
+      "currency": "INR",
+      "inStock": true
     },
     {
       "sku": "croma-202714",
@@ -105,6 +135,16 @@
       "inStock": true
     },
     {
+      "sku": "croma-198523",
+      "retailer": "croma",
+      "url": "http://www.croma.com:80/hp-v150w-16gb-usb-2-0-flash-drive-blue-/p/198523",
+      "title": "HP V150W 16GB USB 2.0 Flash Drive (Blue)",
+      "price": 499,
+      "listPrice": 575,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
       "sku": "croma-198534",
       "retailer": "croma",
       "url": "http://www.croma.com:80/croma-crey3023-party-bluetooth-dj-machine-black-/p/198534?",
@@ -141,46 +181,6 @@
       "title": "Apple ME253HN/A Mac Pro Quad Core (Black)",
       "price": 249900,
       "listPrice": null,
-      "currency": "INR",
-      "inStock": false
-    },
-    {
-      "sku": "croma-181530",
-      "retailer": "croma",
-      "url": "http://www.croma.com:80/croma-1-5-ton-crac1184-window-air-conditioner-white-/p/181530",
-      "title": "Croma 1.5 Ton CRAC1184 Window Air Conditioner (White)",
-      "price": 21994,
-      "listPrice": 35000,
-      "currency": "INR",
-      "inStock": false
-    },
-    {
-      "sku": "croma-198701",
-      "retailer": "croma",
-      "url": "http://www.croma.com:80/croma-crk7001-3-in-1-sandwich-maker-black-/p/198701?",
-      "title": "Croma CRK7001 3-in-1 Sandwich Maker (Black)",
-      "price": 2090,
-      "listPrice": 2200,
-      "currency": "INR",
-      "inStock": true
-    },
-    {
-      "sku": "croma-184406",
-      "retailer": "croma",
-      "url": "http://www.croma.com:80/apple-imac-mf883hn-a-21-5-desktop-silver-/p/184406?",
-      "title": "Apple iMac MF883HN/A 21.5",
-      "price": 63920,
-      "listPrice": 79900,
-      "currency": "INR",
-      "inStock": false
-    },
-    {
-      "sku": "croma-175048",
-      "retailer": "croma",
-      "url": "http://www.croma.com:80/apple-ipad-mini-32gb-wi-fi-wht/p/175048",
-      "title": "Apple iPad mini 32GB Wi-Fi Wht",
-      "price": 12100,
-      "listPrice": 27900,
       "currency": "INR",
       "inStock": false
     }

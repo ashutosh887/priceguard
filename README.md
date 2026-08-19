@@ -1,8 +1,10 @@
 # PriceGuard
 
-**Catches scrapers that fail silently — then repairs them in place.**
+**Catches scrapers that fail silently — then repairs them in place.** Measured against a real Croma
+platform migration nobody here authored: **6 of 10 breaks caught with nobody healing anything, 10 of
+10 when they do, 0 false alarms on 9 ordinary months** — `npm run heldout`, offline, zero credits.
 
-[**Live board →**](https://trypriceguard.vercel.app) · [What it does](#what-it-does) · [Quickstart](#quickstart) · [How it works](#the-mechanism) · [The measured result](#the-number) · [What it misses](#what-this-does-not-catch-and-how-we-know)
+[**Live board →**](https://trypriceguard.vercel.app) · [What it does](#what-it-does) · [Quickstart](#quickstart) · [How it works](#the-mechanism) · [The real number](#the-number) · [What it misses](#what-this-does-not-catch-and-how-we-know)
 
 ---
 
@@ -58,7 +60,7 @@ npm run heldout                               # the real number: archived Croma 
 npm run replay                                # the staged harness: 130 trials, 17 conditions, ~1s
 npm run board -- --root fixtures/live         # the real board, from committed captures
 npm run watch:once -- --break rows-halved     # stage a break, watch one watcher sleep through it
-npm test                                      # 618 tests
+npm test                                      # 685 tests
 ```
 
 Run them one at a time: `watch:once --break` exits 1 by design — a staged break *should* fire the
@@ -145,38 +147,30 @@ is parsed**, which is why a parser bug on the first live capture cost zero credi
 
 ## Any collector, not just this board
 
-The rules were never about prices. `rowCountFloor` counts rows; the null-rate rule counts nulls;
+The rules were never about prices. `rowCountFloor` counts rows, the null-rate rule counts nulls, and
 neither has an opinion about rupees. What tied the watcher to this board was vocabulary — a closed
-retailer union, a frozen field list, a literal `row.retailer` read.
-
-That vocabulary now lives in a [`DriftSchema`](src/core/schema.ts): the grouping key, the fields,
-which fields are *absent-as-information* rather than *absent-as-failure*, and the sentence naming
-what a reader loses when a group goes blank. A domain projects its rows into a neutral shape; the
-watcher measures that and never learns the domain.
+retailer union, a frozen field list, a literal `row.retailer` read — and that vocabulary now lives in
+a [`DriftSchema`](src/core/schema.ts): the grouping key, the fields, which fields are
+*absent-as-information* rather than *absent-as-failure*, and the sentence naming what a reader loses
+when a group goes blank. A domain projects its rows into a neutral shape; the watcher measures that
+and never learns the domain.
 
 The proof is not this paragraph. [`tests/pluggable.test.ts`](tests/pluggable.test.ts) runs **job
 postings** — a row shape with no price, no currency and no stock field — through the *same
 unmodified* `createDriftWatcher` and `computeBaseline` the price board uses. All four rules fire,
 and the optional-field rule generalises: `salaryMonthlyMin` going null across the catalogue stays
-correctly quiet, exactly as `listPrice` does here, because on Indian job boards most employers
-decline to publish one. If a change ever makes that test need a line altered inside `src/watch/`,
+correctly quiet, exactly as `listPrice` does here, because most Indian employers decline to publish
+one. If a change ever makes that test need a line altered inside `src/watch/`,
 the seam has stopped being real — which is why it is a test and not a claim.
 
-And it is reachable without a fork. A `DriftSchema` is also a JSON file (abridged):
+And it is reachable without a fork, because a `DriftSchema` is also a JSON file (abridged):
 
 ```json
-{
-  "name": "job-board",
-  "groupLabel": "board",
-  "groups": ["cutshort", "shine", "apna"],
-  "fields": ["title", "company", "salaryMonthlyMin"],
-  "optionalFields": ["salaryMonthlyMin"],
+{ "name": "job-board", "groupLabel": "board", "groups": ["cutshort", "shine", "apna"],
+  "fields": ["title", "company", "salaryMonthlyMin"], "optionalFields": ["salaryMonthlyMin"],
   "blankGroupConsequence": "that board contributes nothing to the shortlist",
-  "project": {
-    "group": "board",
-    "fields": { "title": "title", "company": "company", "salaryMonthlyMin": "offers.salary" }
-  }
-}
+  "project": { "group": "board",
+    "fields": { "title": "title", "company": "company", "salaryMonthlyMin": "offers.salary" } } }
 ```
 
 ```bash
@@ -187,29 +181,67 @@ Names and dotted paths, nothing else — paths because real Bright Data rows nes
 nothing else because an expression language in a config file is a program nobody reviews. Both
 built-in domains ship as files in [`schemas/`](schemas/), and a test scores
 `schemas/price-board.json` against the hard-coded `PRICE_BOARD_SCHEMA` across the whole break
-catalogue, so the file format cannot drift away from the code. The format field by field — and why
-`optionalFields` is required even when the answer is `[]` — is in
-[`schemas/README.md`](schemas/README.md).
+catalogue, so the format cannot drift from the code. Field by field — and why `optionalFields` is
+required even when the answer is `[]` — it is in [`schemas/README.md`](schemas/README.md).
 
 ## The number
 
+### The real one: a break nobody on this team authored
+
+Croma moved its product pages off inline schema.org microdata onto a JSON-LD block. A collector
+frozen to the **old** template — five selectors read off archived 2016/2017 markup — is run forward
+in time across 22 months of Croma's own product pages held by the Internet Archive: **396 real
+archived pages**, 18 rows to a month. Nobody here wrote the layout change and nobody here assigned
+the labels — a month is post-migration when ≥90% of its pages carry a JSON-LD `Product` block,
+counted mechanically out of the archived bytes. And **[`load.ts`](src/replay/heldout/load.ts)
+re-derives every label on every read and throws if the stored one disagrees with the derivation**,
+so editing a label in `markers.json` fails loudly instead of quietly moving a number. Each page's
+sha256 is committed beside its counts.
+
+| Watcher | Breaks caught · rolling baseline | Breaks caught · quarantine | False alarms |
+|---|---|---|---|
+| `status-polling` | 0 / 10 — 0% | 0 / 10 — 0% | 0 / 9 — 0% |
+| `row-drift` (this repo) | **6 / 10** — 60% | **10 / 10** — 100% | **0 / 9** — 0% |
+
+10 post-migration months are the breaks and 12 pre-migration months the ordinary days it must
+ignore, 9 of them scored — the first three are cold start, because the rolling window needs three
+priors. Status polling catches nothing because every one of these captures is a page that loaded.
+The two policies differ because of a property of the shipped code, not an artefact: under `rolling`
+the broken months walk into the baseline behind the detector and redefine normal, so it goes quiet
+after six of them; under `quarantine` a capture the watcher fired on never becomes evidence of a
+healthy day, which is the operator loop, and it stays on all ten. **That gap is what nobody healing
+anything costs you, measured.** `npm run heldout` reproduces the table offline, with no key and zero
+Bright Data credits, and prints every caveat in the same block as the numbers.
+
+**What this number is not.** Small denominators — 10 breaks, 9 ordinary days — so one bucket either
+way moves it. One retailer, one migration event. Row count is fixed at 18 by construction, because
+bucketing irregular Wayback captures by month would measure the archive's crawl schedule rather than
+the site, so both row-count rules **structurally cannot fire** and only the null-rate signal is
+measured. The break is maximal-magnitude, all five fields null on 18/18 rows: the easiest case, not
+a graded one. Buckets are months apart rather than consecutive nights, and a 2018–2021 gap neither
+CDX inventory covers means the migration night itself is unidentifiable. The raw HTML is not
+committed, so re-deriving the marker counts from bytes means refetching those pages. The
+plausibility watcher is not scored here at all. Every one of these is printed by `npm run heldout`
+and detailed in [`fixtures/heldout/README.md`](fixtures/heldout/README.md).
+
+### The staged catalogue, for the breadth one real migration cannot give
+
 > ⚠️ **SYNTHETIC CORPUS.** Every base capture is generated by seeded code
 > (`src/replay/synthetic.ts`, collector `SYNTHETIC-DEMO`) — **no web page was loaded to produce any
-> of it.** Four real captures exist, quoted above, but four nights is not a baseline: the rolling
-> window needs three priors before the null-rate rules run at all. Real numbers replace these at
-> `<!-- REAL_CORPUS_NUMBERS -->`. `npm run replay` prints this same banner.
+> of it.** `npm run replay` prints this same banner.
 
 | Watcher | Breaks caught | False alarms on ordinary days |
 |---|---|---|
 | `status-polling` (the baseline the theme invites you to build) | **0 / 80** — 0% | 0 / 50 — 0% |
 | `row-drift` (this repo) | **60 / 80** — 75% | **0 / 50** — 0% |
 
-10 captures × 13 staged conditions = 130 trials; 8 are breaks a correct detector must catch, 5 are
-ordinary days it must ignore. Both halves always reported together — a catch rate without a
-false-alarm rate is the number that should get a submission thrown out. The baseline is not a straw
-man: it reads every signal the platform exposes about a run's health. `npm run replay` is a build
-gate, not a screenshot — it exits non-zero unless drift beats status polling *and* stays under a
-10% false-alarm ceiling — and which captures become fixtures is decided by a rule in code
+10 captures × 13 staged conditions = 130 trials; 8 conditions are breaks a correct detector must
+catch, 5 are ordinary days it must ignore. What it buys that one real migration cannot: 17 named
+failure conditions, and a build gate — `npm run replay` exits non-zero unless drift beats status
+polling *and* stays under a 10% false-alarm ceiling. What it does not buy is evidence about real
+pages, which is what the block above is for. Both halves are always reported together — a catch rate
+without a false-alarm rate is the number that should get a submission thrown out — and which
+captures become fixtures is decided by a rule in code
 ([`src/store/fixtures.ts`](src/store/fixtures.ts)), never by eye.
 
 ## What this does not catch, and how we know
@@ -218,42 +250,38 @@ The 20 missed breaks are not scattered. They are the two conditions this detecto
 cannot see, both in the catalogue on purpose:
 
 - **`list-price-captured`** — wrong-but-plausible values, no nulls to count, nothing for a
-  null-rate detector to measure. Catching it needs a value-plausibility statistic.
+  null-rate detector to measure. Catching it needs a value-plausibility statistic. Relatedly,
+  `listPrice` is excluded from the null-rate rule by design — a struck-through MRP exists only while
+  a SKU is discounted, so on a quiet day it is legitimately null on most rows and no threshold fixes
+  that. If that selector breaks, nothing here notices.
 - **`stale-repeat`** — a cached or not-found template served with HTTP 200, rows byte-identical to
   last night's, which is also what a quiet night looks like to a watcher that only sees
   `(snapshot, baseline statistics)`. Catching it needs the prior *rows*, not the prior summary.
 
-`listPrice` is excluded from the null-rate rule by design: a struck-through MRP exists only while a
-SKU is discounted, so on a quiet day it is legitimately null on most rows, and no threshold fixes
-that. If that selector breaks, nothing here notices.
-
 **We named the first one before we found it, then found it twice the same evening.**
 `list-price-captured` was declared in writing on synthetic data before any collector existed. Then
 the 100× prices at the top of this README — nineteen complete rows, zero nulls, no watcher we had
-that night fired, a human caught it by comparison. And Vijay Sales carries ₹86,990 beside the string "Lorem
-ipsum" on every page including its 404, *ahead* of the real price in the DOM, so a positional
-selector **would** return ₹86,990 for all 20 of its SKUs: stable, plausible, wrong, null-free. Our
-collector was told to ignore that widget, which is why the committed
-[`examples/vijay-sales-capture.json`](examples/vijay-sales-capture.json) holds 18 distinct prices
-and no ₹86,990 — the blind spot is in the page, and it is one description clause away from being
-in the data. A declared
-blind spot means you recognise it in minutes instead of shipping it to a pricing call — not that
-the detector catches it. Both are true.
+that night fired, a human caught it by comparison. And Vijay Sales carries ₹86,990 beside the string
+"Lorem ipsum" on every page including its 404, *ahead* of the real price in the DOM, so a positional
+selector **would** return it for all 20 SKUs: stable, plausible, wrong, null-free. One clause in the
+collector description is all that keeps it out of our data — the committed
+[`examples/vijay-sales-capture.json`](examples/vijay-sales-capture.json) has 18 distinct prices and
+no ₹86,990. A declared blind spot means you recognise it in minutes rather than ship it to a pricing
+call; it does not mean the detector catches it.
 
-**Closing the first one.** Three retailers price the same SKU, so a value disagreeing with the
-other two by orders of magnitude is an extraction fault, not a price move — and it needs no
-history, so it works on night one where the rolling baseline cannot. Same `Watcher` interface, same
-harness, separate denominators, and modelled on the two shapes the live captures actually produced:
+**Closing the first one.** Three retailers price the same SKU, so a value disagreeing with the other
+two by orders of magnitude is an extraction fault, not a price move — and it needs no history, so it
+works on night one where the rolling baseline cannot. Same `Watcher` interface, same harness,
+separate denominators, modelled on the two shapes the live captures produced:
 
 | | breaks caught | false alarms |
 |---|---|---|
 | `price-scaled-100x` + `placeholder-price-repeated` — 20 trials | `row-drift` **0/20** · `value-plausibility` **20/20** | — |
 | 70 ordinary days, incl. a 50–65% clearance and a mis-joined higher-spec variant | — | **0/70** for all three watchers |
 
-Same 10 base captures as the table above, same banner, same caveat — block two's catalogue
-carries 7 ordinary mutations to block one's 5, which is why 70 trials here against 50 there. Reported on separate
-denominators on purpose: these are breaks the null-rate detector is structurally blind to, not
-extra credit for it. `stale-repeat` remains uncovered.
+Same 10 staged base captures and the same banner; this catalogue carries 7 ordinary mutations to the
+other's 5, hence 70 trials against 50. Separate denominators on purpose — these are breaks the
+null-rate detector is structurally blind to, not extra credit for it. `stale-repeat` is uncovered.
 
 ## How Scraper Studio was used
 
@@ -271,31 +299,29 @@ stayed valid on the board throughout.
 | Reliance Digital | c_msz0s7tt1xi6d8igif | https://brightdata.com/cp/scrapers/c_msz0s7tt1xi6d8igif |
 | Vijay Sales | c_msz0s665f574kacpo | https://brightdata.com/cp/scrapers/c_msz0s665f574kacpo |
 
-Committed in `collectors.json`, written by the tool that created them. Type is **PDP** — URLs in,
-one row per URL out; seeds in `seeds/*.txt` (20 / 19 / 20). Descriptions are 497, 493 and 499
-characters against a 500 cap enforced by a test rather than discovered after paying for a
-generation, and every clause was earned by fetching the live pages first: Croma serves HTTP 200
-with a *well-formed* Product record whose `name` is the literal string `"undefined"` for dead
-products, and its JSON-LD is invalid on every PDP, so a strict parse throws and every Croma field
-comes back null on a perfectly healthy page. None of the three targets is a pre-built Scrapers
-Library scraper — no Indian retailer appears among the 43 types `bdata pipelines list` returns.
+Committed in `collectors.json`, written by the tool that created them. Type is **PDP** — URLs in, one
+row per URL out; seeds in `seeds/*.txt` (20 / 19 / 20). Descriptions are 497, 493 and 499 characters
+against a 500 cap enforced by a test rather than discovered after paying for a generation, and every
+clause was earned by fetching the live pages first: Croma serves HTTP 200 with a *well-formed*
+Product record whose `name` is the literal `"undefined"` for dead products, and its JSON-LD is
+invalid on every PDP, so a strict parse throws and every Croma field comes back null on a healthy
+page. None of the three is a pre-built Scrapers Library scraper — no Indian retailer appears among
+the 43 types `bdata pipelines list` returns.
 
-**Why not `google_shopping`?** It is a fair question — Bright Data ships that pre-built type, it
-returns seller, price and availability, and all three of these retailers list there. Two reasons.
-The rules require a custom Scraper Studio scraper, so a pre-built type cannot be the submission.
-More to the point, **an aggregator is the wrong instrument for this measurement.** Google Shopping
-hands you a merchant-level feed that has already been normalised; when Croma's own PDP starts
-returning nulls, the feed either keeps serving a cached price or drops the row, and either way the
-extraction failure has been absorbed before you see it. The detector here measures per-field null
-rate *on the retailer's own page*. That signal only exists at PDP level. Reading the aggregator
-would mean monitoring someone else's scraper instead of ours, which is the thing that breaks.
+**Why not `google_shopping`?** Fair question — Bright Data ships that pre-built type and all three
+retailers list there. The rules require a custom Scraper Studio scraper, so it cannot be the
+submission; more to the point, **an aggregator is the wrong instrument for this measurement.** A
+merchant-level feed is already normalised, so when Croma's own PDP starts returning nulls the feed
+either serves a cached price or drops the row — either way the extraction failure is absorbed before
+you see it. Per-field null rate only exists at PDP level. Reading the aggregator means monitoring
+someone else's scraper instead of ours, which is the thing that breaks.
 
-Real data found two bugs in our own code, both fixed. The row URL arrives nested under `input`, not
-at the top level, which failed the first capture on all 59 rows and cost nothing because the
-envelope was on disk before parsing began. And the SKU key came from each retailer's URL slug, no
-two of which agree, so the first board was 59 rows of one cell instead of 21 of three; the
-cross-retailer join that fixes it is **committed** at `seeds/skus.json`, and an unmatched URL is
-reported rather than dropped — dropping it would shrink the row count and look like a break.
+Real data found two bugs in our own code, both fixed. The row URL arrives nested under `input`, which
+failed the first capture on all 59 rows and cost nothing because the envelope was on disk before
+parsing began. And the SKU key came from each retailer's URL slug, no two of which agree, so the
+first board was 59 rows of one cell instead of 21 of three; the join that fixes it is **committed**
+at `seeds/skus.json`, and an unmatched URL is reported rather than dropped — dropping it would
+shrink the row count and look like a break.
 
 ## Scored against the six criteria
 
@@ -309,7 +335,7 @@ attack if we were judging.
 | 03 · Technical depth | `src/watch/config.ts` — every threshold carries its argument; `src/store/baseline.ts` | The rolling baseline is 7 nights of ours, not a year of anyone's. |
 | 04 · Originality | Detection, which the sponsor's own CLI says it does not ship | The wedge is a gap in a product, not a new algorithm. |
 | 05 · Reliability / self-healing | `src/heal/` + `npm run heal`; documented edge cases handled in code | The heal shown is one real defect, not a population of them. |
-| 06 · Presentation | This README, `examples/`, the demo video | The headline number is still synthetic; see the banner above it. |
+| 06 · Presentation | This README, `examples/`, the demo video | The headline number is real but small: one retailer, one migration. |
 
 ## Use of AI
 
@@ -319,8 +345,8 @@ behind the design decisions. The Bright Data collectors themselves were generate
 Studio's own AI, which is the point of the event.
 
 What that assistance did *not* decide: the wedge, the scope cap, the choice to report a
-false-alarm rate beside every catch rate, and the decision to label the headline number synthetic
-rather than quietly present it as measured. Those are the calls the submission stands on.
+false-alarm rate beside every catch rate, and the decision to go and find a break nobody here
+authored rather than headline a corpus we wrote. Those are the calls the submission stands on.
 
 Where AI-produced work was wrong, it is recorded rather than smoothed over — the sponsor's own
 quote was mis-transcribed twice in internal notes before being diffed against the shipped package,
@@ -350,7 +376,7 @@ defines is below.
 | `npm run collectors:create` | Generates the three Scraper Studio collectors. Dry by default | **yes**, with `--go` |
 | `npm run budget` | `bdata budget` — the account's USD balance, straight from the CLI | no |
 | `npm run fixtures:generate` | Regenerates the committed synthetic fixtures from their seed | no |
-| `npm test` · `npm run test:watch` · `npm run typecheck` | 618 tests in 19 files, no network. Strict TypeScript | no |
+| `npm test` · `npm run test:watch` · `npm run typecheck` | 685 tests in 20 files, no network. Strict TypeScript | no |
 
 Most take `--help`; `fixtures:generate` and `preflight` do not. Both credit-spending commands refuse outright without
 `BRIGHTDATA_API_KEY` — that guard exists because an audit run spent 39 credits proving it was
@@ -361,13 +387,12 @@ dependencies** — `package.json` has no `dependencies` key at all. One optional
 archive`, uses the MongoDB driver to keep captures somewhere that outlives both Bright Data's
 16-day deletion and a single laptop; it sits in `optionalDependencies`, so a default `npm install`
 does fetch it, but nothing else imports it and every command above works with it absent or
-uninstallable. `watch:once` and `board` fall back to committed synthetic fixtures under
-an unmissable banner when no real captures are on disk, so both run on a fresh clone with no API
-key; the two commands that spend credits are dry by default and print the cost first. Nightly is
-`14 2 * * * cd /path/to/priceguard && npm run watch:once`, which exits non-zero when drift fires.
-`npm run preflight` enforces the submission's own precautions as code — nine checks, one of which
-diffs our quotation of Bright Data against the shipped package's own README, because two
-transcriptions in our internal notes were both subtly wrong.
+uninstallable. `watch:once` and `board` fall back to committed synthetic fixtures under an
+unmissable banner when no real captures are on disk, so both run on a fresh clone with no API key.
+Nightly is `14 2 * * * cd /path/to/priceguard && npm run watch:once`, which exits non-zero when
+drift fires. `npm run preflight` enforces the submission's own precautions as code — nine checks,
+one of which diffs our quotation of Bright Data against the shipped package's own README, because
+two transcriptions in our internal notes were both subtly wrong.
 
 ### Seeing it live
 
@@ -386,26 +411,22 @@ npm run build       # → public/{index,board,proof,heal,cli}.html
 ./scripts/deploy.sh # checks, deploys, and verifies a visitor gets a 200 with the board in it
 ```
 
-Every number on every page is read out of committed files at build time. There is no database, no
-API key and no Bright Data call at request time — and **no JavaScript at all**, so nothing on the
-page can render differently from what the repository holds. That is the property that matters when
-the numbers *are* the argument: the live URL and the committed evidence cannot disagree.
-
-Live prices per visitor are deliberately not offered. Each page view would spend Bright Data
-credits, so a handful of refreshes would drain the budget the demo depends on. Fresh data arrives
-the honest way — a nightly capture is committed and pushed, and the site rebuilds.
+Every number on every page is read out of committed files at build time — no database, no API key
+and no Bright Data call at request time — so the live URL and the committed evidence cannot
+disagree, which is the property that matters when the numbers *are* the argument. Live prices per
+visitor are deliberately not offered: each page view would spend credits, and a handful of
+refreshes would drain the budget the demo depends on. Fresh data arrives the honest way — a nightly
+capture is committed and pushed, and the site rebuilds.
 
 **Credits.** The work above consumed **293 of 5,000** free credits, read from the Bright Data
-dashboard. The unit is unsettled — Bright Data's documentation says 1 credit per page load, the
-dashboard's free-tier panel says `Scrapers — 1 credit = 1 record`, and `bdata budget` cannot
-arbitrate because it reports a USD balance and carries no credit ledger.
-
-Of those 293, **81 are records we can account for** directly from the run envelopes — 3 creates,
-a 59-record capture, a 19-record verify. The remaining **212 sit across 3 generations, 1 heal and
-1 approve, about 42 each, derived by subtraction rather than measured per call.** We are not
-claiming a measured per-operation figure we do not have. The practical consequence stands either
-way: **a generation costs roughly what a 40-URL capture costs**, so planning that counts only
-records underestimates an AI-heavy day by about 4×, and nothing in the documentation says so.
+dashboard. The unit is unsettled: the documentation says 1 credit per page load, the dashboard's
+free-tier panel says `Scrapers — 1 credit = 1 record`, and `bdata budget` cannot arbitrate because
+it reports a USD balance and no credit ledger. Of the 293, **81 are records we can account for**
+from the run envelopes — 3 creates, a 59-record capture, a 19-record verify — and the remaining
+**212 sit across 3 generations, 1 heal and 1 approve, about 42 each, derived by subtraction rather
+than measured per call.** The consequence stands either way: **a generation costs roughly what a
+40-URL capture costs**, so planning that counts only records underestimates an AI-heavy day by
+about 4×, and nothing in the documentation says so.
 
 ---
 

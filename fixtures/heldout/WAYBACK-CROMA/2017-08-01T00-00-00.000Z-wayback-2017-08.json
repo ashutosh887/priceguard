@@ -25,6 +25,16 @@
       "inStock": true
     },
     {
+      "sku": "croma-186411",
+      "retailer": "croma",
+      "url": "https://www.croma.com/croma-cramo189-30-litre-convection-microwave-oven-black-/p/186411",
+      "title": "Croma CRAMO189 30 Litre Convection Microwave Oven (Black)",
+      "price": 12990,
+      "listPrice": 14000,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
       "sku": "croma-196418",
       "retailer": "croma",
       "url": "https://www.croma.com/croma-crk4172-hand-mixer-black-/p/196418",
@@ -145,6 +155,16 @@
       "inStock": true
     },
     {
+      "sku": "croma-144422",
+      "retailer": "croma",
+      "url": "https://www.croma.com/croma-crk6059-2-slice-patterned-toaster/p/144422",
+      "title": "Croma CRK6059 2 Slice Patterned Toaster",
+      "price": 394,
+      "listPrice": 1200,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
       "sku": "croma-189395",
       "retailer": "croma",
       "url": "https://www.croma.com/apple-iphone-5s-grey-16gb-mobile-phone/p/189395",
@@ -155,32 +175,12 @@
       "inStock": true
     },
     {
-      "sku": "croma-202212",
+      "sku": "croma-202796",
       "retailer": "croma",
-      "url": "https://www.croma.com/hp-am091tu-35-6cm-windows-10-intel-core-i3-4gb-1tb-hdd-exclusive-at-croma-/p/202212",
-      "title": "HP AM091TU 35.6cm Windows 10 (Intel Core i3, 4GB, 1TB HDD)(Exclusive at Croma)",
-      "price": 36990,
-      "listPrice": 38916,
-      "currency": "INR",
-      "inStock": true
-    },
-    {
-      "sku": "croma-202556",
-      "retailer": "croma",
-      "url": "https://www.croma.com/dell-inspiron-3567-39-6cm-windows-10-intel-core-i3-4gb-1tb-hdd-black-/p/202556",
-      "title": "Dell Inspiron 3567 39.6cm Windows 10 (Intel Core i3, 4GB, 1TB HDD) (Black)",
-      "price": 42990,
-      "listPrice": 44241,
-      "currency": "INR",
-      "inStock": true
-    },
-    {
-      "sku": "croma-202918",
-      "retailer": "croma",
-      "url": "https://www.croma.com/asus-rog-gl553vd-39-62cm-windows-10-intel-core-i7-16gb-1tb-hdd-+-256gb-ssd-/p/202918",
-      "title": "Asus ROG GL553VD 39.62cm Windows 10 (Intel Core i7, 16GB, 1TB HDD + 256GB SSD)",
-      "price": 109990,
-      "listPrice": 124990,
+      "url": "https://www.croma.com/hp-15-ay554tu-39-62cm-windows-10-intel-core-i5-1tb-hdd-/p/202796",
+      "title": "HP 15-ay554tu 39.62cm Windows 10 (Intel Core i5, 1TB HDD)",
+      "price": 41490,
+      "listPrice": 43632,
       "currency": "INR",
       "inStock": true
     }

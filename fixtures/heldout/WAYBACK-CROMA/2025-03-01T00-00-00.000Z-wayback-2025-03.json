@@ -1,0 +1,193 @@
+{
+  "snapshotId": "wayback-2025-03",
+  "collectorId": "WAYBACK-CROMA",
+  "capturedAt": "2025-03-01T00:00:00.000Z",
+  "status": "ready",
+  "rows": [
+    {
+      "sku": "croma-314227",
+      "retailer": "croma",
+      "url": "https://www.croma.com/apple-ipad-air-wi-fi-11-inch-1tb-purple-/p/314227",
+      "title": null,
+      "price": null,
+      "listPrice": null,
+      "currency": null,
+      "inStock": null
+    },
+    {
+      "sku": "croma-311848",
+      "retailer": "croma",
+      "url": "https://www.croma.com/apple-macbook-air-15-3-inch-m3-16gb-256gb-macos-sequoia-space-grey-/p/311848",
+      "title": null,
+      "price": null,
+      "listPrice": null,
+      "currency": null,
+      "inStock": null
+    },
+    {
+      "sku": "croma-302731",
+      "retailer": "croma",
+      "url": "https://www.croma.com/apple-macbook-pro-16-2-inch-m3-pro-36gb-512gb-macos-space-black-/p/302731",
+      "title": null,
+      "price": null,
+      "listPrice": null,
+      "currency": null,
+      "inStock": null
+    },
+    {
+      "sku": "croma-300969",
+      "retailer": "croma",
+      "url": "https://www.croma.com/apple-watch-series-9-gps-with-winter-blue-sport-loop-m-l-45mm-display-silver-aluminium-case-/p/300969",
+      "title": null,
+      "price": null,
+      "listPrice": null,
+      "currency": null,
+      "inStock": null
+    },
+    {
+      "sku": "croma-314205",
+      "retailer": "croma",
+      "url": "https://www.croma.com/apple-ipad-air-wi-fi-13-inch-512gb-purple-/p/314205",
+      "title": null,
+      "price": null,
+      "listPrice": null,
+      "currency": null,
+      "inStock": null
+    },
+    {
+      "sku": "croma-303367",
+      "retailer": "croma",
+      "url": "https://www.croma.com/acer-aspire-lite-intel-core-i3-12th-gen-laptop-8gb-512gb-ssd-windows-11-home-15-6-inch-led-backlit-display-steel-gray-1-59-kg-/p/303367",
+      "title": null,
+      "price": null,
+      "listPrice": null,
+      "currency": null,
+      "inStock": null
+    },
+    {
+      "sku": "croma-310942",
+      "retailer": "croma",
+      "url": "https://www.croma.com/apple-macbook-air-13-6-inch-m3-16gb-256gb-macos-sequoia-space-grey-/p/310942",
+      "title": null,
+      "price": null,
+      "listPrice": null,
+      "currency": null,
+      "inStock": null
+    },
+    {
+      "sku": "croma-314141",
+      "retailer": "croma",
+      "url": "https://www.croma.com/apple-ipad-wi-fi-11-inch-512gb-pink-/p/314141",
+      "title": null,
+      "price": null,
+      "listPrice": null,
+      "currency": null,
+      "inStock": null
+    },
+    {
+      "sku": "croma-311849",
+      "retailer": "croma",
+      "url": "https://www.croma.com/apple-macbook-air-15-3-inch-m3-16gb-256gb-macos-sequoia-silver-/p/311849",
+      "title": null,
+      "price": null,
+      "listPrice": null,
+      "currency": null,
+      "inStock": null
+    },
+    {
+      "sku": "croma-302728",
+      "retailer": "croma",
+      "url": "https://www.croma.com/apple-macbook-pro-16-2-inch-m3-pro-18gb-512gb-macos-space-black-/p/302728",
+      "title": null,
+      "price": null,
+      "listPrice": null,
+      "currency": null,
+      "inStock": null
+    },
+    {
+      "sku": "croma-314721",
+      "retailer": "croma",
+      "url": "https://www.croma.com/apple-ipad-air-wi-fi-13-inch-1tb-purple-/p/314721",
+      "title": null,
+      "price": null,
+      "listPrice": null,
+      "currency": null,
+      "inStock": null
+    },
+    {
+      "sku": "croma-314729",
+      "retailer": "croma",
+      "url": "https://www.croma.com/apple-ipad-air-wi-fi+5g-13-inch-256gb-purple-/p/314729",
+      "title": null,
+      "price": null,
+      "listPrice": null,
+      "currency": null,
+      "inStock": null
+    },
+    {
+      "sku": "croma-314722",
+      "retailer": "croma",
+      "url": "https://www.croma.com/apple-ipad-air-wi-fi+5g-13-inch-128gb-space-grey-/p/314722",
+      "title": null,
+      "price": null,
+      "listPrice": null,
+      "currency": null,
+      "inStock": null
+    },
+    {
+      "sku": "croma-314725",
+      "retailer": "croma",
+      "url": "https://www.croma.com/apple-ipad-air-wi-fi+5g-13-inch-128gb-purple-/p/314725",
+      "title": null,
+      "price": null,
+      "listPrice": null,
+      "currency": null,
+      "inStock": null
+    },
+    {
+      "sku": "croma-314183",
+      "retailer": "croma",
+      "url": "https://www.croma.com/apple-ipad-air-wi-fi-13-inch-256gb-space-grey-/p/314183",
+      "title": null,
+      "price": null,
+      "listPrice": null,
+      "currency": null,
+      "inStock": null
+    },
+    {
+      "sku": "croma-300971",
+      "retailer": "croma",
+      "url": "https://www.croma.com/apple-watch-series-9-gps-with-light-pink-sport-band-m-l-45mm-display-pink-aluminium-case-/p/300971",
+      "title": null,
+      "price": null,
+      "listPrice": null,
+      "currency": null,
+      "inStock": null
+    },
+    {
+      "sku": "croma-314146",
+      "retailer": "croma",
+      "url": "https://www.croma.com/apple-ipad-wi-fi+5g-11-inch-128gb-silver-/p/314146",
+      "title": null,
+      "price": null,
+      "listPrice": null,
+      "currency": null,
+      "inStock": null
+    },
+    {
+      "sku": "croma-311745",
+      "retailer": "croma",
+      "url": "https://www.croma.com/apple-macbook-air-13-6-inch-m2-16gb-256gb-macos-sequoia-space-grey-/p/311745",
+      "title": null,
+      "price": null,
+      "listPrice": null,
+      "currency": null,
+      "inStock": null
+    }
+  ],
+  "job": {
+    "pageLoads": null,
+    "errorCode": null,
+    "errorMessage": null
+  }
+}

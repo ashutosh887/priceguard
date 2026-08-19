@@ -17,32 +17,41 @@ Internet Archive already had.
 
 ## What is in here, and what it measured
 
-**15 pseudo-runs, 18 rows each, 270 rows** — 11 pre-migration months (2016-11 → 2017-12) and 4
-post-migration months (2022-01, 2022-05, 2022-08, 2023-06). Regenerate the score with
-`npm run heldout`:
+**22 pseudo-runs, 18 rows each, 396 rows** — 12 pre-migration months (2016-11 → 2017-12) and 10
+post-migration months (2022-01 → 2025-05). Every month in `plan.ts` retrieved; nothing was dropped.
+Regenerate the score with `npm run heldout`:
 
-| Watcher | Breaks caught | False alarms | First detection |
-|---|---|---|---|
-| `status-polling` | 0/4 | 0/8 | never |
-| `row-drift` | **4/4** | **0/8** | `wayback-2022-01` |
+| Watcher | Breaks caught · rolling | Breaks caught · quarantine | False alarms | First detection |
+|---|---|---|---|---|
+| `status-polling` | 0/10 | 0/10 | 0/9 | never |
+| `row-drift` | **6/10** | **10/10** | **0/9** | `wayback-2022-01` |
 
 Status polling catches nothing here because every one of these captures is a page that loaded: the
-platform never reported trouble. That is the whole comparison. Read the numbers with the caveats
-at the bottom of this file — `npm run heldout` prints them in the same paragraph as the numbers so
-the quotable sentence is the honest one.
+platform never reported trouble. That is the whole comparison.
+
+The gap between the policies is the finding the corpus grew into. Under `rolling` — the shipped
+baseline, nobody healing anything — the six broken months walk into the 7-capture window behind the
+detector, the baseline null rate climbs 0.8% → 72%, and the rule goes quiet from `wayback-2025-01`
+onward. Under `quarantine`, where a capture the watcher fired on never enters a later baseline, it
+stays on all ten. **A detector nobody acts on stops being a detector, and here is the number.**
+
+Nine of the twelve pre-migration months are scored: the first three are cold start, because the
+rolling window needs three priors before the null-rate rules run at all. Read the numbers with the
+caveats at the bottom of this file — `npm run heldout` prints them in the same paragraph as the
+numbers so the quotable sentence is the honest one.
 
 **`selectFixtureSet` found the boundary unprompted.** The fixture-selection rule committed for the
 live board — structural distance over the presence grid, threshold 0.15, written before this corpus
 existed and never shown it — scored `wayback-2017-12 → wayback-2022-01` at **1.000** and selected
-exactly those 2 captures out of 15. The other 13 consecutive real months, with real price movement
+exactly those 2 captures out of 22. The other 20 consecutive real months, with real price movement
 and real stock churn, scored below the threshold. A rule that finds a real break it was never told
 about, and stays silent on real ordinary trading, is a better answer to "you picked your own
 fixtures" than any sentence.
 
-Seven of the 22 months in the plan are **absent** — `201711 202212 202412 202501 202502 202503
-202505` — because fewer than 18 of their 30 candidate captures could be retrieved from the Internet
-Archive in the time available. `npm run heldout:build` prints each one and why. The criterion is
-retrieval, never content; finishing them is about 60 more page fetches and no CDX queries.
+All 22 months in the plan are present. Retrieval is a network fact rather than a property of the
+plan, so a rebuild can shift which 18 pages a month contributes — a candidate that 503'd on one run
+retrieves on the next, and the first 18 that retrieve are the bucket. `npm run heldout:build` prints
+every month it drops and why; this build dropped none.
 
 ---
 
@@ -105,8 +114,10 @@ not be scored. Then:
 expectBreak(template) === (template === 'new-jsonld')
 ```
 
-That is the whole rule. `markers.json` in this directory commits the **raw per-page counts**, so
-anyone can re-derive every label. `loadHeldOutCorpus` recomputes each label from those counts and
+That is the whole rule. `markers.json` in this directory commits the **raw per-page counts** and each page's **sha256**, so
+anyone can re-derive every label — and, by refetching a single page, check that the counts were
+taken over those exact bytes rather than edited. The hash is over the HTML as this pipeline decodes
+it: gunzip if the gzip magic number is there, then UTF-8. `loadHeldOutCorpus` recomputes each label from those counts and
 **asserts** the stored `expectBreak` against the derivation — hand-editing a label in the JSON
 fails loudly instead of quietly moving a number.
 
@@ -160,8 +171,9 @@ this corpus can honestly measure.
 Stated here and printed by `npm run heldout` in the same paragraph as the numbers themselves, so
 the quotable sentence is the honest one:
 
-**(a) One retailer.** Croma only. Nothing here says anything about Reliance Digital or Vijay Sales,
-or about retailers in general.
+**(a) One retailer, one event.** Croma only, and one migration. Nothing here says anything about
+Reliance Digital or Vijay Sales, or about retailers in general — and with 10 breaks against 9
+ordinary months, one bucket either way moves every rate visibly.
 
 **(b) Null-rate signal only.** Row-count drift is not honestly measurable here, for the reason
 above: bucketing irregular Wayback captures by month makes row count a function of the Internet
@@ -170,8 +182,15 @@ fire on this corpus.
 
 **(c) A migration, not an overnight redesign.** Croma took years to cross this boundary. The
 buckets straddling it are months apart, not one night apart, and the post-migration months are not
-contiguous. A nightly collector would have met this break once, on one specific night we cannot
-identify from the archive.
+contiguous. A 2018–2021 gap sits in the middle that neither CDX inventory covers, so the exact
+migration night is unidentifiable from the archive and this corpus does not pretend otherwise. A
+nightly collector would have met the break once, on that night.
+
+**(c2) The easiest break shape there is.** The migration nulls all five extracted fields on 18 of 18
+rows: maximal magnitude, not a graded one. A selector that half-broke, or broke on a third of the
+catalogue, would be a harder test and this corpus does not contain one. Nor is the
+value-plausibility watcher scored here at all — it needs several retailers pricing one SKU, and this
+is one retailer.
 
 **(d) We still wrote the extractor.** The *pages* and the *layout change* are what nobody here
 authored, and that is the part that matters — but the selectors are ours, chosen from archived
