@@ -1,0 +1,20 @@
+{
+  "name": "job-board",
+  "description": "Job postings across three Indian boards. A vocabulary sharing no field with the price board: no price, no currency, no stock — only the shape of the problem. salaryMonthlyMin plays exactly the role listPrice plays above: most Indian employers decline to publish one, so a null rate over it measures disclosure habits, never extraction health.",
+  "groupLabel": "board",
+  "groups": ["cutshort", "shine", "apna"],
+  "fields": ["title", "company", "locality", "employmentType", "salaryMonthlyMin", "validThrough"],
+  "optionalFields": ["salaryMonthlyMin"],
+  "blankGroupConsequence": "that board contributes nothing to the shortlist",
+  "project": {
+    "group": "board",
+    "fields": {
+      "title": "title",
+      "company": "company",
+      "locality": "locality",
+      "employmentType": "employmentType",
+      "salaryMonthlyMin": "salaryMonthlyMin",
+      "validThrough": "validThrough"
+    }
+  }
+}

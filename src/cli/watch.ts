@@ -19,6 +19,12 @@
  * Exit code is the useful part for a cron line, and the two classes get two codes so a
  * scheduler can route them differently: 1 for an extraction break (heal it), 3 for an
  * implausible value (look at it first).
+ *
+ * `--schema <file>` runs the same comparison over somebody else's collector. It is the only thing
+ * needed to point this detector at a domain this repo has never heard of: no TypeScript, no
+ * rebuild, and the drift column is computed by the identical `createDriftWatcher`. What it cannot
+ * carry across is the value-plausibility block, which reads `price`, `sku` and `retailer` by name —
+ * so that block says it did not run rather than quietly printing "plausible".
  */
 
 import { existsSync, readdirSync } from 'node:fs';
@@ -27,13 +33,19 @@ import { join } from 'node:path';
 import {
   BASELINE_WINDOW,
   SnapshotStore,
+  asProductRows,
   computeBaseline,
   sortedByCapturedAt,
+  validateOpaqueRow,
 } from '../store/index.js';
 import { createDriftWatcher, createPlausibilityWatcher, statusWatcher } from '../watch/index.js';
 import { ALL_MUTATIONS, applyMutation, getMutation } from '../replay/index.js';
 import type { Baseline, ProductRow, Snapshot, Verdict, Watcher } from '../core/types.js';
 import { verdictClassOf } from '../core/types.js';
+import type { DriftSchema } from '../core/schema.js';
+import { measuredFields } from '../core/schema.js';
+import { PRICE_BOARD_SCHEMA } from '../core/domains.js';
+import { loadDriftSchemaFile, SchemaFileError } from '../schema/index.js';
 import { repoRoot } from './paths.js';
 
 const DIM = '\u001b[2m';
@@ -56,6 +68,10 @@ Usage: npm run watch:once -- [options]
   --break <mutation-id>   stage a break on the newest capture before any watcher reads it.
                           Every watcher gets the identical mutated snapshot, and the id is
                           named on screen so nobody mistakes it for something the site did.
+  --schema <file>         measure a domain declared in a JSON schema file instead of this
+                          price board — see schemas/README.md. Rows are then read as opaque
+                          JSON and the schema's paths are the only claim about their shape,
+                          so this also works on a collector this repo has never seen.
   --help
 
 Mutation ids:
@@ -192,6 +208,26 @@ function renderPlausibility(verdict: Verdict): string {
 }
 
 /**
+ * What prints where the plausibility block would have gone, when the rows are not price-board rows.
+ *
+ * Printed rather than omitted, for the same reason that block prints its evidence when it is quiet:
+ * a signal that silently did not run is indistinguishable from a signal that found nothing, and
+ * "plausible" over rows it never understood would be the worse of the two lies.
+ */
+function renderPlausibilityUnavailable(schema: DriftSchema<unknown>): string {
+  const note =
+    `The value rules read price, sku and retailer by name — they are the one part of this ` +
+    `detector that is not schema-driven. These rows are declared by the ${schema.name} schema, ` +
+    `so there is nothing here for them to compare.`;
+
+  return [
+    `  ${BOLD}value-plausibility${RESET}  ${DIM}[did not run]${RESET}`,
+    `  ${'─'.repeat(76)}`,
+    ...wrap(note, 76).map((line) => `  ${DIM}${line}${RESET}`),
+  ].join('\n');
+}
+
+/**
  * Peer rows for the plausibility watcher: the newest capture from every *other* collector.
  *
  * Needed because `scraper create` builds a template from one page, so PriceGuard runs one
@@ -201,7 +237,7 @@ function renderPlausibility(verdict: Verdict): string {
  * a collector's name stays a verdict about that collector.
  */
 async function peerRowsFor(
-  store: SnapshotStore,
+  store: SnapshotStore<unknown>,
   collectors: readonly string[],
   self: string,
 ): Promise<ProductRow[]> {
@@ -212,34 +248,65 @@ async function peerRowsFor(
     const history = sortedByCapturedAt(await store.list(collectorId));
     const latest = history[history.length - 1];
     if (latest === undefined || latest.status !== 'ready') continue;
-    rows.push(...latest.rows);
+    // A peer whose rows are not price-board rows is skipped rather than coerced. Peers exist only
+    // to vote on the cross-retailer median for a SKU, and a row with no price cannot vote.
+    const priced = asProductRows(latest.rows);
+    if (priced === null) continue;
+    rows.push(...priced);
   }
   return rows;
 }
 
 interface Evaluation {
-  snapshot: Snapshot;
+  snapshot: Snapshot<unknown>;
   baseline: Baseline | null;
   status: Verdict;
   drift: Verdict;
-  plausibility: Verdict;
+  /** Null when the rows are not price-board rows, so the value rules could not have run. */
+  plausibility: Verdict | null;
 }
 
 async function evaluateLatest(
-  store: SnapshotStore,
+  store: SnapshotStore<unknown>,
   collectors: readonly string[],
   collectorId: string,
   stagedBreak: string | null,
+  schema: DriftSchema<unknown>,
 ): Promise<Evaluation | { skipped: string }> {
   const history = sortedByCapturedAt(await store.list(collectorId));
   if (history.length === 0) return { skipped: 'no snapshots stored' };
 
+  const captured = history[history.length - 1]!;
+
+  // The two price-specific parts of this command — the staged breaks, which edit `price`,
+  // `listPrice` and `retailer`, and the plausibility watcher, which reads them — are available
+  // exactly when the rows really are price-board rows. That is settled by running the store's own
+  // row validator over them rather than by trusting the presence of a flag, so a schema file that
+  // describes this board keeps the whole demo, and a foreign one loses only the parts that could
+  // not have been honest.
+  const priceRows = asProductRows(captured.rows);
+
   // A staged break rewrites the newest capture before any watcher sees it. Every watcher gets
   // the identical mutated snapshot — the comparison stays honest, and the mutation is named on
   // screen so nobody mistakes it for something the site did.
-  const captured = history[history.length - 1]!;
   const mutation = stagedBreak === null ? undefined : getMutation(stagedBreak);
-  const latest = mutation === undefined ? captured : applyMutation(captured, mutation);
+  if (mutation !== undefined && priceRows === null) {
+    return {
+      skipped:
+        `--break ${mutation.id} stages a price-board failure — it edits price, listPrice and ` +
+        `retailer — and these rows are described by the ${schema.name} schema instead`,
+    };
+  }
+  const staged =
+    mutation === undefined || priceRows === null
+      ? null
+      : applyMutation({ ...captured, rows: priceRows }, mutation);
+
+  const latest: Snapshot<unknown> = staged ?? captured;
+  // The plausibility watcher must see the *mutated* rows when a break is staged, or the two
+  // columns above it would be judging a different snapshot from the block below them.
+  const valueRows = staged?.rows ?? priceRows;
+
   // The baseline is built from everything *before* the snapshot under test. Including the
   // snapshot in its own baseline would let a break quietly redefine normal.
   const window = history.slice(0, -1).slice(-BASELINE_WINDOW);
@@ -247,23 +314,24 @@ async function evaluateLatest(
   let baseline: Baseline | null = null;
   if (window.length > 0) {
     try {
-      baseline = computeBaseline(window);
+      baseline = computeBaseline(window, undefined, schema);
     } catch (error) {
       return { skipped: `baseline unavailable — ${(error as Error).message}` };
     }
   }
 
+  const watchers: Watcher<unknown>[] = [statusWatcher, createDriftWatcher(undefined, schema)];
+  const [status, drift] = watchers.map((w) => w.evaluate(latest, baseline)) as [Verdict, Verdict];
+
+  if (valueRows === null) {
+    return { snapshot: latest, baseline, status, drift, plausibility: null };
+  }
+
   const peerRows = await peerRowsFor(store, collectors, collectorId);
-  const watchers: Watcher[] = [
-    statusWatcher,
-    createDriftWatcher(),
-    createPlausibilityWatcher({ peerRows }),
-  ];
-  const [status, drift, plausibility] = watchers.map((w) => w.evaluate(latest, baseline)) as [
-    Verdict,
-    Verdict,
-    Verdict,
-  ];
+  const plausibility = createPlausibilityWatcher({ peerRows }).evaluate(
+    { ...latest, rows: valueRows },
+    baseline,
+  );
   return { snapshot: latest, baseline, status, drift, plausibility };
 }
 
@@ -306,6 +374,76 @@ function stagedBreakFromArgv(): string | null {
   return id;
 }
 
+/**
+ * `--schema <file>`, for pointing this command at a collector that is not this board.
+ *
+ * Guarded against the same npm trap as `--break`, because it fails in the same silent way:
+ * `npm run watch:once --schema mine.json` is swallowed as npm config and never forwarded, and the
+ * command would then measure the built-in price board while appearing to have read the file. Every
+ * number on screen would be about the wrong domain.
+ */
+function schemaPathFromArgv(): string | null {
+  const swallowedByNpm = process.env['npm_config_schema'];
+  if (swallowedByNpm !== undefined && !process.argv.includes('--schema')) {
+    const suggestion = swallowedByNpm === 'true' ? '<file>' : swallowedByNpm;
+    console.error(
+      `\n  npm swallowed --schema. It needs its own separator:\n\n` +
+        `      npm run watch:once -- --schema ${suggestion}\n\n` +
+        `  Without it this measures the built-in price board while looking like it\n` +
+        `  read your file, so every number on screen is about the wrong domain.\n`,
+    );
+    process.exit(2);
+  }
+
+  const index = process.argv.indexOf('--schema');
+  if (index === -1) return null;
+
+  const file = process.argv[index + 1];
+  if (file === undefined || file.startsWith('--')) {
+    console.error(
+      `\n  --schema needs a path to a schema file, e.g. schemas/price-board.json.\n` +
+        `  The format is documented in schemas/README.md.\n`,
+    );
+    process.exit(2);
+  }
+  return file;
+}
+
+/**
+ * The domain to measure: a schema file if one was named, otherwise the built-in price board.
+ *
+ * Nothing about the default path changes when no file is given — it is the same object the watcher
+ * has always imported, so a run with no `--schema` cannot differ from a run before this flag
+ * existed.
+ */
+async function resolveSchema(schemaPath: string | null): Promise<DriftSchema<unknown>> {
+  if (schemaPath === null) return PRICE_BOARD_SCHEMA as DriftSchema<unknown>;
+
+  try {
+    return await loadDriftSchemaFile(schemaPath);
+  } catch (error) {
+    if (!(error instanceof SchemaFileError)) throw error;
+    // The whole point of the loader's messages: a sentence naming the key and what was wrong, with
+    // no stack trace between the operator and it.
+    console.error(`\n  ${error.message}\n`);
+    process.exit(2);
+  }
+}
+
+/** Says which domain the numbers below are about, and which fields are exempt from measurement. */
+function schemaBanner(schema: DriftSchema<unknown>, schemaPath: string): string {
+  const exempt =
+    schema.optionalFields.length === 0
+      ? ''
+      : ` · absent-as-information, not measured: ${schema.optionalFields.join(', ')}`;
+
+  return (
+    `\n${DIM}  schema ${BOLD}${schema.name}${RESET}${DIM} from ${schemaPath} — grouping by ` +
+    `${schema.groupLabel} over ${schema.groups.length} groups · measuring ` +
+    `${measuredFields(schema).join(', ')}${exempt}${RESET}`
+  );
+}
+
 async function main(): Promise<void> {
   if (process.argv.includes('--help')) {
     process.stdout.write(`${USAGE}\n`);
@@ -316,6 +454,8 @@ async function main(): Promise<void> {
   const { dir, synthetic } = chooseStore(root);
   const collectors = collectorsIn(dir);
   const stagedBreak = stagedBreakFromArgv();
+  const schemaPath = schemaPathFromArgv();
+  const schema = await resolveSchema(schemaPath);
 
   if (collectors.length === 0) {
     console.error(`\nno snapshots in ${dir}. Run the collectors first, or check out the committed fixtures.\n`);
@@ -335,12 +475,20 @@ async function main(): Promise<void> {
     console.log(`${DIM}  Applied to the newest capture before either watcher reads it. Both see the same rows.${RESET}`);
   }
 
-  const store = new SnapshotStore(dir);
+  if (schemaPath !== null) console.log(schemaBanner(schema, schemaPath));
+
+  // Without `--schema` every row is validated as a `ProductRow`, exactly as it always has been.
+  // With one, a row only has to be a JSON object and the schema's paths are the sole claim about
+  // its shape — which is what lets this read a store written by a collector we have never seen.
+  const store =
+    schemaPath === null
+      ? new SnapshotStore<unknown>(dir)
+      : new SnapshotStore<unknown>(dir, validateOpaqueRow);
   let anyBreak = false;
   let anyImplausible = false;
 
   for (const collectorId of collectors) {
-    const result = await evaluateLatest(store, collectors, collectorId, stagedBreak);
+    const result = await evaluateLatest(store, collectors, collectorId, stagedBreak, schema);
 
     console.log(`\n${BOLD}  ${collectorId}${RESET}`);
     if ('skipped' in result) {
@@ -358,11 +506,13 @@ async function main(): Promise<void> {
     console.log(renderSideBySide(status, drift));
     console.log(`\n  ${summarise(status, drift)}`);
     console.log('');
-    console.log(renderPlausibility(plausibility));
+    console.log(
+      plausibility === null ? renderPlausibilityUnavailable(schema) : renderPlausibility(plausibility),
+    );
 
     // `row-drift` is a strict superset of `status-polling`, so it alone decides this.
     if (drift.fired) anyBreak = true;
-    if (plausibility.fired) anyImplausible = true;
+    if (plausibility?.fired === true) anyImplausible = true;
   }
 
   console.log('');

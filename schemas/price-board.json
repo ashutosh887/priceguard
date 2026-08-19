@@ -1,0 +1,19 @@
+{
+  "name": "price-board",
+  "description": "Laptop SKUs across three Indian retailers — the domain this repo ships collectors for. Byte-for-byte the same declaration as PRICE_BOARD_SCHEMA in src/core/domains.ts; tests/schema-file.test.ts scores both over the same corpus and requires identical verdicts.",
+  "groupLabel": "retailer",
+  "groups": ["croma", "reliance_digital", "vijay_sales"],
+  "fields": ["title", "price", "listPrice", "currency", "inStock"],
+  "optionalFields": ["listPrice"],
+  "blankGroupConsequence": "its column on the board is blank",
+  "project": {
+    "group": "retailer",
+    "fields": {
+      "title": "title",
+      "price": "price",
+      "listPrice": "listPrice",
+      "currency": "currency",
+      "inStock": "inStock"
+    }
+  }
+}

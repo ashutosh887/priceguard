@@ -5,6 +5,13 @@
  * or a fixture someone edited by hand. Every read goes through here so that a partially
  * shaped object can never reach `computeBaseline` and shift a statistic by a few percent
  * without anyone noticing.
+ *
+ * The *envelope* checks are domain-independent — `snapshotId`, `capturedAt`, `status`, `job` are
+ * Bright Data's, not the price board's — so the row check is a parameter. That is what lets a
+ * schema file (`src/schema/load.ts`) point the detector at somebody else's collector: the rows
+ * arrive as opaque JSON objects, and the schema's projection is the only thing that claims to know
+ * their shape. Callers that pass nothing still get the full `ProductRow` check, which is why every
+ * existing read is unchanged.
  */
 
 import type {
@@ -31,8 +38,21 @@ const STATUSES: Record<SnapshotStatus, true> = {
   unknown: true,
 };
 
+/**
+ * Checks one row of a snapshot file.
+ *
+ * Takes the file path and row index so that whatever it rejects can be traced to one line of one
+ * file — a truncated write or a hand-edited fixture must never be swallowed into a half-populated
+ * object that quietly skews a baseline.
+ */
+export type RowValidator<TRow> = (value: unknown, filePath: string, index: number) => TRow;
+
 /** Parses and validates the contents of one snapshot file. */
-export function parseSnapshotFile(filePath: string, contents: string): Snapshot {
+export function parseSnapshotFile<TRow = ProductRow>(
+  filePath: string,
+  contents: string,
+  validateRow: RowValidator<TRow> = validateProductRow as RowValidator<TRow>,
+): Snapshot<TRow> {
   let parsed: unknown;
   try {
     parsed = JSON.parse(contents);
@@ -40,7 +60,7 @@ export function parseSnapshotFile(filePath: string, contents: string): Snapshot 
     const detail = cause instanceof Error ? cause.message : String(cause);
     throw new MalformedSnapshotError(filePath, `not valid JSON (${detail})`);
   }
-  return validateSnapshot(parsed, filePath);
+  return validateSnapshot(parsed, filePath, validateRow);
 }
 
 /**
@@ -49,7 +69,13 @@ export function parseSnapshotFile(filePath: string, contents: string): Snapshot 
  * Unknown extra properties are ignored on purpose: Bright Data may add envelope fields, and
  * rejecting a snapshot for carrying one would fail closed on a harmless change.
  */
-export function validateSnapshot(value: unknown, filePath: string): Snapshot {
+export function validateSnapshot<TRow = ProductRow>(
+  value: unknown,
+  filePath: string,
+  // The cast is the same one `computeBaseline` and `createDriftWatcher` use for their default
+  // schema: at the call site that omits the argument, `TRow` *is* `ProductRow`.
+  validateRow: RowValidator<TRow> = validateProductRow as RowValidator<TRow>,
+): Snapshot<TRow> {
   const fail = (reason: string): never => {
     throw new MalformedSnapshotError(filePath, reason);
   };
@@ -64,7 +90,7 @@ export function validateSnapshot(value: unknown, filePath: string): Snapshot {
   if (!isStatus(status)) return fail(`\`status\` must be one of ${Object.keys(STATUSES).join(', ')}`);
   if (!Array.isArray(rows)) return fail('`rows` must be an array');
 
-  const snapshot: Snapshot = {
+  const snapshot: Snapshot<TRow> = {
     snapshotId,
     collectorId,
     capturedAt,
@@ -81,7 +107,8 @@ export function validateSnapshot(value: unknown, filePath: string): Snapshot {
   return snapshot;
 }
 
-function validateRow(value: unknown, filePath: string, index: number): ProductRow {
+/** The price board's row check: the default, and the only one the shipped collectors need. */
+export function validateProductRow(value: unknown, filePath: string, index: number): ProductRow {
   const fail = (reason: string): never => {
     throw new MalformedSnapshotError(filePath, `rows[${index}]: ${reason}`);
   };
@@ -100,6 +127,45 @@ function validateRow(value: unknown, filePath: string, index: number): ProductRo
   if (!isNullableBoolean(inStock)) return fail('`inStock` must be a boolean or null');
 
   return { sku, retailer, url, title, price, listPrice, currency, inStock };
+}
+
+/**
+ * The row check for a domain declared in a schema file: it is a JSON object, and nothing more is
+ * claimed.
+ *
+ * Deliberately this weak. The store cannot know what a stranger's collector returns, and inventing
+ * a required key would reject a valid capture; the *schema* is where that domain's expectations
+ * live, and a path that reads nothing already surfaces as a null the null-rate rule measures. What
+ * this does still refuse is a row that is not an object at all — a bare string or number cannot be
+ * projected by any path, so it is a corrupt file rather than a field we failed to extract.
+ */
+export function validateOpaqueRow(
+  value: unknown,
+  filePath: string,
+  index: number,
+): Record<string, unknown> {
+  if (!isRecord(value)) {
+    throw new MalformedSnapshotError(filePath, `rows[${index}]: not a JSON object`);
+  }
+  return value;
+}
+
+/**
+ * Every row as a `ProductRow`, or `null` when at least one of them is not.
+ *
+ * Exists for the one part of this repo that is *not* schema-driven: the value-plausibility watcher
+ * reads `price`, `sku` and `retailer` literally, and the staged breaks in `--break` edit them. Both
+ * are therefore available exactly when the rows really satisfy that contract — a question answered
+ * by running the same validator the store runs, so there is no second definition of "a price row"
+ * to drift out of step with this one.
+ */
+export function asProductRows(rows: readonly unknown[]): ProductRow[] | null {
+  try {
+    return rows.map((row, index) => validateProductRow(row, '(in memory)', index));
+  } catch (error) {
+    if (error instanceof MalformedSnapshotError) return null;
+    throw error;
+  }
 }
 
 function validateJob(value: unknown, filePath: string): JobMeta {

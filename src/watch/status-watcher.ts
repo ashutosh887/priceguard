@@ -18,11 +18,14 @@ import { readPlatformTrouble, toVerdict } from './platform-signals.js';
  * There is nothing left on `JobMeta` for it to look at. It is at the ceiling of what a status
  * poller can see.
  *
+ * Typed `Watcher<unknown>` because it never reads a row, so it is the one watcher that is generic
+ * over the domain by construction rather than by projection — a schema file needs nothing from it.
+ *
  * What it deliberately does **not** do is look at `snapshot.rows`. That is not an oversight, it
  * is the definition of the category: the platform reports `ready` on a snapshot with zero rows,
  * because as far as the job is concerned nothing went wrong. Reading rows is the other watcher.
  */
-export const statusWatcher: Watcher = {
+export const statusWatcher: Watcher<unknown> = {
   name: 'status-polling',
 
   evaluate(snapshot) {

@@ -18,4 +18,11 @@ export {
 export type { FixtureSelectionOptions } from './fixtures.js';
 export { ALL_RETAILERS, byRetailer, isRetailer } from './retailers.js';
 export { SnapshotStore } from './snapshot-store.js';
-export { parseSnapshotFile, validateSnapshot } from './validate.js';
+export {
+  asProductRows,
+  parseSnapshotFile,
+  validateOpaqueRow,
+  validateProductRow,
+  validateSnapshot,
+} from './validate.js';
+export type { RowValidator } from './validate.js';

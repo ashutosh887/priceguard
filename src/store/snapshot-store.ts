@@ -10,10 +10,11 @@ import { randomUUID } from 'node:crypto';
 import { mkdir, readdir, readFile, rename, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
-import type { Snapshot } from '../core/types.js';
+import type { ProductRow, Snapshot } from '../core/types.js';
 import { sortedByCapturedAt } from './chronology.js';
 import { SnapshotStoreError } from './errors.js';
-import { parseSnapshotFile } from './validate.js';
+import type { RowValidator } from './validate.js';
+import { parseSnapshotFile, validateProductRow } from './validate.js';
 
 /**
  * Ids become path segments, so they are restricted to characters that cannot escape the
@@ -21,12 +22,27 @@ import { parseSnapshotFile } from './validate.js';
  */
 const SAFE_ID = /^[A-Za-z0-9._-]+$/;
 
-/** Snapshots as JSON files: `<rootDir>/<collectorId>/<capturedAt>-<snapshotId>.json`. */
-export class SnapshotStore {
+/**
+ * Snapshots as JSON files: `<rootDir>/<collectorId>/<capturedAt>-<snapshotId>.json`.
+ *
+ * Generic in the row type, with the price board's row as the default, so that the one caller who
+ * needs it — a CLI handed a schema file for somebody else's collector — can read the same layout
+ * with the rows left opaque. Every other caller writes `new SnapshotStore(dir)` and gets the full
+ * `ProductRow` check exactly as before.
+ */
+export class SnapshotStore<TRow = ProductRow> {
   readonly rootDir: string;
+  /** How one row is checked on the way in. See `RowValidator`. */
+  private readonly parseRow: RowValidator<TRow>;
 
-  constructor(rootDir: string) {
+  constructor(
+    rootDir: string,
+    // Same cast as `computeBaseline`'s default schema: where the argument is omitted, `TRow` is
+    // `ProductRow`, and a caller who supplies one supplies a matching validator with it.
+    parseRow: RowValidator<TRow> = validateProductRow as RowValidator<TRow>,
+  ) {
     this.rootDir = rootDir;
+    this.parseRow = parseRow;
   }
 
   /**
@@ -37,7 +53,7 @@ export class SnapshotStore {
    * re-saving overwrites, and any stale file left by an earlier `capturedAt` is removed, so
    * the invariant `one file per snapshotId` that `load` relies on always holds.
    */
-  async save(snapshot: Snapshot): Promise<string> {
+  async save(snapshot: Snapshot<TRow>): Promise<string> {
     const dir = this.collectorDir(snapshot.collectorId);
     assertSafeId('snapshotId', snapshot.snapshotId);
 
@@ -59,7 +75,7 @@ export class SnapshotStore {
    * "Absent" and "corrupt" are deliberately different outcomes: absent returns `null`,
    * corrupt throws `MalformedSnapshotError`.
    */
-  async load(collectorId: string, snapshotId: string): Promise<Snapshot | null> {
+  async load(collectorId: string, snapshotId: string): Promise<Snapshot<TRow> | null> {
     const dir = this.collectorDir(collectorId);
     assertSafeId('snapshotId', snapshotId);
 
@@ -72,7 +88,7 @@ export class SnapshotStore {
   }
 
   /** Every snapshot for a collector, oldest first. Unknown collector yields `[]`. */
-  async list(collectorId: string): Promise<Snapshot[]> {
+  async list(collectorId: string): Promise<Snapshot<TRow>[]> {
     const dir = this.collectorDir(collectorId);
     const fileNames = await this.snapshotFileNames(dir);
     const snapshots = await Promise.all(
@@ -86,7 +102,7 @@ export class SnapshotStore {
    *
    * This is the baseline window feed: `recent(collectorId, BASELINE_WINDOW)`.
    */
-  async recent(collectorId: string, n: number): Promise<Snapshot[]> {
+  async recent(collectorId: string, n: number): Promise<Snapshot<TRow>[]> {
     if (n <= 0) return [];
     const snapshots = await this.list(collectorId);
     return snapshots.slice(Math.max(0, snapshots.length - n));
@@ -97,8 +113,8 @@ export class SnapshotStore {
     return path.join(this.rootDir, collectorId);
   }
 
-  private async read(filePath: string): Promise<Snapshot> {
-    return parseSnapshotFile(filePath, await readFile(filePath, 'utf8'));
+  private async read(filePath: string): Promise<Snapshot<TRow>> {
+    return parseSnapshotFile(filePath, await readFile(filePath, 'utf8'), this.parseRow);
   }
 
   /** Snapshot files only — temp files from an interrupted `save` end in `.tmp` and are skipped. */
@@ -129,7 +145,7 @@ export class SnapshotStore {
  * because they are illegal in filenames on Windows; the field widths, and so the ordering,
  * are untouched.
  */
-function fileNameFor(snapshot: Snapshot): string {
+function fileNameFor(snapshot: Snapshot<unknown>): string {
   return `${snapshot.capturedAt.replaceAll(':', '-')}-${snapshot.snapshotId}.json`;
 }
 
