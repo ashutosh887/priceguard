@@ -284,6 +284,13 @@ async function buildPlan(options: Options, root: string): Promise<Plan> {
   const baseline = baselineFor(history.slice(0, -1), options.window);
   const urls = verifyUrls(root, collectorId, history);
 
+  // Two watchers, deliberately not three. `row-freshness` is not a heal trigger: a capture that
+  // repeats the previous one means the URL served a cached or not-found page with HTTP 200, and the
+  // collector read what it was given correctly. There is no template mismatch for a heal prompt to
+  // describe, and `bdata scraper heal` on a collector that is extracting perfectly spends credits
+  // to change nothing. `watch:once` exits 4 and says what to look at instead. It is also not needed
+  // for picking the healthy reference capture below: a repeat's rows are last night's *real* rows,
+  // so they model correct extraction even though they are the wrong night.
   const drift = createDriftWatcher();
   const plausibility = createPlausibilityWatcher({
     peerRows: await peerRows(store, collectorsIn(dir), collectorId),
