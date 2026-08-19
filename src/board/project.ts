@@ -115,6 +115,7 @@ export function projectBoard(input: BoardProjectionInput): BoardView {
   const skus = [...titles.keys()].sort((a, b) => a.localeCompare(b));
 
   const stockUnreliableRetailers = findUnreliableStock(window);
+  const retailerRuns = latestRunByRetailer(window, input.asOf, freshWithinHours);
 
   const runAgeHours = hoursBetween(new Date(latest.capturedAt), input.asOf);
   const runIsStale = runAgeHours > freshWithinHours;
@@ -130,6 +131,7 @@ export function projectBoard(input: BoardProjectionInput): BoardView {
       urls,
       latestSnapshotId: latest.snapshotId,
       runIsStale,
+      retailerRuns,
       asOf: input.asOf,
     }),
   );
@@ -228,6 +230,61 @@ function collectUrls(window: readonly Snapshot[]): Map<string, string> {
 }
 
 /**
+ * The newest capture that returned anything for each retailer, and whether it is itself old.
+ *
+ * There is one collector per retailer and they do not run in lockstep — on the live board the
+ * three finished at 18:58, 19:00 and 19:10. Judging every cell against the newest snapshot
+ * across *all* collectors therefore marked two whole columns stale for the crime of having
+ * finished first, which is not a fact about the data and reads as two broken retailers.
+ *
+ * Freshness is a question about one retailer's own pipeline: did *its* last run confirm this
+ * price? A retailer that has not run at all still gets caught, because its latest run stays old
+ * and `runIsStale` fires on that; and a retailer whose run returned nothing for one SKU still
+ * shows that cell as unconfirmed, because the confirmation will not match its newest snapshot.
+ */
+interface RetailerRun {
+  snapshotId: string;
+  isStale: boolean;
+}
+
+function latestRunByRetailer(
+  window: readonly Snapshot[],
+  asOf: Date,
+  freshWithinHours: number,
+): Map<string, RetailerRun> {
+  // Which collector owns which retailer. There is exactly one per retailer — asserted by
+  // `assertOneCollectorPerRetailer` — and it is learned from the rows, since a `Snapshot` does
+  // not name its retailer.
+  const ownerOf = new Map<string, string>();
+  for (const snapshot of window) {
+    for (const row of snapshot.rows) ownerOf.set(row.retailer, snapshot.collectorId);
+  }
+
+  // The newest capture per collector, whether or not it returned rows. This is the part that
+  // matters: a run that came back empty for a retailer must still count as that retailer's
+  // latest run, otherwise dropping every row would silently promote an older run and the cell
+  // would read fresh — which is the exact failure this board exists to make visible.
+  const newestPerCollector = new Map<string, Snapshot>();
+  for (const snapshot of window) {
+    const held = newestPerCollector.get(snapshot.collectorId);
+    if (held === undefined || snapshot.capturedAt > held.capturedAt) {
+      newestPerCollector.set(snapshot.collectorId, snapshot);
+    }
+  }
+
+  const runs = new Map<string, RetailerRun>();
+  for (const [retailer, collectorId] of ownerOf) {
+    const snapshot = newestPerCollector.get(collectorId);
+    if (snapshot === undefined) continue;
+    runs.set(retailer, {
+      snapshotId: snapshot.snapshotId,
+      isStale: hoursBetween(new Date(snapshot.capturedAt), asOf) > freshWithinHours,
+    });
+  }
+  return runs;
+}
+
+/**
  * Retailers whose `in_stock` never reported `true` across the whole window.
  *
  * Deliberately requires at least one observation before judging: a retailer that returned no
@@ -263,6 +320,8 @@ interface RowInput {
   urls: Map<string, string>;
   latestSnapshotId: string;
   runIsStale: boolean;
+  /** Per retailer, its own newest run — what freshness is actually judged against. */
+  retailerRuns: Map<string, RetailerRun>;
   asOf: Date;
 }
 
@@ -309,8 +368,13 @@ function buildCell(retailer: Retailer, input: RowInput): BoardCell {
   }
 
   const confirmedAt = new Date(confirmation.capturedAt);
-  const confirmedByLatestRun = confirmation.snapshotId === input.latestSnapshotId;
-  const state = confirmedByLatestRun && !input.runIsStale ? 'fresh' : 'stale';
+  // Against this retailer's own last run, not the newest run on the board — see
+  // `latestRunByRetailer`. Falls back to the board-wide run when a retailer has never appeared,
+  // which is the cold-start case and is stale by every reading anyway.
+  const run = input.retailerRuns.get(retailer);
+  const confirmedByLatestRun = confirmation.snapshotId === (run?.snapshotId ?? input.latestSnapshotId);
+  const runIsStale = run?.isStale ?? input.runIsStale;
+  const state = confirmedByLatestRun && !runIsStale ? 'fresh' : 'stale';
 
   return {
     retailer,

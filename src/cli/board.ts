@@ -293,8 +293,12 @@ async function main(): Promise<number> {
 
   process.stdout.write(`${banner(view.synthetic, collectorIds.join(', '))}PriceGuard — ${url}\n`);
   process.stdout.write(
-    `  ${view.rows.length} SKUs · ${view.totals.fresh}/${view.totals.cells} cells confirmed by the ` +
-      `${view.latestCapturedAt} run · ${view.totals.stale} stale · ${view.totals.neverConfirmed} never confirmed\n`,
+    // "by its retailer's own last run", not by the newest run on the board: the three
+    // collectors do not finish together, and judging a column against another column's clock
+    // marked two of them stale for finishing first.
+    `  ${view.rows.length} SKUs · ${view.totals.fresh}/${view.totals.cells} cells confirmed by ` +
+      `their retailer's last run · ${view.totals.stale} stale · ` +
+      `${view.totals.neverConfirmed} never confirmed · newest capture ${view.latestCapturedAt}\n`,
   );
   process.stdout.write('  Ctrl-C to stop. Refresh the page after a new capture lands.\n');
 
