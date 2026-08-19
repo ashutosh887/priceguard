@@ -286,9 +286,6 @@ function preflight(options: HealLoopOptions): HealPrompt {
   // `not_supported_in_code_worker` means the collector's frozen worker type cannot do what the
   // template needs — a browser-only call from a Code worker. No prompt can fix that; it is a
   // rebuild. Healing it anyway bills the heal and the verify re-run for a fix that cannot land.
-  //
-  // Read straight off the named error code rather than through `classifyFailure`, which is a
-  // one-hour spike that says in its own header that nothing may depend on it.
   if (options.broken.job.errorCode === REBUILD_ERROR_CODE) {
     throw new HealRefusedError(
       `the collector failed with ${REBUILD_ERROR_CODE}: the worker type is frozen at build time, ` +

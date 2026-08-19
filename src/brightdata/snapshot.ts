@@ -202,8 +202,8 @@ function parseJob(envelope: Record<string, unknown>): JobMeta {
  *
  * The runtime error can arrive either as a real `error_code` field or buried in a free-text
  * message ("TypeError: … not_supported_in_code_worker"). We lift it into `job.errorCode`
- * either way, because `classifyFailure` reads exactly that field and getting this wrong
- * costs three billed page loads on a heal that cannot possibly succeed.
+ * either way, because `runHealLoop` and `statusWatcher` both read exactly that field, and
+ * getting it wrong costs three billed page loads on a heal that cannot possibly succeed.
  */
 function parseErrorCode(envelope: Record<string, unknown>, message: string | null): string | null {
   return firstString(envelope, KEYS.errorCode) ?? rebuildCodeFromMessage(message);

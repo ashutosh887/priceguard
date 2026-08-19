@@ -22,8 +22,6 @@ export {
   type ScraperRunOptions,
 } from './cli.js';
 
-export { classifyFailure, type FailureClass } from './classify.js';
-
 export {
   BrightDataError,
   CliInvocationError,

@@ -11,7 +11,6 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { Clock, ProductRow, Snapshot } from '../src/core/types.js';
 import {
   BrightDataCli,
-  classifyFailure,
   CliInvocationError,
   EnvelopeParseError,
   InvalidArgumentError,
@@ -248,7 +247,6 @@ describe('parseSnapshotEnvelope', () => {
     const snapshot = parseSnapshotEnvelope(CODE_WORKER_FAILURE, CTX);
 
     expect(snapshot.job.errorCode).toBe('not_supported_in_code_worker');
-    expect(classifyFailure(snapshot)).toBe('rebuild');
   });
 
   it('keeps a not-found-template row, with null fields, rather than rejecting it', () => {
@@ -296,34 +294,6 @@ describe('parseSnapshotEnvelope', () => {
     expect(() => parseSnapshotEnvelope([{ title: 'no url here' }], CTX)).toThrow(/rows\[0\]\.url/);
     expect(() => parseSnapshotEnvelope([42], CTX)).toThrow(/rows\[0\]/);
     expect(() => parseSnapshotEnvelope(HEALTHY_RUN, { ...CTX, collectorId: '' })).toThrow(/ctx\.collectorId/);
-  });
-});
-
-/* ----------------------------------------------------------- classifyFailure -- */
-
-describe('classifyFailure (one-hour spike)', () => {
-  const snapshotWith = (rows: ProductRow[], errorCode: string | null): Snapshot => ({
-    snapshotId: 's', collectorId: 'c', capturedAt: CTX.capturedAt, status: 'ready', rows,
-    job: { pageLoads: null, errorCode, errorMessage: null },
-  });
-
-  const emptiedRow: ProductRow = {
-    sku: 'x', retailer: 'croma', url: CROMA_URL,
-    title: null, price: null, listPrice: null, currency: null, inStock: null,
-  };
-
-  it('calls the frozen-worker error a rebuild', () => {
-    expect(classifyFailure(snapshotWith([], 'not_supported_in_code_worker'))).toBe('rebuild');
-  });
-
-  it('calls emptied fields on surviving rows a heal', () => {
-    expect(classifyFailure(snapshotWith([emptiedRow], null))).toBe('heal');
-  });
-
-  it('says unknown for everything else, including a perfectly healthy snapshot', () => {
-    expect(classifyFailure(snapshotWith([{ ...emptiedRow, price: 84990 }], null))).toBe('unknown');
-    expect(classifyFailure(snapshotWith([], null))).toBe('unknown');
-    expect(classifyFailure(snapshotWith([], 'zone_blocked'))).toBe('unknown');
   });
 });
 
@@ -474,7 +444,6 @@ describe('BrightDataCli', () => {
 
       expect(value.status).toBe('failed');
       expect(value.job.errorCode).toBe('not_supported_in_code_worker');
-      expect(classifyFailure(value)).toBe('rebuild');
     });
 
     it('never stores a run we watched as unknown, whatever the payload says', async () => {
