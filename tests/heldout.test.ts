@@ -88,12 +88,12 @@ function markersOf(html: string, timestamp: string, url: string): PageMarkers {
 /**
  * Skips a test that needs the migration boundary, saying exactly what is missing.
  *
- * The committed corpus is currently pre-migration only: the post-migration months are in
- * `plan.ts` and their URLs are committed under `fixtures/heldout/inventory/`, but the pages
- * themselves were not all retrieved before wrap-up (see `docs/notes/next-session.md`). These
- * assertions are the real ones — they are the whole point of the corpus — so they are guarded at
- * runtime rather than deleted or loosened, and they start passing the moment
- * `npm run heldout:build` produces a bucket the marker rule labels `new-jsonld`.
+ * The committed corpus crosses the boundary — all 10 post-migration months in `plan.ts`
+ * retrieved — so nothing here skips today, and the assertions below run. The guard stays because
+ * these pages come off the Internet Archive: someone re-running `heldout:build` against a bad
+ * network could commit a corpus that no longer contains the break, and the honest failure then is
+ * "the corpus is incomplete", not "the detector missed a real break". The suite asserts the
+ * complete case too, in `spans a real boundary` — a silent skip cannot hide a shrunken corpus.
  */
 function skipWithoutBoundary(ctx: { skip: () => void }, corpus: HeldOutCorpus): boolean {
   if (corpus.buckets.some((bucket) => bucket.expectBreak)) return false;
