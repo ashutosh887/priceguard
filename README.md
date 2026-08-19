@@ -252,7 +252,11 @@ npm run heal -- --collector <id>              # detect → prompt → diff → a
 npm run preflight                             # the repo's own submission checks
 ```
 
-Zero runtime dependencies. `watch:once` and `board` fall back to committed synthetic fixtures under
+The board, the watchers, the heal path and the replay have **no runtime dependencies** —
+`dependencies` in `package.json` is empty. One optional command, `npm run archive`, uses the
+MongoDB driver to keep captures somewhere that outlives both Bright Data's 16-day deletion and a
+single laptop; it sits in `optionalDependencies`, nothing else imports it, and every command above
+works with it absent. `watch:once` and `board` fall back to committed synthetic fixtures under
 an unmissable banner when no real captures are on disk, so both run on a fresh clone with no API
 key; the two commands that spend credits are dry by default and print the cost first. Nightly is
 `14 2 * * * cd /path/to/priceguard && npm run watch:once`, which exits non-zero when drift fires.
