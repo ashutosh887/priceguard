@@ -10,15 +10,17 @@
  * poller's column is not a straw man — it prints every signal the platform exposes, because
  * it looked at every signal the platform exposes.
  *
- * The value-plausibility signal prints **below** the pair rather than as a third column, for
- * the same reason it carries its own `VerdictClass`: it is not a third opinion on the same
- * question. `status-polling` and `row-drift` both answer "did the extraction work"; the third
- * answers "is this number possible", and the operator's next move differs. Sitting it in the
- * same race would suggest the columns are comparable, and they are not.
+ * The value-plausibility and freshness signals print **below** the pair rather than as extra
+ * columns, for the same reason each carries its own `VerdictClass`: they are not further opinions
+ * on the same question. `status-polling` and `row-drift` both answer "did the extraction work";
+ * the third answers "is this number possible", the fourth answers "is any of this from today", and
+ * the operator's next move differs in each case. Sitting them in the same race would suggest the
+ * columns are comparable, and they are not.
  *
- * Exit code is the useful part for a cron line, and the two classes get two codes so a
- * scheduler can route them differently: 1 for an extraction break (heal it), 3 for an
- * implausible value (look at it first).
+ * Exit code is the useful part for a cron line, and the three classes get three codes so a
+ * scheduler can route them differently: 1 for an extraction break (heal it), 3 for an implausible
+ * value (look at it first), 4 for a capture that repeats the previous one (look at what the URL is
+ * serving — there is no template to heal).
  *
  * `--schema <file>` runs the same comparison over somebody else's collector. It is the only thing
  * needed to point this detector at a domain this repo has never heard of: no TypeScript, no
@@ -38,8 +40,19 @@ import {
   sortedByCapturedAt,
   validateOpaqueRow,
 } from '../store/index.js';
-import { createDriftWatcher, createPlausibilityWatcher, statusWatcher } from '../watch/index.js';
-import { ALL_MUTATIONS, applyMutation, getMutation } from '../replay/index.js';
+import {
+  createDriftWatcher,
+  createPlausibilityWatcher,
+  createStalenessWatcher,
+  statusWatcher,
+} from '../watch/index.js';
+import {
+  ALL_MUTATIONS,
+  applyMutation,
+  DEFAULT_SEED,
+  getMutation,
+  isPriorRelative,
+} from '../replay/index.js';
 import type { Baseline, ProductRow, Snapshot, Verdict, Watcher } from '../core/types.js';
 import { verdictClassOf } from '../core/types.js';
 import type { DriftSchema } from '../core/schema.js';
@@ -77,7 +90,8 @@ Usage: npm run watch:once -- [options]
 Mutation ids:
 ${wrap(ALL_MUTATIONS.map((m) => m.id).join(' '), 72).map((line) => `  ${line}`).join('\n')}
 
-Exit codes: 0 quiet · 1 extraction break, heal it · 2 bad input · 3 implausible value, look first.
+Exit codes: 0 quiet · 1 extraction break, heal it · 2 bad input · 3 implausible value, look
+first · 4 capture repeats the previous one, check what the URL is serving.
 `.trim();
 
 /**
@@ -208,6 +222,42 @@ function renderPlausibility(verdict: Verdict): string {
 }
 
 /**
+ * The freshness block, printed under the plausibility one.
+ *
+ * Its own verb again, and for the same reason: "STALE" must not read as "broken". There is no
+ * template to heal here — the collector did its job and read the page it was served. What needs
+ * looking at is what the URL is serving: a CDN cache, a soft 404, a bot wall answering 200.
+ *
+ * Prints its evidence when quiet, like the block above, and the two lines that matter are
+ * `valueDistance` — how much of the board moved since the previous capture — and `priorCapture`,
+ * which says whether there was anything to compare against at all. A rule whose comparison did not
+ * run and a rule that ran and found the board alive must not look the same on screen.
+ */
+function renderFreshness(verdict: Verdict): string {
+  const head = verdict.fired
+    ? `${YELLOW}${BOLD}STALE${RESET}  ${DIM}(data-stale — nothing to heal; check what the URL is serving)${RESET}`
+    : `${GREEN}fresh${RESET}`;
+  const rows = [
+    `  ${BOLD}${verdict.watcher}${RESET}  ${DIM}[${verdictClassOf(verdict)}]${RESET}`,
+    `  ${'─'.repeat(76)}`,
+    `  ${head}`,
+  ];
+
+  for (const reason of verdict.reasons) {
+    rows.push('');
+    for (const line of wrap(reason, 76)) rows.push(`  ${line}`);
+  }
+
+  rows.push('');
+  const evidence = Object.entries(verdict.evidence)
+    .map(([key, value]) => `${key}: ${value ?? '—'}`)
+    .join('  ·  ');
+  for (const line of wrap(evidence, 76)) rows.push(`  ${DIM}${line}${RESET}`);
+
+  return rows.join('\n');
+}
+
+/**
  * What prints where the plausibility block would have gone, when the rows are not price-board rows.
  *
  * Printed rather than omitted, for the same reason that block prints its evidence when it is quiet:
@@ -264,6 +314,8 @@ interface Evaluation {
   drift: Verdict;
   /** Null when the rows are not price-board rows, so the value rules could not have run. */
   plausibility: Verdict | null;
+  /** Schema-driven like `drift`, so it runs on any domain and is never null. */
+  freshness: Verdict;
 }
 
 async function evaluateLatest(
@@ -286,6 +338,14 @@ async function evaluateLatest(
   // not have been honest.
   const priceRows = asProductRows(captured.rows);
 
+  // The baseline is built from everything *before* the snapshot under test. Including the
+  // snapshot in its own baseline would let a break quietly redefine normal.
+  const window = history.slice(0, -1).slice(-BASELINE_WINDOW);
+  // The capture immediately before the one under test. The baseline is a summary of the window;
+  // this is the last night of it, unsummarised, which is what the freshness rule compares against
+  // and what a prior-relative staged break needs in order to stage anything at all.
+  const previous = window[window.length - 1] ?? null;
+
   // A staged break rewrites the newest capture before any watcher sees it. Every watcher gets
   // the identical mutated snapshot — the comparison stays honest, and the mutation is named on
   // screen so nobody mistakes it for something the site did.
@@ -297,19 +357,32 @@ async function evaluateLatest(
         `retailer — and these rows are described by the ${schema.name} schema instead`,
     };
   }
+  // `stale-repeat` stages "tonight's rows are last night's", so on a store holding a single
+  // capture there is nothing to repeat. Refusing beats staging something else under that name.
+  const previousPriceRows = previous === null ? null : asProductRows(previous.rows);
+  if (mutation !== undefined && isPriorRelative(mutation) && previousPriceRows === null) {
+    return {
+      skipped:
+        `--break ${mutation.id} stages a capture that repeats the one before it, and there is no ` +
+        'usable capture before this one to repeat',
+    };
+  }
   const staged =
     mutation === undefined || priceRows === null
       ? null
-      : applyMutation({ ...captured, rows: priceRows }, mutation);
+      : applyMutation(
+          { ...captured, rows: priceRows },
+          mutation,
+          DEFAULT_SEED,
+          previous === null || previousPriceRows === null
+            ? null
+            : { ...previous, rows: previousPriceRows },
+        );
 
   const latest: Snapshot<unknown> = staged ?? captured;
   // The plausibility watcher must see the *mutated* rows when a break is staged, or the two
   // columns above it would be judging a different snapshot from the block below them.
   const valueRows = staged?.rows ?? priceRows;
-
-  // The baseline is built from everything *before* the snapshot under test. Including the
-  // snapshot in its own baseline would let a break quietly redefine normal.
-  const window = history.slice(0, -1).slice(-BASELINE_WINDOW);
 
   let baseline: Baseline | null = null;
   if (window.length > 0) {
@@ -320,11 +393,23 @@ async function evaluateLatest(
     }
   }
 
-  const watchers: Watcher<unknown>[] = [statusWatcher, createDriftWatcher(undefined, schema)];
-  const [status, drift] = watchers.map((w) => w.evaluate(latest, baseline)) as [Verdict, Verdict];
+  // All three of these are schema-driven, so all three run whatever domain the rows describe. The
+  // freshness watcher takes the previous capture through its factory — the same seam the
+  // plausibility watcher takes its peer rows through — which is why `evaluate` is still a pure
+  // function of `(snapshot, baseline)` for every one of them.
+  const watchers: Watcher<unknown>[] = [
+    statusWatcher,
+    createDriftWatcher(undefined, schema),
+    createStalenessWatcher<unknown>({ prior: previous, schema }),
+  ];
+  const [status, drift, freshness] = watchers.map((w) => w.evaluate(latest, baseline)) as [
+    Verdict,
+    Verdict,
+    Verdict,
+  ];
 
   if (valueRows === null) {
-    return { snapshot: latest, baseline, status, drift, plausibility: null };
+    return { snapshot: latest, baseline, status, drift, plausibility: null, freshness };
   }
 
   const peerRows = await peerRowsFor(store, collectors, collectorId);
@@ -332,7 +417,7 @@ async function evaluateLatest(
     { ...latest, rows: valueRows },
     baseline,
   );
-  return { snapshot: latest, baseline, status, drift, plausibility };
+  return { snapshot: latest, baseline, status, drift, plausibility, freshness };
 }
 
 /**
@@ -486,6 +571,7 @@ async function main(): Promise<void> {
       : new SnapshotStore<unknown>(dir, validateOpaqueRow);
   let anyBreak = false;
   let anyImplausible = false;
+  let anyStale = false;
 
   for (const collectorId of collectors) {
     const result = await evaluateLatest(store, collectors, collectorId, stagedBreak, schema);
@@ -496,7 +582,7 @@ async function main(): Promise<void> {
       continue;
     }
 
-    const { snapshot, baseline, status, drift, plausibility } = result;
+    const { snapshot, baseline, status, drift, plausibility, freshness } = result;
     const rows = snapshot.rows.length;
     console.log(
       `  ${DIM}snapshot ${snapshot.snapshotId} · captured ${snapshot.capturedAt} · status ${snapshot.status} · ${rows} rows` +
@@ -509,21 +595,29 @@ async function main(): Promise<void> {
     console.log(
       plausibility === null ? renderPlausibilityUnavailable(schema) : renderPlausibility(plausibility),
     );
+    console.log('');
+    console.log(renderFreshness(freshness));
 
     // `row-drift` is a strict superset of `status-polling`, so it alone decides this.
     if (drift.fired) anyBreak = true;
     if (plausibility?.fired === true) anyImplausible = true;
+    if (freshness.fired) anyStale = true;
   }
 
   console.log('');
   // Non-zero when something was detected, so `npm run watch:once || notify` is the whole cron
   // line. Nothing needs to parse the output above.
   //
-  // Two codes, because the two verdict classes want two responses: 1 says the extraction broke
-  // and a heal is the next step, 3 says the extraction ran and produced a number that cannot be
-  // true, which a human looks at before anything is healed. A break outranks an implausible
-  // value when both are present — there is nothing to trust in the values of a broken run.
-  process.exit(anyBreak ? 1 : anyImplausible ? 3 : 0);
+  // Three codes, because the three verdict classes want three responses: 1 says the extraction
+  // broke and a heal is the next step, 4 says the capture repeats the previous one and somebody
+  // should look at what the URL is serving, 3 says the extraction ran and produced a number that
+  // cannot be true, which a human looks at before anything is healed.
+  //
+  // The precedence is the order of what a reader can still trust. A break outranks both — there is
+  // nothing to trust in the values of a broken run. A repeat outranks an implausible value, because
+  // if the whole capture is last night's then any judgement about one of its numbers is a judgement
+  // about last night, and re-reading the page is the first move either way.
+  process.exit(anyBreak ? 1 : anyStale ? 4 : anyImplausible ? 3 : 0);
 }
 
 void main();

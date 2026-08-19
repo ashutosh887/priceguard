@@ -6,17 +6,19 @@
  * each of them, runs the watchers over the result, and prints the scoreboard. Costs zero Bright
  * Data credits and touches no network, so it runs in CI and on a judge's laptop.
  *
- * **Two blocks, never one total.** The null-rate detector's headline number was pre-registered
+ * **Three blocks, never one total.** The null-rate detector's headline number was pre-registered
  * before it was built, so the pre-registered catalogue is replayed on its own, unchanged, and
- * scores exactly what it always scored. The value-plausibility shapes observed live on 19 Aug
- * are replayed as a second block with their own denominators. A single merged figure would let a
- * signal added after the fact quietly improve a number registered before it, which is the one
- * move the registration exists to prevent — so this file cannot produce one.
+ * scores exactly what it always scored. The value-plausibility shapes observed live on 19 Aug are
+ * replayed as a second block with their own denominators, and the staleness shape as a third. A
+ * single merged figure would let a signal added after the fact quietly improve a number registered
+ * before it, which is the one move the registration exists to prevent — so this file cannot
+ * produce one.
  *
- * It also *is* the regression test: the exit code is non-zero unless the drift watcher beats
- * status polling on breaks caught while staying under the false-alarm ceiling, and unless the
- * plausibility signal catches the two live shapes without crying wolf on the ordinary days. A
- * change that makes either detector trigger-happy fails the build.
+ * It also *is* the regression test: the exit code is non-zero unless the drift watcher beats status
+ * polling on breaks caught while staying under the false-alarm ceiling, unless the plausibility
+ * signal catches the two live shapes without crying wolf on the ordinary days, and unless the
+ * freshness signal catches the repeated capture that all three of the others sleep through. A
+ * change that makes any of them trigger-happy fails the build.
  */
 
 import { parseArgs } from 'node:util';
@@ -24,14 +26,21 @@ import path from 'node:path';
 
 import type { Baseline, Snapshot } from '../core/types.js';
 import { BASELINE_WINDOW, computeBaseline, SnapshotStore } from '../store/index.js';
-import { createDriftWatcher, createPlausibilityWatcher, statusWatcher } from '../watch/index.js';
+import {
+  createDriftWatcher,
+  createPlausibilityWatcher,
+  createStalenessWatcher,
+  statusWatcher,
+} from '../watch/index.js';
 import {
   DEFAULT_SEED,
   formatReport,
+  MAX_FALSE_ALARM_RATE,
   MUTATIONS,
   ORDINARY_MUTATIONS,
   PLAUSIBILITY_MUTATIONS,
   replay,
+  STALENESS_MUTATIONS,
 } from '../replay/index.js';
 import type { ReplayReport, WatcherScore } from '../replay/index.js';
 
@@ -39,8 +48,7 @@ const DEFAULT_ROOT = 'fixtures/snapshots';
 const DRIFT_WATCHER = 'row-drift';
 const STATUS_WATCHER = 'status-polling';
 const PLAUSIBILITY_WATCHER = 'value-plausibility';
-/** A detector that cries wolf more often than this is worse than the baseline it replaces. */
-const DEFAULT_MAX_FALSE_ALARM_RATE = 0.1;
+const FRESHNESS_WATCHER = 'row-freshness';
 
 const USAGE = `
 Usage: npm run replay -- [options]
@@ -50,9 +58,9 @@ Usage: npm run replay -- [options]
                             or the only collector in the store)
   --seed <n>                root seed for mutation randomness (default: ${DEFAULT_SEED})
   --window <n>              baseline window in snapshots (default: ${BASELINE_WINDOW})
-  --max-false-alarms <r>    false-alarm ceiling for both detectors, 0..1
-                            (default: ${DEFAULT_MAX_FALSE_ALARM_RATE})
-  --json                    print both raw ReplayReports as JSON
+  --max-false-alarms <r>    false-alarm ceiling for every detector, 0..1
+                            (default: ${MAX_FALSE_ALARM_RATE})
+  --json                    print all three raw ReplayReports as JSON
   --help
 
 Exit codes: 0 pass · 1 a detector missed its claim or cried wolf · 2 bad input.
@@ -89,7 +97,7 @@ function parseOptions(argv: string[]): Options | 'help' {
     collector: values.collector ?? process.env['BRIGHTDATA_COLLECTOR_ID'] ?? undefined,
     seed: numeric('--seed', values.seed, DEFAULT_SEED),
     window: numeric('--window', values.window, BASELINE_WINDOW),
-    maxFalseAlarms: numeric('--max-false-alarms', values['max-false-alarms'], DEFAULT_MAX_FALSE_ALARM_RATE),
+    maxFalseAlarms: numeric('--max-false-alarms', values['max-false-alarms'], MAX_FALSE_ALARM_RATE),
     json: values.json === true,
   };
 }
@@ -178,12 +186,32 @@ async function main(): Promise<number> {
     seed: parsed.seed,
   });
 
+  // Block 3: the cached-template repeat, plus the same ordinary control set. All four watchers
+  // run, and the point of the block is the shape of the column: three of them cannot see this
+  // condition at all, because none of them is ever shown the previous capture's rows. The
+  // freshness watcher is built per trial — one instance per base, closing over that base's own
+  // predecessor — which is the whole reason `replay()` takes a factory.
+  const staleness = replay({
+    snapshots,
+    baseline,
+    watchers: ({ prior }) => [
+      statusWatcher,
+      createDriftWatcher(),
+      createPlausibilityWatcher(),
+      createStalenessWatcher({ prior }),
+    ],
+    mutations: [...STALENESS_MUTATIONS, ...ORDINARY_MUTATIONS],
+    seed: parsed.seed,
+  });
+
   if (parsed.json) {
-    process.stdout.write(`${JSON.stringify({ registered, plausibility }, null, 2)}\n`);
+    process.stdout.write(`${JSON.stringify({ registered, plausibility, staleness }, null, 2)}\n`);
   } else {
     process.stdout.write(`${formatReport(registered, REGISTERED_HEADING)}\n`);
     process.stdout.write(`\n${'='.repeat(78)}\n\n`);
     process.stdout.write(`${formatReport(plausibility, PLAUSIBILITY_HEADING)}\n`);
+    process.stdout.write(`\n${'='.repeat(78)}\n\n`);
+    process.stdout.write(`${formatReport(staleness, STALENESS_HEADING)}\n`);
   }
 
   // Under `--json`, stdout is a document: a PASS line appended to it makes the whole thing
@@ -193,6 +221,7 @@ async function main(): Promise<number> {
   return Math.max(
     gateRegistered(registered, parsed.maxFalseAlarms, verdict),
     gatePlausibility(plausibility, parsed.maxFalseAlarms, verdict),
+    gateStaleness(staleness, parsed.maxFalseAlarms, verdict),
   );
 }
 
@@ -207,6 +236,17 @@ const REGISTERED_HEADING = {
   subtitle:
     '  The catalogue and the two watchers as registered before any of it was measured.\n' +
     '  This block is frozen. Nothing added after 19 Aug appears in it.',
+} as const;
+
+const STALENESS_HEADING = {
+  title: 'BLOCK 3 — the repeated capture: what a summary of the past cannot see',
+  subtitle:
+    '  A cached or not-found template served with HTTP 200: tonight\'s timestamp, last night\'s\n' +
+    '  rows, verbatim. Every field populated, every value real, the job green. The three\n' +
+    '  watchers above judge (snapshot, baseline statistics) and a baseline is a summary, so\n' +
+    '  none of them is ever shown the rows that are the only evidence. Same ordinary days as\n' +
+    '  the control, because a rule this narrow is worth nothing without them.',
+  banner: false,
 } as const;
 
 const PLAUSIBILITY_HEADING = {
@@ -292,6 +332,53 @@ function gatePlausibility(report: ReplayReport, maxFalseAlarms: number, pass: No
     `PASS (block 2): ${PLAUSIBILITY_WATCHER} caught ${plausibility.caught}/${plausibility.totalBreaks} ` +
       `of the live shapes that ${DRIFT_WATCHER} scored ${drift.caught}/${drift.totalBreaks} on, ` +
       `false alarms ${percent(plausibility.falseAlarmRate)} over ${plausibility.totalOrdinary} ordinary days.\n`,
+  );
+  return 0;
+}
+
+/**
+ * The gate on block 3.
+ *
+ * Shaped like block 2's and asking the same two things, with one addition: the freshness signal
+ * must beat **every** watcher above it, not just one. The claim being made is that this condition
+ * is invisible to a detector that only sees a snapshot and a summary of the past, so any of the
+ * other three catching it would mean the claim is wrong — or that the mutation is staging something
+ * else, which is exactly the failure this mutation used to have.
+ */
+function gateStaleness(report: ReplayReport, maxFalseAlarms: number, pass: Notify): number {
+  const freshness = scoreFor(report, FRESHNESS_WATCHER);
+  const blind = [STATUS_WATCHER, DRIFT_WATCHER, PLAUSIBILITY_WATCHER].map((name) =>
+    scoreFor(report, name),
+  );
+  if (freshness === undefined || blind.some((score) => score === undefined)) {
+    process.stderr.write('FAIL: expected all four watchers in the staleness report.\n');
+    return 1;
+  }
+
+  const failures: string[] = [];
+  const best = Math.max(...blind.map((score) => score?.caught ?? 0));
+  if (freshness.caught <= best) {
+    failures.push(
+      `${FRESHNESS_WATCHER} caught ${freshness.caught}, the best of the other three caught ${best} ` +
+        '— the third signal has to see something the first three cannot',
+    );
+  }
+  if (freshness.falseAlarmRate > maxFalseAlarms) {
+    failures.push(
+      `${FRESHNESS_WATCHER} false-alarm rate ${percent(freshness.falseAlarmRate)} exceeds the ` +
+        `${percent(maxFalseAlarms)} ceiling — it called a quiet night a cached template`,
+    );
+  }
+
+  if (failures.length > 0) {
+    process.stderr.write(`\nFAIL (block 3): ${failures.join('; ')}\n`);
+    return 1;
+  }
+
+  pass(
+    `PASS (block 3): ${FRESHNESS_WATCHER} caught ${freshness.caught}/${freshness.totalBreaks} ` +
+      `repeated captures that the other three scored ${best}/${freshness.totalBreaks} on, ` +
+      `false alarms ${percent(freshness.falseAlarmRate)} over ${freshness.totalOrdinary} ordinary days.\n`,
   );
   return 0;
 }
