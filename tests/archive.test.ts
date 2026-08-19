@@ -1091,3 +1091,59 @@ describe('npm run archive -- --record-heal and --events', () => {
     expect(await run(['--events', '--collector', OTHER], other.options)).toBe(1);
   });
 });
+
+describe('npm run archive -- --baseline', () => {
+  let root = '';
+  let store: SnapshotStore;
+
+  beforeEach(async () => {
+    root = await mkdtemp(path.join(tmpdir(), 'priceguard-baseline-'));
+    store = new SnapshotStore(path.join(root, 'snapshots'));
+  });
+  afterEach(async () => {
+    await rm(root, { recursive: true, force: true });
+  });
+
+  it('computes a baseline over a window longer than anything on this disk', async () => {
+    // 30 archived nights, 2 of them still on the laptop. Bright Data deleted its side after 16
+    // days; this is the window that only exists because the archive does.
+    const archive = createMemoryArchive({ seed: nights(30) });
+    await store.save(makeSnapshot(29));
+    await store.save(makeSnapshot(30));
+    const context = deps(archive, root);
+
+    const code = await run(['--baseline', '--window', '30', '--collector', COLLECTOR], context.options);
+
+    expect(code).toBe(0);
+    expect(context.out()).toContain('30 healthy night(s) of 30 archived');
+    expect(context.out()).toContain('2 of them on this disk');
+    expect(context.out()).toContain('rows  mean 2.0');
+    expect(archive.closes).toBe(1);
+  });
+
+  it('takes a window by timestamp, for "the same fortnight last month"', async () => {
+    const archive = createMemoryArchive({ seed: nights(30) });
+    const context = deps(archive, root);
+
+    expect(await run(['--baseline', '--since', '2026-08-20T00:00:00.000Z', '--window', '30'], context.options)).toBe(0);
+    expect(context.out()).toContain('11 healthy night(s)');
+  });
+
+  it('reports "no healthy night" rather than a confident baseline of zero', async () => {
+    // Every archived capture is ready-but-empty, which the platform cannot distinguish from
+    // expired — so it is never evidence of a healthy day.
+    const archive = createMemoryArchive({ seed: nights(9, { rows: [] }) });
+    const context = deps(archive, root);
+
+    expect(await run(['--baseline'], context.options)).toBe(1);
+    expect(context.out()).toContain('none of them a healthy night');
+  });
+
+  it('exits 1 on an empty archive and 2 on a collector it does not hold', async () => {
+    const empty = deps(createMemoryArchive(), root);
+    expect(await run(['--baseline'], empty.options)).toBe(1);
+
+    const seeded = deps(createMemoryArchive({ seed: nights(2) }), root);
+    expect(await run(['--baseline', '--collector', 'c_typo'], seeded.options)).toBe(2);
+  });
+});

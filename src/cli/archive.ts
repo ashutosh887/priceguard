@@ -22,6 +22,7 @@ import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
 
 import {
+  archiveReader,
   ArchiveUnavailableError,
   buildHealEvent,
   buildNightEvent,
@@ -64,6 +65,9 @@ export const USAGE = `
 
   --push              local store -> archive (default). Idempotent; re-running inserts nothing.
   --pull              archive -> local store. Skips captures already on disk.
+  --baseline          compute a baseline from archived history — the window Bright Data deleted.
+                      Reads the archive as a store, so it is the same computeBaseline the
+                      watchers use over a window one laptop could not have held.
   --record-night      score tonight's capture per collector and write the verdicts to the ledger.
                       Run by scripts/nightly-capture.sh, after the watchers.
   --record-heal       write one heal event: the prompt, the gate, the outcome, and whether the
@@ -77,7 +81,8 @@ export const USAGE = `
                       meant to outgrow platform retention.
   --since <iso>       --events: only events recorded at or after this timestamp
   --kind <night|heal> --events: only one kind
-  --window <n>        --record-night: nights in the baseline window (default ${BASELINE_WINDOW})
+  --window <n>        --baseline / --record-night: nights in the window (default ${BASELINE_WINDOW})
+  --since <iso>       --baseline: start of the window instead of a night count
   --exit-code <n>     --record-night: what npm run watch:once returned, recorded beside the
                       verdicts so the two can be compared
 
@@ -97,7 +102,7 @@ export const USAGE = `
 
 export class UsageError extends Error {}
 
-export type Mode = 'push' | 'pull' | 'record-night' | 'record-heal' | 'events';
+export type Mode = 'push' | 'pull' | 'baseline' | 'record-night' | 'record-heal' | 'events';
 
 export interface Options {
   mode: Mode;
@@ -130,6 +135,7 @@ export function parseOptions(argv: string[]): Options | 'help' {
       options: {
         push: { type: 'boolean' },
         pull: { type: 'boolean' },
+        baseline: { type: 'boolean' },
         'record-night': { type: 'boolean' },
         'record-heal': { type: 'boolean' },
         events: { type: 'boolean' },
@@ -156,7 +162,7 @@ export function parseOptions(argv: string[]): Options | 'help' {
     throw new UsageError(`${error instanceof Error ? error.message : String(error)}\n  See --help.`);
   }
 
-  const modes: Mode[] = (['push', 'pull', 'record-night', 'record-heal', 'events'] as const).filter(
+  const modes: Mode[] = (['push', 'pull', 'baseline', 'record-night', 'record-heal', 'events'] as const).filter(
     (mode) => values[mode] === true,
   );
   if (modes.length > 1) {
@@ -337,6 +343,8 @@ async function execute(argv: string[], deps: ArchiveDeps): Promise<number> {
         return await push(parsed, context);
       case 'pull':
         return await pull(parsed, context);
+      case 'baseline':
+        return await baseline(parsed, context);
       case 'record-night':
         return await recordNight(parsed, context);
       case 'record-heal':
@@ -473,6 +481,83 @@ async function pull(options: Options, context: Context): Promise<number> {
   return written === 0 ? 1 : 0;
 }
 
+
+/* --------------------------------------------------------- the long-horizon baseline -- */
+
+/**
+ * A baseline over history that is not on this disk.
+ *
+ * This is the archive earning its place rather than being a backup. `BASELINE_WINDOW` is 7 and the
+ * window is a `slice` over `SnapshotStore.list` — so "what does a normal night look like" could only
+ * ever be answered from what one laptop still had, while Bright Data deletes batch results after 16
+ * days. The archive holds the months before that, and `archiveReader` gives it the same three-method
+ * read surface the store has, so this is the identical `computeBaseline` over a longer window rather
+ * than a second statistic that has to agree with the first one.
+ *
+ * The count on disk is printed beside the count in the archive, because the difference between them
+ * is the entire argument for this command existing.
+ */
+async function baseline(options: Options, context: Context): Promise<number> {
+  const { archive, store, out, err } = context;
+  const available = await archive.collectorIds();
+
+  if (options.collector !== undefined && !available.includes(options.collector)) {
+    err(`\n  the archive holds nothing for ${options.collector}.\n\n`);
+    return 2;
+  }
+  const collectorIds = options.collector !== undefined ? [options.collector] : available;
+  if (collectorIds.length === 0) {
+    err('\n  the archive is empty. Run `npm run archive -- --push` first.\n\n');
+    return 1;
+  }
+
+  const reader = archiveReader(archive);
+  let computed = 0;
+
+  for (const collectorId of collectorIds) {
+    const window =
+      options.since === undefined
+        ? await reader.recent(collectorId, options.window)
+        : await archive.since(collectorId, options.since, options.window);
+    const onDisk = (await store.recent(collectorId, options.window)).length;
+
+    if (window.length === 0) {
+      out(`  ${collectorId.padEnd(24)} nothing archived in that window\n`);
+      continue;
+    }
+
+    const computedBaseline = baselineOf(window);
+    if (computedBaseline === null) {
+      // Every capture in the window was unusable — not `ready`, or `ready` with no rows. The
+      // watchers report that as "no history" rather than inventing a baseline of zero.
+      out(`  ${collectorId.padEnd(24)} ${window.length} archived, none of them a healthy night\n`);
+      continue;
+    }
+
+    const first = window[0]?.capturedAt.slice(0, 10) ?? '?';
+    const last = window[window.length - 1]?.capturedAt.slice(0, 10) ?? '?';
+    const nulls = Object.entries(computedBaseline.nullRate)
+      .map(([field, rate]) => `${field} ${(rate * 100).toFixed(1)}%`)
+      .join('  ·  ');
+
+    out(
+      `\n  ${collectorId}\n` +
+        `    ${computedBaseline.sampleIds.length} healthy night(s) of ${window.length} archived, ${first} to ${last}` +
+        ` (${onDisk} of them on this disk)\n` +
+        `    rows  mean ${computedBaseline.rowCount.mean.toFixed(1)}  sd ${computedBaseline.rowCount.stdDev.toFixed(2)}` +
+        `  min ${computedBaseline.rowCount.min}  max ${computedBaseline.rowCount.max}\n` +
+        `    null  ${nulls}\n`,
+    );
+    computed += 1;
+  }
+
+  if (computed === 0) {
+    err('\n  no collector had enough archived history for a baseline.\n\n');
+    return 1;
+  }
+  out('\n');
+  return 0;
+}
 
 /* ------------------------------------------------------------------ the ledger -- */
 
