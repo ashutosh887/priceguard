@@ -13,16 +13,21 @@ import type {
   SnapshotStatus,
 } from '../src/core/types.js';
 import {
+  ARCHIVE_OVERREAD,
   BASELINE_WINDOW,
   BaselineError,
   MalformedSnapshotError,
   SnapshotStore,
   SnapshotStoreError,
   computeBaseline,
+  describeBaselineWindow,
   selectFixtureSet,
   structuralDistance,
   structuralSignature,
+  windowFromArchive,
+  windowFromHistory,
 } from '../src/store/index.js';
+import type { SnapshotReader } from '../src/store/index.js';
 
 const COLLECTOR = 'c_morning_price_line';
 const RETAILERS: readonly Retailer[] = ['croma', 'reliance_digital', 'vijay_sales'];
@@ -669,5 +674,128 @@ describe('selectFixtureSet', () => {
 
   it('rejects a threshold outside [0, 1]', () => {
     expect(() => selectFixtureSet([], { minDistance: 1.5 })).toThrow(RangeError);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// The baseline window, and which store it came from
+//
+// `SnapshotReader` is structural on purpose, so the "archive" in these tests is an object literal
+// with three methods. No import of `src/archive/` appears in this file and none should: the point of
+// the interface is that the detector cannot tell a directory from a cluster.
+// ---------------------------------------------------------------------------
+
+/** A reader over a fixed list. Stands in for the archive, and for anything else with history. */
+function readerOver(held: readonly Snapshot[]): SnapshotReader {
+  const sorted = [...held].sort((a, b) => (a.capturedAt < b.capturedAt ? -1 : 1));
+  return {
+    async load(_collectorId, snapshotId) {
+      return sorted.find((snapshot) => snapshot.snapshotId === snapshotId) ?? null;
+    },
+    async list(collectorId) {
+      return sorted.filter((snapshot) => snapshot.collectorId === collectorId);
+    },
+    async recent(collectorId, n) {
+      const mine = sorted.filter((snapshot) => snapshot.collectorId === collectorId);
+      return n <= 0 ? [] : mine.slice(Math.max(0, mine.length - n));
+    },
+  };
+}
+
+function night(day: number): Snapshot {
+  return makeSnapshot({
+    id: `snap-${String(day).padStart(2, '0')}`,
+    capturedAt: `2026-08-${String(day).padStart(2, '0')}T02:00:00.000Z`,
+  });
+}
+
+describe('windowFromHistory', () => {
+  it('is the slice every caller wrote by hand: drop the capture under test, keep the tail', () => {
+    const history = Array.from({ length: 10 }, (_unused, index) => night(index + 1));
+
+    const window = windowFromHistory(history, BASELINE_WINDOW);
+
+    // The property that matters is byte-identity with the expression it replaced, because the
+    // default path of `watch:once` and `heal` has to be unchanged by the archive existing at all.
+    expect(window.nights).toEqual(history.slice(0, -1).slice(-BASELINE_WINDOW));
+    expect(window.origin).toBe('disk');
+    expect(window.previous?.snapshotId).toBe('snap-09');
+  });
+
+  it('has no nights and no previous capture at cold start', () => {
+    const window = windowFromHistory([night(1)], BASELINE_WINDOW);
+
+    expect(window.nights).toEqual([]);
+    expect(window.previous).toBeNull();
+    expect(describeBaselineWindow(window)).toContain('no nights from this disk');
+  });
+});
+
+describe('windowFromArchive', () => {
+  it('reads the nights before the capture under test, from history that is not on this disk', async () => {
+    // The case the whole flag exists for: two captures on disk, ninety nights in the archive.
+    const archived = Array.from({ length: 30 }, (_unused, index) => night(index + 1));
+    const under = night(30);
+
+    const window = await windowFromArchive(readerOver(archived), under, BASELINE_WINDOW);
+
+    expect(window.origin).toBe('archive');
+    expect(window.nights).toHaveLength(BASELINE_WINDOW);
+    expect(window.nights.map((snapshot) => snapshot.snapshotId)).toEqual([
+      'snap-23', 'snap-24', 'snap-25', 'snap-26', 'snap-27', 'snap-28', 'snap-29',
+    ]);
+    expect(window.previous?.snapshotId).toBe('snap-29');
+  });
+
+  it('never lets the capture under test into its own baseline, however the archive holds it', async () => {
+    const archived = [night(1), night(2), night(3)];
+
+    const window = await windowFromArchive(readerOver(archived), night(3), BASELINE_WINDOW);
+
+    expect(window.nights.map((snapshot) => snapshot.snapshotId)).toEqual(['snap-01', 'snap-02']);
+  });
+
+  it('drops captures newer than the one under test — another machine pushed tonight already', async () => {
+    const archived = Array.from({ length: 12 }, (_unused, index) => night(index + 1));
+
+    const window = await windowFromArchive(readerOver(archived), night(6), 3);
+
+    expect(window.nights.map((snapshot) => snapshot.snapshotId)).toEqual(['snap-03', 'snap-04', 'snap-05']);
+  });
+
+  it('says how many nights it found, so a short window is visible rather than silent', async () => {
+    const window = await windowFromArchive(readerOver([night(1), night(2), night(3)]), night(3), 7);
+
+    expect(describeBaselineWindow(window)).toBe('2 nights from the MongoDB archive, 2026-08-01 to 2026-08-02');
+  });
+
+  it('over-reads past the window, and the bound is stated rather than unlimited', async () => {
+    let asked = 0;
+    const reader = readerOver([night(1), night(2)]);
+    const counted: SnapshotReader = {
+      ...reader,
+      async recent(collectorId, n) {
+        asked = n;
+        return reader.recent(collectorId, n);
+      },
+    };
+
+    await windowFromArchive(counted, night(2), BASELINE_WINDOW);
+
+    expect(asked).toBe(BASELINE_WINDOW + ARCHIVE_OVERREAD);
+  });
+});
+
+describe('describeBaselineWindow', () => {
+  it('names the store, because a fallback that was not announced is a silent one', () => {
+    const disk = windowFromHistory([night(1), night(2), night(3)], BASELINE_WINDOW);
+
+    expect(describeBaselineWindow(disk)).toBe('2 nights from this disk, 2026-08-01 to 2026-08-02');
+  });
+
+  it('does not print a span twice for a single night', () => {
+    const one = windowFromHistory([night(1), night(2)], BASELINE_WINDOW);
+
+    expect(describeBaselineWindow(one)).toBe('1 night from this disk, 2026-08-01');
   });
 });

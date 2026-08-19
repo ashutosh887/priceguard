@@ -28,3 +28,11 @@ export {
   validateSnapshot,
 } from './validate.js';
 export type { RowValidator } from './validate.js';
+export {
+  ARCHIVE_OVERREAD,
+  describeBaselineWindow,
+  describeOrigin,
+  windowFromArchive,
+  windowFromHistory,
+} from './window.js';
+export type { BaselineOrigin, BaselineWindow } from './window.js';
