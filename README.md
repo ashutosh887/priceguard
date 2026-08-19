@@ -27,7 +27,7 @@ every one wrong by two orders of magnitude, heading for a board someone prices a
 Bright Data ships self-healing and it works. But healing is a refactor assistant that runs **after
 a human has already noticed** — the docs say so plainly rather than hiding it. This is the half
 that notices. **The monitor is the invisible engine; the artifact is a price row a buyer acts on.**
-Not a scraper health dashboard — nobody opens one. A category buyer opens a price board, and the
+A category buyer opens a price board, and the
 detector is why that board can be trusted at 09:00.
 
 ## The board
@@ -45,7 +45,8 @@ Lenovo LOQ 15IAX9 i5 16GB/512GB       ₹89,990           ₹74,990          ₹
 ```
 
 ₹16,000 between the cheapest and dearest listing of one gaming laptop, one evening. Measured, not
-illustrated: `npm run board -- --root snapshots`.
+illustrated: `npm run board -- --root fixtures/live`, which reads the three unedited captures
+committed at [`fixtures/live/`](fixtures/live/) and needs no key, no network and no import step.
 
 ## The repair, as it really ran
 
@@ -63,7 +64,7 @@ illustrated: `npm run board -- --root snapshots`.
 ```
 
 Both sides are committed unedited as `examples/reliance-digital-capture-BEFORE-HEAL.json` and
-`examples/reliance-digital-capture.json`: same collector, 49 minutes apart, one heal between.
+`examples/reliance-digital-capture.json`: same collector, ten minutes apart, one heal between.
 Stopping at the gate is a **choice** — `--auto-approve` works, but the shipped CLI attaches
 `preview_result` and `diff_summary` *only* while the status is `awaiting_approval`. There is no
 auto-approve-but-show-me; the gate is the only place the platform tells you what it did. And
@@ -125,8 +126,8 @@ that. If that selector breaks, nothing here notices.
 
 **We named the first one before we found it, then found it twice the same evening.**
 `list-price-captured` was declared in writing on synthetic data before any collector existed. Then
-the 100× prices at the top of this README — nineteen complete rows, zero nulls, no watcher here
-fires, a human caught it by comparison. And Vijay Sales hard-codes ₹86,990 beside the string "Lorem
+the 100× prices at the top of this README — nineteen complete rows, zero nulls, no watcher we had
+that night fired, a human caught it by comparison. And Vijay Sales hard-codes ₹86,990 beside the string "Lorem
 ipsum" on every page including its 404, *ahead* of the real price in the DOM, so any positional
 selector returns ₹86,990 for all 20 of its SKUs: stable, plausible, wrong, null-free. A declared
 blind spot means you recognise it in minutes instead of shipping it to a pricing call — not that
@@ -142,7 +143,8 @@ harness, separate denominators, and modelled on the two shapes the live captures
 | `price-scaled-100x` + `placeholder-price-repeated` — 20 trials | `row-drift` **0/20** · `value-plausibility` **20/20** | — |
 | 70 ordinary days, incl. a 50–65% clearance and a mis-joined higher-spec variant | — | **0/70** for all three watchers |
 
-Same synthetic corpus as the table above, same banner, same caveat. Reported on separate
+Same 10 base captures as the table above, same banner, same caveat — block two's catalogue
+carries 7 ordinary mutations to block one's 5, which is why 70 trials here against 50 there. Reported on separate
 denominators on purpose: these are breaks the null-rate detector is structurally blind to, not
 extra credit for it. `stale-repeat` remains uncovered.
 
@@ -188,14 +190,46 @@ two of which agree, so the first board was 59 rows of one cell instead of 21 of 
 cross-retailer join that fixes it is **committed** at `seeds/skus.json`, and an unmatched URL is
 reported rather than dropped — dropping it would shrink the row count and look like a break.
 
+## Scored against the six criteria
+
+One row per published criterion, each naming the file that answers it and the weakness we would
+attack if we were judging.
+
+| Criterion | Where it is answered | The weakness we would attack |
+|---|---|---|
+| 01 · Product | `src/board/` — 21 SKUs × 3 retailers, per-cell last-confirmed stamps | One category, one country. The buyer is real; the catalogue is small. |
+| 02 · Use of Bright Data | 3 Scraper Studio collectors, ids in `collectors.json`, envelopes parsed not scraped | We use one scraper type (PDP). Discovery is untouched. |
+| 03 · Technical depth | `src/watch/config.ts` — every threshold carries its argument; `src/store/baseline.ts` | The rolling baseline is 7 nights of ours, not a year of anyone's. |
+| 04 · Originality | Detection, which the sponsor's own CLI says it does not ship | The wedge is a gap in a product, not a new algorithm. |
+| 05 · Reliability / self-healing | `src/heal/` + `npm run heal`; documented edge cases handled in code | The heal shown is one real defect, not a population of them. |
+| 06 · Presentation | This README, `examples/`, the demo video | The headline number is still synthetic; see the banner above it. |
+
+## Use of AI
+
+Disclosed under the event's rules. **This project was built with heavy AI assistance** — Claude
+(Anthropic) via Claude Code, used for the code, the tests, this README, and much of the research
+behind the design decisions. The Bright Data collectors themselves were generated by Scraper
+Studio's own AI, which is the point of the event.
+
+What that assistance did *not* decide: the wedge, the scope cap, the choice to report a
+false-alarm rate beside every catch rate, and the decision to label the headline number synthetic
+rather than quietly present it as measured. Those are the calls the submission stands on.
+
+Where AI-produced work was wrong, it is recorded rather than smoothed over — the sponsor's own
+quote was mis-transcribed twice in internal notes before being diffed against the shipped package,
+the first parser assumed a row shape the API does not use, and a capture command with no key
+precondition spent 39 credits during an audit. `npm run preflight` exists because of that class of
+error, and the credit guard in `src/cli/run.ts` exists because of that specific one.
+
 ## Running it
 
 ```bash
 npm install
-npm test                                      # 470 tests · no network · no credits
+npm test                                      # 510 tests · no network · no credits
 npm run replay                                # the offline proof, ~1s
 npm run watch:once -- --break rows-halved     # both watchers, side by side, same snapshot
-npm run board -- --root snapshots             # the price board, from real captures
+npm run board -- --root fixtures/live         # the real board, from committed captures
+npm run heal -- --collector <id>              # detect → prompt → diff → approve, dry by default
 npm run preflight                             # the repo's own submission checks
 ```
 
@@ -210,8 +244,14 @@ transcriptions in our internal notes were both subtly wrong.
 **Credits.** The work above consumed **293 of 5,000** free credits, read from the Bright Data
 dashboard. The unit is unsettled — Bright Data's documentation says 1 credit per page load, the
 dashboard's free-tier panel says `Scrapers — 1 credit = 1 record`, and `bdata budget` cannot
-arbitrate because it reports a USD balance and carries no credit ledger. Per-operation cost is
-being measured rather than inferred: `<!-- CREDIT_MEASURED -->`
+arbitrate because it reports a USD balance and carries no credit ledger.
+
+Of those 293, **81 are records we can account for** directly from the run envelopes — 3 creates,
+a 59-record capture, a 19-record verify. The remaining **212 sit across 3 generations, 1 heal and
+1 approve, about 42 each, derived by subtraction rather than measured per call.** We are not
+claiming a measured per-operation figure we do not have. The practical consequence stands either
+way: **a generation costs roughly what a 40-URL capture costs**, so planning that counts only
+records underestimates an AI-heavy day by about 4×, and nothing in the documentation says so.
 
 ---
 
