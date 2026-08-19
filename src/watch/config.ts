@@ -288,3 +288,81 @@ export function resolvePlausibilityConfig(
 ): PlausibilityConfig {
   return { ...DEFAULT_PLAUSIBILITY_CONFIG, ...overrides };
 }
+
+// =========================================================================================
+// Staleness — tonight's rows against last night's
+// =========================================================================================
+
+/**
+ * Every number the freshness watcher is allowed to make a decision with.
+ *
+ * There are only two, and the interesting one is set to zero. The rule this configures is the
+ * narrowest in the file, and it has to be: the failure it looks for — a cached or not-found
+ * template served with HTTP 200, returning the previous capture verbatim — is *also what a very
+ * quiet night looks like*. Everything hangs on the distinction between "barely moved" and "did
+ * not move at all", so the threshold sits exactly on it.
+ *
+ * Calibrated against every consecutive pair of captures we hold, not against intuition:
+ *
+ * | Measured on | Consecutive pairs | Lowest value distance seen |
+ * |---|---|---|
+ * | 10-night synthetic corpus (~49 rows/night) | 9 | 0.989 |
+ * | Held-out Croma archive, pre-migration real captures | 11 | 1.000 |
+ *
+ * A real retail catalogue moves *something* on every row between captures: a price by a few
+ * rupees, a stock badge, a promotion starting. The failure moves nothing. There is no ordinary
+ * night anywhere in the corpus within 0.98 of it.
+ */
+export interface StalenessConfig {
+  /**
+   * Rows both captures must carry before their distance is computed at all.
+   *
+   * Default 8, matching `minRowsForNullRateCheck` for the same reason: below it the measure is
+   * dominated by sample size rather than by the page. Two rows that both held still is a
+   * "100% repeat" and also a completely ordinary Tuesday. It is also what keeps this rule out of
+   * the empty-snapshot case — zero rows against zero rows is a perfect repeat by arithmetic, and
+   * that break belongs to the row-count rule, which already fires on it.
+   */
+  readonly minComparableRows: number;
+
+  /**
+   * Value distance at or below which tonight's capture is called a repeat of the previous one.
+   *
+   * **Default 0, and exactly zero is the decision rather than a placeholder.** The distance is a
+   * Jaccard distance over value digests (see `valueDistance`), so on a ~50-row board a *single*
+   * row changing a single measured field scores about 0.04. A threshold of zero therefore means:
+   * if anything at all moved anywhere on the board, this watcher says nothing. It speaks only for
+   * the total repeat.
+   *
+   * What exactly-zero change means for a real board, stated plainly, because the rule is only as
+   * good as this claim: it is not that *no* field may hold still. Most of them do — `title` and
+   * `currency` are the same string every night, and on the price board they are supposed to be.
+   * The digest is over every field the schema declares, and it only takes one of them to move on
+   * one row. What is being asserted is that a live catalogue has a *movement surface* — here
+   * `price`, `listPrice` and `inStock` — and that between two captures of it, at least one cell
+   * of that surface changes. Both corpora say it changes on ~99% of rows. If a domain has no such
+   * surface — every declared field static between captures by nature — this watcher is wrong for
+   * it and will fire every night. That is a property of the domain, and the schema is where a
+   * domain declares itself, so it is checkable rather than a matter of hope.
+   *
+   * The cost of zero, also stated: a *partial* repeat is missed. A cache that serves last night's
+   * page for two thirds of the board while the rest updates scores ~0.33 and this rule sleeps
+   * through it. Raising the threshold to reach it would run straight into the quiet-night case it
+   * exists to be separated from, so the partial repeat stays uncovered rather than being covered
+   * by a number nobody could defend. On the shipped board each retailer is its own collector with
+   * its own store and its own baseline, so the common shape of that failure — one retailer's
+   * column frozen — arrives here as a whole-capture repeat anyway.
+   */
+  readonly maxRepeatDistance: number;
+}
+
+/** The defaults. Every number above carries the argument for its value. */
+export const DEFAULT_STALENESS_CONFIG: StalenessConfig = {
+  minComparableRows: 8,
+  maxRepeatDistance: 0,
+};
+
+/** Fold a partial override onto the defaults. Flat, so a plain spread is the whole merge. */
+export function resolveStalenessConfig(overrides?: Partial<StalenessConfig>): StalenessConfig {
+  return { ...DEFAULT_STALENESS_CONFIG, ...overrides };
+}

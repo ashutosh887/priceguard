@@ -131,6 +131,13 @@ export interface Baseline {
  *   to look at the value before healing anything, because the same shape is also what a genuine
  *   pricing error at the retailer looks like — and healing a collector that is faithfully
  *   reporting a real ₹86,990 placeholder on the retailer's own page fixes nothing.
+ * - `data-stale` — *the scraper is running, every value is real, and none of them is from today.*
+ *   A cached or not-found template served with HTTP 200 returns the previous capture verbatim, so
+ *   the board looks complete and every cell on it is yesterday's. The response is neither of the
+ *   above: there is nothing wrong with the extraction to heal, and no individual value to dispute.
+ *   Somebody has to look at what the URL is actually serving — a CDN cache, a soft 404, a bot
+ *   wall answering 200 — and healing a collector that is reading the page it was given correctly
+ *   would fix nothing.
  *
  * Carried on `Verdict` rather than inferred from `watcher` so that a reader — or the CLI, or the
  * heal gate — never has to keep a list of watcher names in its head to know what a fire means.
@@ -140,7 +147,7 @@ export interface Baseline {
  * every hand-built `Verdict` in the suite to say the thing that was already true by default, so
  * absent reads as `extraction-break` — see `DEFAULT_VERDICT_CLASS`.
  */
-export type VerdictClass = 'extraction-break' | 'value-implausible';
+export type VerdictClass = 'extraction-break' | 'value-implausible' | 'data-stale';
 
 /** What an absent `Verdict.kind` means. Read through `verdictClassOf`, never assumed inline. */
 export const DEFAULT_VERDICT_CLASS: VerdictClass = 'extraction-break';
@@ -166,8 +173,12 @@ export function verdictClassOf(verdict: Verdict): VerdictClass {
 /**
  * A break detector.
  *
- * Two implementations ship, and the comparison between them is the submission:
- * the naive status poller every rival builds, and the drift watcher that reads rows.
+ * Four implementations ship, and the comparison between the first two is the submission:
+ * the naive status poller every rival builds, and the drift watcher that reads rows. The other
+ * two exist because that comparison is not the whole story — `value-plausibility` reads the
+ * values a green run produced, and `row-freshness` reads them against the previous capture's, so
+ * each answers a question the null-rate statistic is structurally incapable of asking. All four
+ * satisfy this one interface; see `src/watch/index.ts` for what each is for.
  */
 export interface Watcher<TRow = ProductRow> {
   readonly name: string;
