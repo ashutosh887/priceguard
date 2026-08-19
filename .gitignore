@@ -37,3 +37,6 @@ Thumbs.db
 
 # nightly capture log
 /logs/
+
+# Built by `npm run build`, produced by Vercel on deploy
+/public/

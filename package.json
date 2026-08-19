@@ -8,6 +8,7 @@
     "node": ">=20"
   },
   "scripts": {
+    "build": "mkdir -p public && tsx src/cli/board.ts --root fixtures/live --html > public/index.html",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
