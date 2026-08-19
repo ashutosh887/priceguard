@@ -57,7 +57,7 @@ git clone https://github.com/ashutosh887/priceguard && cd priceguard
 npm install
 
 npm run heldout                               # the real number: archived Croma pages, a real migration
-npm run replay                                # the staged harness: 130 trials, 17 conditions, ~1s
+npm run replay                                # the staged harness: 17 conditions, three watchers
 npm run board -- --root fixtures/live         # the real board, from committed captures
 npm run watch:once -- --break rows-halved     # stage a break, watch one watcher sleep through it
 npm test                                      # 713 tests
@@ -221,7 +221,7 @@ measured. The break is maximal-magnitude, all five fields null on 18/18 rows: th
 a graded one. Buckets are months apart rather than consecutive nights, and a 2018–2021 gap neither
 CDX inventory covers means the migration night itself is unidentifiable. The raw HTML is not
 committed, so re-deriving the marker counts from bytes means refetching those pages. The
-plausibility watcher is not scored here at all. Every one of these is printed by `npm run heldout`
+plausibility and freshness watchers are not scored here at all. Every one is printed by `npm run heldout`
 and detailed in [`fixtures/heldout/README.md`](fixtures/heldout/README.md).
 
 ### The staged catalogue, for the breadth one real migration cannot give
@@ -232,11 +232,12 @@ and detailed in [`fixtures/heldout/README.md`](fixtures/heldout/README.md).
 
 | Watcher | Breaks caught | False alarms on ordinary days |
 |---|---|---|
-| `status-polling` (the baseline the theme invites you to build) | **0 / 80** — 0% | 0 / 50 — 0% |
-| `row-drift` (this repo) | **60 / 80** — 75% | **0 / 50** — 0% |
+| `status-polling` (the baseline the theme invites you to build) | **0 / 79** — 0% | 0 / 50 — 0% |
+| `row-drift` (this repo) | **60 / 79** — 76% | **0 / 50** — 0% |
 
-10 captures × 13 staged conditions = 130 trials; 8 conditions are breaks a correct detector must
-catch, 5 are ordinary days it must ignore. What it buys that one real migration cannot: 17 named
+10 captures × 13 staged conditions = 129 trials; 8 conditions are breaks a correct detector must
+catch, 5 are ordinary days it must ignore. (129, not 130: `stale-repeat` needs a capture before it
+to repeat, so it stages on 9 of the 10 bases.) What it buys that one real migration cannot: 17 named
 failure conditions, and a build gate — `npm run replay` exits non-zero unless drift beats status
 polling *and* stays under a 10% false-alarm ceiling. What it does not buy is evidence about real
 pages, which is what the block above is for. Both halves are always reported together — a catch rate
@@ -246,8 +247,8 @@ captures become fixtures is decided by a rule in code
 
 ## What this does not catch, and how we know
 
-The 20 missed breaks are not scattered. They are the two conditions this detector structurally
-cannot see, both in the catalogue on purpose:
+The 19 breaks the null-rate detector misses are not scattered. They are the two conditions it
+structurally cannot see, both in the catalogue on purpose, and both now have a watcher of their own:
 
 - **`list-price-captured`** — wrong-but-plausible values, no nulls to count, nothing for a
   null-rate detector to measure. Catching it needs a value-plausibility statistic. Relatedly,
@@ -269,19 +270,20 @@ collector description is all that keeps it out of our data — the committed
 no ₹86,990. A declared blind spot means you recognise it in minutes rather than ship it to a pricing
 call; it does not mean the detector catches it.
 
-**Closing the first one.** Three retailers price the same SKU, so a value disagreeing with the other
-two by orders of magnitude is an extraction fault, not a price move — and it needs no history, so it
-works on night one where the rolling baseline cannot. Same `Watcher` interface, same harness,
-separate denominators, modelled on the two shapes the live captures produced:
+**Closing both.** Three retailers price the same SKU, so a value disagreeing with the other two by
+orders of magnitude is an extraction fault, not a price move — and it needs no history, so it works
+on night one where the rolling baseline cannot. And a capture whose rows are byte-identical to the
+one before it is a cached template, unless nothing anywhere changed overnight; comparing against the
+prior *rows* rather than the prior summary is what tells those apart. Same `Watcher` interface, same
+harness, same 10 staged bases, separate denominators:
 
-| | breaks caught | false alarms |
+| Blind spot, and the watcher that closes it | breaks caught | false alarms |
 |---|---|---|
-| `price-scaled-100x` + `placeholder-price-repeated` — 20 trials | `row-drift` **0/20** · `value-plausibility` **20/20** | — |
-| 70 ordinary days, incl. a 50–65% clearance and a mis-joined higher-spec variant | — | **0/70** for all three watchers |
+| `price-scaled-100x` + `placeholder-price-repeated` → `value-plausibility` | `row-drift` **0/20** · `value-plausibility` **20/20** | **0/70** over 70 ordinary days, incl. a 50–65% clearance and a mis-joined higher-spec variant |
+| `stale-repeat` → `row-freshness` | the other three **0/9** · `row-freshness` **9/9** | **0/50** over 50 ordinary days |
 
-Same 10 staged base captures and the same banner; this catalogue carries 7 ordinary mutations to the
-other's 5, hence 70 trials against 50. Separate denominators on purpose — these are breaks the
-null-rate detector is structurally blind to, not extra credit for it. `stale-repeat` is uncovered.
+Separate denominators on purpose — these are breaks the null-rate detector is structurally blind to,
+not extra credit for it — and each was declared in writing before the watcher that closes it existed.
 
 ## How Scraper Studio was used
 

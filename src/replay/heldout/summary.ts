@@ -357,11 +357,12 @@ function caveatsFor(pre: number, post: number): HeldOutCaveat[] {
     },
     {
       id: 'g',
-      label: 'Plausibility is unscored',
+      label: 'Two watchers are unscored',
       text:
-        'Only the two watchers a break of this shape can be judged by are scored: the drift ' +
-        'watcher and the status poller. The value-plausibility watcher needs several retailers ' +
-        'pricing one SKU and this corpus is one retailer, so it is not scored here at all.',
+        'Only the two a break of this shape can be judged by are scored: the drift watcher and the ' +
+        'status poller. The value-plausibility watcher needs several retailers pricing one SKU and ' +
+        'this is one retailer; the freshness watcher needs consecutive captures of the same rows ' +
+        'and each bucket is a different sample of PDPs. Neither is scored here at all.',
     },
   ];
 }
