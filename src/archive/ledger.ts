@@ -113,7 +113,25 @@ export interface HealEvent extends LedgerEventBase {
   outcome: HealOutcome;
   /** Bright Data page loads the loop spent, when it is known. */
   pageLoads: number | null;
+  /**
+   * Where that number came from. Recorded because the number alone is not readable.
+   *
+   * The README's credit accounting is partly arrived at by subtracting one `bdata budget` reading
+   * from another, because nothing in this repo meters a single operation. A ledger row that said
+   * `pageLoads: 38` without saying whether 38 was read off an invoice or computed from the cost
+   * estimate would launder that estimate into a measurement — the one thing a ledger must not do.
+   *
+   * - `measured` — a human read `bdata budget` before and after, or the platform reported it.
+   * - `upper-bound` — the loop's own ceiling: what it could have billed at most. `heal` writes this,
+   *   because the CLI posts `custom_input: []` and the platform decides how many pages to load.
+   * - `unknown` — nothing was recorded, which is what a null means.
+   */
+  pageLoadsBasis: PageLoadsBasis;
 }
+
+/** How a page-load figure was arrived at. See `HealEvent.pageLoadsBasis`. */
+export const PAGE_LOAD_BASES = ['measured', 'upper-bound', 'unknown'] as const;
+export type PageLoadsBasis = (typeof PAGE_LOAD_BASES)[number];
 
 export const HEAL_GATES = ['approved', 'rejected', 'refused', 'dry-run'] as const;
 export type HealGate = (typeof HEAL_GATES)[number];
@@ -215,6 +233,8 @@ export function buildHealEvent(input: {
   gate: HealGate;
   outcome: HealOutcome;
   pageLoads: number | null;
+  /** Defaults to `measured` for a number a caller bothered to pass, `unknown` for a null. */
+  pageLoadsBasis?: PageLoadsBasis;
 }): HealEvent {
   const night = nightOf(input.startedAt);
 
@@ -233,7 +253,15 @@ export function buildHealEvent(input: {
     gate: input.gate,
     outcome: input.outcome,
     pageLoads: input.pageLoads,
+    pageLoadsBasis: input.pageLoadsBasis ?? (input.pageLoads === null ? 'unknown' : 'measured'),
   };
+}
+
+/** `12 page loads` or `<= 12 page loads (ceiling)`. An estimate never prints as a measurement. */
+export function describePageLoads(event: HealEvent): string {
+  if (event.pageLoads === null) return '';
+  if (event.pageLoadsBasis === 'upper-bound') return ` · <= ${event.pageLoads} page loads (ceiling)`;
+  return ` · ${event.pageLoads} page loads`;
 }
 
 /** One event as a line for a terminal. Newest-first lists of these are the whole `--events` view. */
@@ -250,6 +278,6 @@ export function describeEvent(event: LedgerEvent): string {
   return (
     `${event.night}  ${event.collectorId.padEnd(24)} heal ${event.outcome.padEnd(12)} ` +
     `gate ${event.gate.padEnd(9)} id ${event.collectorIdChanged ? 'CHANGED' : 'unchanged'}` +
-    `${event.pageLoads === null ? '' : ` · ${event.pageLoads} page loads`}`
+    describePageLoads(event)
   );
 }

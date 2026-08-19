@@ -7,6 +7,14 @@
  */
 
 export { canonicalJson, createRedactor, digestOf, documentId, REDACTED } from './identity.js';
+export {
+  healEventForIdChange,
+  healEventForResult,
+  healGateOf,
+  healOutcomeOf,
+  recordHealAttempt,
+} from './heal-record.js';
+export type { HealEventInput, HealRecordAttempt } from './heal-record.js';
 export { createMemoryArchive } from './memory.js';
 export type { MemoryArchive, MemoryArchiveOptions } from './memory.js';
 export { ArchiveUnavailableError, openMongoArchive } from './mongo.js';
@@ -16,10 +24,12 @@ export {
   buildNightEvent,
   classificationOf,
   describeEvent,
+  describePageLoads,
   healEventId,
   HEAL_GATES,
   HEAL_OUTCOMES,
   nightEventId,
+  PAGE_LOAD_BASES,
   nightOf,
   WATCH_EXIT_MEANINGS,
 } from './ledger.js';
@@ -33,6 +43,7 @@ export type {
   LedgerWriteResult,
   NightClassification,
   NightEvent,
+  PageLoadsBasis,
 } from './ledger.js';
 export { describeConflict, planPush } from './push.js';
 export type { PushPlan } from './push.js';

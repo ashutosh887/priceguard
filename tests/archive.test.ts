@@ -875,6 +875,43 @@ describe('the ledger schema', () => {
     expect(describeEvent(event)).toContain('id unchanged');
   });
 
+  it('says how a page-load figure was arrived at, so an estimate cannot read as an invoice', () => {
+    const measured = buildHealEvent({
+      collectorIdBefore: COLLECTOR,
+      collectorIdAfter: COLLECTOR,
+      startedAt: '2026-08-09T03:00:00.000Z',
+      recordedAt: '2026-08-09T03:00:00.000Z',
+      trigger: 'row-drift',
+      prompt: 'observed nulls in price',
+      gate: 'approved',
+      outcome: 'healed',
+      // What a human read off `bdata budget` before and after. The default for a number, because a
+      // caller who has one has counted something.
+      pageLoads: 12,
+    });
+    const ceiling = buildHealEvent({
+      collectorIdBefore: COLLECTOR,
+      collectorIdAfter: COLLECTOR,
+      startedAt: '2026-08-09T04:00:00.000Z',
+      recordedAt: '2026-08-09T04:00:00.000Z',
+      trigger: 'row-drift',
+      prompt: 'observed nulls in price',
+      gate: 'approved',
+      outcome: 'healed',
+      pageLoads: 38,
+      pageLoadsBasis: 'upper-bound',
+    });
+    const silent = { ...measured, pageLoads: null, pageLoadsBasis: 'unknown' as const };
+
+    expect(measured.pageLoadsBasis).toBe('measured');
+    expect(describeEvent(measured)).toContain('12 page loads');
+    expect(describeEvent(measured)).not.toContain('<=');
+    // The README's credit figures are partly derived by subtraction; a row that laundered the
+    // loop's ceiling into a measurement would make that worse rather than better.
+    expect(describeEvent(ceiling)).toContain('<= 38 page loads (ceiling)');
+    expect(describeEvent(silent)).not.toContain('page loads');
+  });
+
   it('would report a changed id rather than hide it, which is what makes the claim falsifiable', () => {
     const event = buildHealEvent({
       collectorIdBefore: COLLECTOR,
@@ -1050,7 +1087,13 @@ describe('npm run archive -- --record-heal and --events', () => {
     expect(code).toBe(0);
     expect(context.out()).toContain('is unchanged, which is the thesis');
     const [event] = await archive.ledger.recent({ limit: 1, kind: 'heal' });
-    expect(event).toMatchObject({ collectorIdChanged: false, trigger: 'value-plausibility', pageLoads: 12 });
+    expect(event).toMatchObject({
+      collectorIdChanged: false,
+      trigger: 'value-plausibility',
+      pageLoads: 12,
+      // Typed by a human off `bdata budget`, which is the one thing that counts as measured.
+      pageLoadsBasis: 'measured',
+    });
   });
 
   it('exits 1 rather than 0 when the same attempt is recorded twice', async () => {
