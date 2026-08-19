@@ -172,10 +172,34 @@ async function buildBucket(
   };
 }
 
+const USAGE = `npm run heldout:build — re-derive the held-out corpus from the Internet Archive
+
+  Reads the committed CDX inventories under fixtures/heldout/inventory/, takes the first 30
+  captures of each planned month in sorted order, fetches them from web.archive.org, keeps the
+  first 18 that retrieve with a distinct product id, and writes one pseudo-run per month plus
+  markers.json. A month that cannot reach 18 is dropped and printed.
+
+  Costs zero Bright Data credits — the only network calls are to the Internet Archive, and the
+  inventories are committed so nothing here touches the rate-limited CDX API. Fetches are
+  sequential; be a polite client and leave them that way.
+
+Options
+  --cache <dir>   page cache, fetched once and reused (default .wayback-cache)
+  --root <dir>    repository root to read inventories from and write the corpus into
+  --offline       build from the cache only, fetch nothing
+  --help          print this and exit
+
+  The raw HTML is deliberately not committed. Each page's sha256 goes into markers.json beside
+  its marker counts instead, so a verifier can refetch one page and check it.
+`;
+
 const NOTE =
   'Marker counts over archived Croma HTML. The label is derived from these counts by ' +
   'classifyBucket/expectBreak in src/replay/heldout/markers.ts and is re-derived on every read; ' +
-  'the stored `expectBreak` is a readability copy and is asserted against the derivation.';
+  'the stored `expectBreak` is a readability copy and is asserted against the derivation. ' +
+  'Each page carries the sha256 of exactly the bytes its counts were taken over — gunzip if the ' +
+  'gzip magic number is present, then UTF-8 — so refetching one page from the Internet Archive ' +
+  'proves the counts came from that page rather than from an edit. The raw HTML is not committed.';
 
 async function main(): Promise<number> {
   const { values } = parseArgs({
@@ -184,9 +208,14 @@ async function main(): Promise<number> {
       cache: { type: 'string' },
       root: { type: 'string' },
       offline: { type: 'boolean', default: false },
+      help: { type: 'boolean', default: false },
     },
     strict: true,
   });
+  if (values.help === true) {
+    process.stdout.write(USAGE);
+    return 0;
+  }
 
   const repoRoot = values.root ?? process.cwd();
   const cacheRoot = values.cache ?? path.join(repoRoot, '.wayback-cache');

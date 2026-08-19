@@ -1,7 +1,7 @@
 {
  "collectorId": "WAYBACK-CROMA",
- "generatedAt": "2026-08-19T09:58:53.687Z",
- "note": "Marker counts over archived Croma HTML. The label is derived from these counts by classifyBucket/expectBreak in src/replay/heldout/markers.ts and is re-derived on every read; the stored `expectBreak` is a readability copy and is asserted against the derivation.",
+ "generatedAt": "2026-08-19T10:03:31.376Z",
+ "note": "Marker counts over archived Croma HTML. The label is derived from these counts by classifyBucket/expectBreak in src/replay/heldout/markers.ts and is re-derived on every read; the stored `expectBreak` is a readability copy and is asserted against the derivation. Each page carries the sha256 of exactly the bytes its counts were taken over — gunzip if the gzip magic number is present, then UTF-8 — so refetching one page from the Internet Archive proves the counts came from that page rather than from an edit. The raw HTML is not committed.",
  "scored": [
   {
    "snapshotId": "wayback-2016-11",

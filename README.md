@@ -60,7 +60,7 @@ npm run heldout                               # the real number: archived Croma 
 npm run replay                                # the staged harness: 130 trials, 17 conditions, ~1s
 npm run board -- --root fixtures/live         # the real board, from committed captures
 npm run watch:once -- --break rows-halved     # stage a break, watch one watcher sleep through it
-npm test                                      # 685 tests
+npm test                                      # 713 tests
 ```
 
 Run them one at a time: `watch:once --break` exits 1 by design — a staged break *should* fire the
@@ -370,15 +370,15 @@ defines is below.
 | `npm run capture` | Runs the three collectors and stores what comes back. Dry by default | **yes**, with `--go` |
 | `npm run import` | Rebuilds a local store from `examples/` or run envelopes | no |
 | `npm run archive` | Pushes captures to MongoDB and pulls them back. Optional | no |
-| `npm run preflight` | Nine checks this repo enforces on itself before submission | no |
+| `npm run preflight` | Fifteen checks this repo enforces on itself before submission | no |
 | `npm run build` | Renders the board to `public/index.html` for deployment | no |
 | `npm run seeds` | Rebuilds the per-retailer seed URL lists and the cross-retailer SKU join | no |
 | `npm run collectors:create` | Generates the three Scraper Studio collectors. Dry by default | **yes**, with `--go` |
 | `npm run budget` | `bdata budget` — the account's USD balance, straight from the CLI | no |
 | `npm run fixtures:generate` | Regenerates the committed synthetic fixtures from their seed | no |
-| `npm test` · `npm run test:watch` · `npm run typecheck` | 685 tests in 20 files, no network. Strict TypeScript | no |
+| `npm test` · `npm run test:watch` · `npm run typecheck` | 713 tests in 20 files, no network. Strict TypeScript | no |
 
-Most take `--help`; `fixtures:generate` and `preflight` do not. Both credit-spending commands refuse outright without
+Most take `--help`; `fixtures:generate` does not. Both credit-spending commands refuse outright without
 `BRIGHTDATA_API_KEY` — that guard exists because an audit run spent 39 credits proving it was
 needed.
 
@@ -390,7 +390,7 @@ does fetch it, but nothing else imports it and every command above works with it
 uninstallable. `watch:once` and `board` fall back to committed synthetic fixtures under an
 unmissable banner when no real captures are on disk, so both run on a fresh clone with no API key.
 Nightly is `14 2 * * * cd /path/to/priceguard && npm run watch:once`, which exits non-zero when
-drift fires. `npm run preflight` enforces the submission's own precautions as code — nine checks,
+drift fires. `npm run preflight` enforces the submission's own precautions as code — fifteen checks,
 one of which diffs our quotation of Bright Data against the shipped package's own README, because
 two transcriptions in our internal notes were both subtly wrong.
 
