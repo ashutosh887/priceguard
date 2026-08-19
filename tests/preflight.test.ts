@@ -24,6 +24,7 @@ import {
   everyReadmeCommandExists,
   noReadmePlaceholderIsUnfilled,
   theBuildNeverReachesTheArchive,
+  theArchiveIsReachedOnlyDynamically,
   theDriverIsNotImportedOutsideTheArchive,
   theReadmeTestCountMatchesTheSuite,
   committedEvidenceSurvivesClone,
@@ -439,6 +440,55 @@ describe('theDriverIsNotImportedOutsideTheArchive', () => {
   it('allows `typeof import(...)` in a type position, which never loads anything', () => {
     const facts = withFile('src/store/y.ts', "let C: typeof import('mongodb').MongoClient;");
     expect(theDriverIsNotImportedOutsideTheArchive(facts).passed).toBe(true);
+  });
+});
+
+describe('theArchiveIsReachedOnlyDynamically', () => {
+  it('lets the archive import itself, and lets the command that owns it import it too', () => {
+    const inside = withFile('src/archive/reader.ts', "import { digestOf } from './identity.js';");
+    const owner = withFile('src/cli/archive.ts', "import { archiveReader } from '../archive/index.js';");
+
+    expect(theArchiveIsReachedOnlyDynamically(inside).passed).toBe(true);
+    expect(theArchiveIsReachedOnlyDynamically(owner).passed).toBe(true);
+  });
+
+  it('catches the static import that would put the driver on a detector\'s load path', () => {
+    const facts = withFile('src/cli/watch.ts', "import { archiveReader } from '../archive/index.js';");
+
+    const result = theArchiveIsReachedOnlyDynamically(facts);
+    expect(result.passed).toBe(false);
+    expect(result.severity).toBe('disqualifying');
+    expect(result.evidence[0]).toContain('src/cli/watch.ts');
+    expect(result.remedy).toContain('dynamic import');
+  });
+
+  it('allows the dynamic import, which is the shape the flag branch uses', () => {
+    const facts = withFile(
+      'src/cli/heal.ts',
+      "const { recordHealAttempt } = await import('../archive/index.js');",
+    );
+    expect(theArchiveIsReachedOnlyDynamically(facts).passed).toBe(true);
+  });
+
+  it('allows a type-only import, because verbatimModuleSyntax erases it before runtime', () => {
+    const facts = withFile(
+      'src/cli/archive-seam.ts',
+      "import type { EventLedger } from '../archive/index.js';\nexport type L = EventLedger;",
+    );
+    expect(theArchiveIsReachedOnlyDynamically(facts).passed).toBe(true);
+  });
+
+  it('leaves tests alone: the suite drives the in-memory archive directly, and must', () => {
+    const facts = withFile('tests/archive.test.ts', "import { createMemoryArchive } from '../src/archive/index.js';");
+    expect(theArchiveIsReachedOnlyDynamically(facts).passed).toBe(true);
+  });
+
+  it('catches a multi-line static import, which is how a real one is written', () => {
+    const facts = withFile(
+      'src/board/index.ts',
+      'import {\n  archiveReader,\n  openMongoArchive,\n} from \'../archive/index.js\';',
+    );
+    expect(theArchiveIsReachedOnlyDynamically(facts).passed).toBe(false);
   });
 });
 

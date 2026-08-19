@@ -498,6 +498,55 @@ export function theDriverIsNotImportedOutsideTheArchive(facts: RepoFacts): Check
 }
 
 /**
+ * Outside the archive itself, nothing loads the archive at module load.
+ *
+ * `watch:once --archive` and the heal ledger made two default-path commands able to reach the
+ * archive folder, and that is exactly the change that could quietly undo the boundary above. The
+ * driver is an *optional* dependency, the archive folder is what keeps it optional, and one static
+ * value import of that folder from a detector puts the whole module — and the driver load inside it
+ * — on the load path of a command that has to run on a clone installed with `--omit=optional`.
+ *
+ * So a value import of the archive from anywhere under `src/` other than the archive itself and
+ * `src/cli/archive.ts` fails this check. A type-only import is fine and is not reported, for the
+ * same reason as the driver rule: `verbatimModuleSyntax` erases it before runtime. A dynamic
+ * `await` import is fine and is the intended shape — it runs only when the flag was passed.
+ *
+ * `tests/` is not scanned. The suite imports the archive directly and must: that is how
+ * `createMemoryArchive` gets driven with no cluster and no driver.
+ *
+ * Like every scan in this file, the patterns are assembled from parts so that the check does not
+ * report itself for describing what it looks for.
+ */
+export function theArchiveIsReachedOnlyDynamically(facts: RepoFacts): CheckResult {
+  const id = 'archive-boundary';
+  const title = 'Outside src/archive/, the archive is only imported dynamically or as a type';
+  const { files, exempt } = scannable(facts);
+
+  // Assembled so this file does not match its own patterns.
+  const staticImport = new RegExp(
+    String.raw`import\s+(type\s+)?[^;]*?from\s*['"][^'"]*` + DRIVER_IMPORTER_PREFIX.replace('src/', '') + String.raw`[^'"]*['"]`,
+    'g',
+  );
+
+  const offenders: string[] = [];
+  for (const [path, text] of files) {
+    if (!path.startsWith('src/')) continue;
+    if (path.startsWith(DRIVER_IMPORTER_PREFIX) || DRIVER_IMPORTERS.includes(path as (typeof DRIVER_IMPORTERS)[number])) continue;
+
+    for (const match of text.matchAll(staticImport)) {
+      if (match[1] === undefined) offenders.push(`${path} imports the archive as a value: ${match[0].trim()}`);
+    }
+  }
+
+  return offenders.length === 0
+    ? pass(id, title, 'disqualifying', noteExemptions(
+        ['every reference outside the archive is type-only or dynamically loaded'], exempt))
+    : fail(id, title, 'disqualifying', offenders,
+        'Move it inside the branch the flag guards and load it with a dynamic import, the way ' +
+          'src/cli/archive-seam.ts does. The detector has to run on a clone where the driver is absent.');
+}
+
+/**
  * Nothing `npm run build` touches can reach the archive.
  *
  * The deployed site is five static HTML files rendered from committed captures, with no
@@ -715,6 +764,7 @@ export const ALL_CHECKS = [
   sponsorQuoteIsVerbatim,
   dependenciesStayEmpty,
   theDriverIsNotImportedOutsideTheArchive,
+  theArchiveIsReachedOnlyDynamically,
   theBuildNeverReachesTheArchive,
   everyReadmeCommandExists,
   cliVersionIsPinnedConsistently,
