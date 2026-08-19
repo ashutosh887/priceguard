@@ -30,6 +30,7 @@ import type { OwnPriceBook, OwnPriceSource } from '../board/index.js';
 import type { Snapshot } from '../core/types.js';
 import { isSyntheticCollectorId } from '../replay/index.js';
 import { SnapshotStore } from '../store/index.js';
+import { repoRoot } from './paths.js';
 
 const DEFAULT_ROOT = 'fixtures/snapshots';
 const DEFAULT_PORT = 4173;
@@ -228,9 +229,34 @@ async function readSource(options: Options, collectorIds: string[]): Promise<Sou
   };
 }
 
+/**
+ * Short SKU names from the committed join table.
+ *
+ * Absent is not an error: the file lives beside the seeds and a store assembled by hand may not
+ * have one, in which case the grid falls back to the extracted title exactly as before.
+ */
+async function readDisplayNames(root: string): Promise<Map<string, string>> {
+  const { readFile } = await import('node:fs/promises');
+  const names = new Map<string, string>();
+  let raw: string;
+  try {
+    raw = await readFile(path.join(root, 'seeds', 'skus.json'), 'utf8');
+  } catch {
+    return names;
+  }
+  const table = JSON.parse(raw) as Record<string, { skuId?: unknown; displayName?: unknown }>;
+  for (const entry of Object.values(table)) {
+    if (typeof entry?.skuId === 'string' && typeof entry?.displayName === 'string') {
+      names.set(entry.skuId, entry.displayName);
+    }
+  }
+  return names;
+}
+
 async function buildView(options: Options, collectorIds: string[]) {
   const source = await readSource(options, collectorIds);
   return projectBoard({
+    displayNames: await readDisplayNames(repoRoot()),
     snapshots: source.snapshots,
     asOf: source.asOf,
     ownPrices: source.ownPrices,

@@ -55,6 +55,17 @@ export interface BoardProjectionInput {
   ownPrices?: ReadonlyMap<string, OwnPrice>;
   /** Where those prices came from. Printed on the board, so it is never inferred. */
   ownPriceSource?: OwnPriceSource;
+  /**
+   * Short human names by SKU, from the committed `seeds/skus.json` join table.
+   *
+   * Retailer titles are catalogue strings written for search engines — 221 characters of
+   * processor, panel and bundled-Office detail. Three retailers write three different ones for
+   * the same laptop, so the grid was printing a different paragraph per row for products a
+   * buyer knows by four words. The extracted title is still kept on the row: it is what the
+   * null-rate rule measures, and replacing it here would hide an extraction failure behind a
+   * name that came from our own file.
+   */
+  displayNames?: ReadonlyMap<string, string>;
   freshWithinHours?: number;
   historyDepth?: number;
 }
@@ -103,13 +114,17 @@ export function projectBoard(input: BoardProjectionInput): BoardView {
   const urls = collectUrls(window);
   const skus = [...titles.keys()].sort((a, b) => a.localeCompare(b));
 
+  const stockUnreliableRetailers = findUnreliableStock(window);
+
   const runAgeHours = hoursBetween(new Date(latest.capturedAt), input.asOf);
   const runIsStale = runAgeHours > freshWithinHours;
 
+  const displayNames = input.displayNames ?? new Map<string, string>();
   const rows = skus.map((sku) =>
     buildRow({
       sku,
       title: titles.get(sku) ?? null,
+      displayName: displayNames.get(sku) ?? null,
       own: ownPrices.get(sku) ?? null,
       confirmations,
       urls,
@@ -124,6 +139,7 @@ export function projectBoard(input: BoardProjectionInput): BoardView {
     // Synthetic only when *every* collector is, so one real capture mixed in can never sit
     // under a banner claiming the whole board was generated.
     synthetic: collectorIds.every((id) => isSyntheticCollectorId(id)),
+    stockUnreliableRetailers,
     asOf: input.asOf.toISOString(),
     latestCapturedAt: latest.capturedAt,
     latestSnapshotId: latest.snapshotId,
@@ -211,6 +227,29 @@ function collectUrls(window: readonly Snapshot[]): Map<string, string> {
   return urls;
 }
 
+/**
+ * Retailers whose `in_stock` never reported `true` across the whole window.
+ *
+ * Deliberately requires at least one observation before judging: a retailer that returned no
+ * rows at all has an unreliable column for a different reason, and the drift watcher owns that.
+ */
+function findUnreliableStock(window: readonly Snapshot[]): string[] {
+  const seen = new Map<string, { observed: number; anyTrue: boolean }>();
+  for (const snapshot of window) {
+    for (const row of snapshot.rows) {
+      if (row.inStock === null) continue;
+      const state = seen.get(row.retailer) ?? { observed: 0, anyTrue: false };
+      state.observed += 1;
+      state.anyTrue = state.anyTrue || row.inStock === true;
+      seen.set(row.retailer, state);
+    }
+  }
+  return [...seen.entries()]
+    .filter(([, state]) => state.observed > 0 && !state.anyTrue)
+    .map(([retailer]) => retailer)
+    .sort();
+}
+
 // ---------------------------------------------------------------------------
 // Building the grid
 // ---------------------------------------------------------------------------
@@ -218,6 +257,7 @@ function collectUrls(window: readonly Snapshot[]): Map<string, string> {
 interface RowInput {
   sku: string;
   title: string | null;
+  displayName: string | null;
   own: OwnPrice | null;
   confirmations: Map<string, Confirmation>;
   urls: Map<string, string>;
@@ -232,7 +272,9 @@ function buildRow(input: RowInput): BoardRow {
   return {
     sku: input.sku,
     title: input.title,
-    titleLabel: input.title ?? input.sku,
+    // Our short name wins for reading; the extracted title stays on the row for the statistic
+    // and in the cell tooltip, so a judge can still see what the collector actually returned.
+    titleLabel: input.displayName ?? input.title ?? input.sku,
     own: input.own,
     ownPriceLabel: input.own === null ? NO_VALUE : formatMoney(input.own.price, input.own.currency),
     cells,

@@ -136,6 +136,19 @@ export interface BoardView {
    * be lost by rendering the board some other way.
    */
   synthetic: boolean;
+  /**
+   * Retailers whose `in_stock` never once came back `true` in the window.
+   *
+   * A boolean that only ever takes one value is not reporting stock; it is reporting that the
+   * selector resolved to its default. Printing "out of stock" under every price on the strength
+   * of it asserts something we do not know, and it makes a working board look broken — which is
+   * how we found it. The flag is on the view model rather than in the renderer so the same
+   * judgement reaches the JSON output and anything else that reads a board.
+   *
+   * Note this is exactly the project's own thesis pointed at itself: the value is complete,
+   * plausible and null-free, so the null-rate rule cannot see it.
+   */
+  stockUnreliableRetailers: string[];
   /** ISO 8601 UTC. The moment the board claims to describe. */
   asOf: string;
   /** ISO 8601 UTC of the most recent capture consulted. */

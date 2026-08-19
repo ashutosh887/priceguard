@@ -161,6 +161,8 @@ function grid(view: BoardView): string {
     .map((retailer) => `<th scope="col" class="num">${escapeHtml(RETAILER_LABELS[retailer])}</th>`)
     .join('\n        ');
 
+  const unreliable: ReadonlySet<string> = new Set(view.stockUnreliableRetailers);
+
   return `<div class="card">
   <div class="table-wrap">
     <table>
@@ -172,14 +174,14 @@ function grid(view: BoardView): string {
         </tr>
       </thead>
       <tbody>
-${view.rows.map((row) => rowHtml(row, showOwn)).join('\n')}
+${view.rows.map((row) => rowHtml(row, showOwn, unreliable)).join('\n')}
       </tbody>
     </table>
   </div>
 </div>`;
 }
 
-function rowHtml(row: BoardRow, showOwn: boolean): string {
+function rowHtml(row: BoardRow, showOwn: boolean, unreliable: ReadonlySet<string>): string {
   const own = showOwn
     ? `        <td class="num col-own">
           <span class="price">${escapeHtml(row.ownPriceLabel)}</span>
@@ -192,7 +194,7 @@ function rowHtml(row: BoardRow, showOwn: boolean): string {
             <span class="sku-title">${escapeHtml(row.titleLabel)}</span>
             <span class="sku-code">${escapeHtml(row.sku)}</span>
           </th>
-${own}${row.cells.map((cell) => cellHtml(cell, row)).join('\n')}
+${own}${row.cells.map((cell) => cellHtml(cell, row, unreliable)).join('\n')}
         </tr>`;
 }
 
@@ -205,7 +207,7 @@ ${own}${row.cells.map((cell) => cellHtml(cell, row)).join('\n')}
  * at all. The fourth case — tracked, captured every night, still no number — is the one worth
  * chasing, so it says so in words rather than showing a dash that looks like the blank above.
  */
-function cellHtml(cell: BoardCell, row: BoardRow): string {
+function cellHtml(cell: BoardCell, row: BoardRow, unreliable: ReadonlySet<string>): string {
   const classes = ['num', 'cell', `is-${cell.state}`];
   if (!cell.tracked) classes.push('is-untracked');
 
@@ -220,7 +222,13 @@ function cellHtml(cell: BoardCell, row: BoardRow): string {
     return `          <td class="${classes.join(' ')}"${tooltip}>${body ? `\n          ${body}\n        ` : ''}</td>`;
   }
 
-  const stock = cell.inStock === false ? '\n            <span class="stamp">out of stock</span>' : '';
+  // Suppressed where the retailer's `in_stock` never once said `true` — see
+  // `stockUnreliableRetailers`. A one-valued boolean is a selector default, not a stock report.
+  const stockKnown = !unreliable.has(cell.retailer);
+  const stock =
+    stockKnown && cell.inStock === false
+      ? '\n            <span class="stamp">out of stock</span>'
+      : '';
 
   return `          <td class="${classes.join(' ')}"${tooltip}>
             <span class="price">${escapeHtml(cell.priceLabel)}${deltaHtml(cell)}</span>
