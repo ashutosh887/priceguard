@@ -12,6 +12,8 @@
  * `fixtures/heldout/markers.json`, and `classifyPage` / `classifyBucket` here are the whole rule.
  */
 
+import { createHash } from 'node:crypto';
+
 /** Marker counts over one archived page. Raw counts, so the derivation stays inspectable. */
 export interface PageMarkers {
   /** Wayback capture timestamp, 14 digits, as it appears in the CDX inventory. */
@@ -20,6 +22,17 @@ export interface PageMarkers {
   url: string;
   /** Bytes of HTML after gunzip. Recorded so a truncated capture is visible, not silent. */
   bytes: number;
+  /**
+   * sha256 of exactly the bytes the counts below were taken over.
+   *
+   * The raw HTML is not committed — 270 archived pages is 80MB and a repository is the wrong
+   * place for someone else's bytes. That leaves a hole in the provenance story: a reader can
+   * re-derive every label from the counts, but nothing tied the counts to specific bytes. This
+   * closes it. Refetch a page from the Internet Archive, run it through the same gunzip-then-UTF-8
+   * decode this pipeline does, hash it, and a match says the counts came from that page and not
+   * from an edit.
+   */
+  sha256: string;
 
   // ---- old template: schema.org microdata inline on a server-rendered page ----------------
   /** `id="priceIP"` — the hidden input the old template carried the selling price in. */
@@ -140,6 +153,7 @@ export function countMarkers(
     timestamp: meta.timestamp,
     url: meta.url,
     bytes: Buffer.byteLength(html, 'utf8'),
+    sha256: createHash('sha256').update(html, 'utf8').digest('hex'),
     priceIP: occurrences(html, /\bid="priceIP"/g),
     itempropPrice: occurrences(html, /\bitemprop="price"/g),
     itempropName: occurrences(html, /\bitemprop="name"/g),

@@ -59,6 +59,23 @@ export type { BucketClassification, BucketTemplate, PageMarkers, PageTemplate } 
 export { loadHeldOutCorpus } from './heldout/load.js';
 export type { HeldOutBucket, HeldOutCorpus } from './heldout/load.js';
 export { scoreChronology } from './heldout/score.js';
+export { heldOutReport, heldOutScore, summariseHeldOut } from './heldout/summary.js';
+export {
+  HELDOUT_DRIFT_WATCHER,
+  HELDOUT_MAX_FALSE_ALARM_RATE,
+  HELDOUT_STATUS_WATCHER,
+} from './heldout/summary.js';
+export type {
+  HeldOutBucketRow,
+  HeldOutCaveat,
+  HeldOutCensusRow,
+  HeldOutFixtureCheck,
+  HeldOutGate,
+  HeldOutPolicyResult,
+  HeldOutReport,
+  HeldOutWalkStep,
+} from './heldout/summary.js';
+export { formatHeldOut, formatHeldOutVerdict } from './heldout/format.js';
 export type { BaselinePolicy, ChronologyInput, ChronologyReport, ChronologyStep } from './heldout/score.js';
 export {
   HELDOUT_COLLECTOR_ID,

@@ -17,6 +17,15 @@ import type { PageMarkers } from '../src/replay/heldout/markers.js';
 import { loadHeldOutCorpus } from '../src/replay/heldout/load.js';
 import type { HeldOutCorpus } from '../src/replay/heldout/load.js';
 import { scoreChronology } from '../src/replay/heldout/score.js';
+import {
+  heldOutReport,
+  heldOutScore,
+  summariseHeldOut,
+  HELDOUT_DRIFT_WATCHER,
+  HELDOUT_MAX_FALSE_ALARM_RATE,
+  HELDOUT_STATUS_WATCHER,
+} from '../src/replay/heldout/summary.js';
+import { formatHeldOut, formatHeldOutVerdict } from '../src/replay/heldout/format.js';
 import { HELDOUT_COLLECTOR_ID, ROWS_PER_BUCKET } from '../src/replay/heldout/plan.js';
 
 // ---------------------------------------------------------------------------
@@ -368,3 +377,98 @@ function boundaryPair(
   }
   return null;
 }
+
+// ---------------------------------------------------------------------------
+// The API the website renders from. It exists so that the terminal report and
+// the page cannot disagree about a number: both read this one value, and the
+// formatter below is pure over it.
+// ---------------------------------------------------------------------------
+
+describe('heldOutReport — the one value both surfaces render', () => {
+  it('carries both policies, both watchers and both halves of every score', async () => {
+    const report = await heldOutReport();
+    expect(report.collectorId).toBe(HELDOUT_COLLECTOR_ID);
+    expect(report.rowsPerBucket).toBe(ROWS_PER_BUCKET);
+    expect(report.snapshotCount).toBe(report.buckets.length);
+    expect(report.preMigrationBuckets + report.postMigrationBuckets).toBe(report.buckets.length);
+
+    for (const policy of ['rolling', 'quarantine'] as const) {
+      const result = report.policies[policy];
+      expect(result.policy).toBe(policy);
+      expect(result.steps).toHaveLength(report.snapshotCount);
+      expect(result.coldStartSnapshotIds).toHaveLength(result.coldStartSteps);
+      const names = result.watchers.map((score) => score.watcher);
+      expect(names).toContain(HELDOUT_DRIFT_WATCHER);
+      expect(names).toContain(HELDOUT_STATUS_WATCHER);
+      for (const score of result.watchers) {
+        // The rule the tally exists to enforce: never one rate without the other.
+        expect(score).toHaveProperty('catchRate');
+        expect(score).toHaveProperty('falseAlarmRate');
+        expect(score.totalBreaks + score.totalOrdinary).toBe(result.scoredSteps);
+      }
+    }
+  });
+
+  it('re-derives every label rather than trusting the stored one', async () => {
+    const report = await heldOutReport();
+    for (const bucket of report.buckets) {
+      expect(bucket.expectBreak).toBe(expectBreak(bucket.template));
+      expect(bucket.label).toBe(bucket.expectBreak ? 'BREAK' : 'ordinary');
+      // The label comes off marker counts on the archived bytes, and here is the count.
+      expect(bucket.pages).toBe(ROWS_PER_BUCKET);
+      expect(bucket.pagesWithPriceIP + bucket.pagesWithLdJsonProduct).toBeGreaterThan(0);
+    }
+  });
+
+  it('carries every caveat as data, so a renderer cannot drop one', async () => {
+    const report = await heldOutReport();
+    const ids = report.caveats.map((caveat) => caveat.id);
+    expect(ids).toEqual(['a', 'b', 'c', 'd', 'e', 'f', 'g']);
+    for (const caveat of report.caveats) {
+      expect(caveat.label.length).toBeGreaterThan(0);
+      expect(caveat.text.length).toBeGreaterThan(40);
+    }
+    const text = report.caveats.map((caveat) => caveat.text).join(' ');
+    // The specific limits the number must never be quoted without.
+    expect(text).toContain('one retailer');
+    expect(text).toContain('row-count rules');
+    expect(text).toContain('months apart');
+  });
+
+  it('reports the gate as data, and the formatter only reads it', async () => {
+    const report = await heldOutReport();
+    expect(report.gate.maxFalseAlarmRate).toBe(HELDOUT_MAX_FALSE_ALARM_RATE);
+    if (report.postMigrationBuckets === 0) {
+      expect(report.gate.status).toBe('incomplete');
+    } else {
+      expect(report.gate.status).toBe('pass');
+      expect(report.gate.failures).toEqual([]);
+    }
+  });
+
+  it('formats to text that quotes the numbers with the caveats in the same block', async () => {
+    const report = await heldOutReport();
+    const text = formatHeldOut(report);
+    const drift = heldOutScore(report, 'rolling', HELDOUT_DRIFT_WATCHER);
+    expect(drift).toBeDefined();
+    expect(text).toContain(`${drift?.caught}/${drift?.totalBreaks}`);
+    expect(text).toContain(`${drift?.falseAlarms}/${drift?.totalOrdinary}`);
+    for (const bucket of report.buckets) expect(text).toContain(bucket.snapshotId);
+    for (const caveat of report.caveats) expect(text).toContain(`(${caveat.id}) ${caveat.label}`);
+    // Pure: same value in, same text out, no clock and no filesystem.
+    expect(formatHeldOut(report)).toBe(text);
+    expect(formatHeldOutVerdict(report)).toContain(report.gate.status === 'pass' ? 'PASS' : 'INCOMPLETE');
+  });
+
+  it('summarises an in-memory corpus without touching disk', async () => {
+    const corpus = await loadHeldOutCorpus();
+    const half = {
+      ...corpus,
+      snapshots: corpus.snapshots.slice(0, 4),
+      buckets: corpus.buckets.slice(0, 4),
+    };
+    const report = summariseHeldOut(half);
+    expect(report.snapshotCount).toBe(4);
+    expect(report.policies.rolling.steps).toHaveLength(4);
+  });
+});
