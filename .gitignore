@@ -40,3 +40,4 @@ Thumbs.db
 
 # Built by `npm run build`, produced by Vercel on deploy
 /public/
+.vercel

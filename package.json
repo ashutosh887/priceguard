@@ -22,12 +22,16 @@
     "budget": "npx -p @brightdata/cli@0.3.5 bdata budget",
     "capture": "tsx src/cli/run.ts",
     "heal": "tsx src/cli/heal.ts",
-    "import": "tsx src/cli/import.ts"
+    "import": "tsx src/cli/import.ts",
+    "archive": "tsx src/cli/archive.ts"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2",
     "vitest": "^2.1.8"
+  },
+  "optionalDependencies": {
+    "mongodb": "^7.5.0"
   }
 }
