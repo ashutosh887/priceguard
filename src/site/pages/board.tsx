@@ -465,11 +465,11 @@ export function BoardGrid({
     <Card className="overflow-hidden">
       <Table
         caption={`Prices for ${rows.length} laptop SKUs across ${view.retailers.length} retailers, grouped by brand, with the cheapest retailer marked in each row`}
-        className="grid-table min-w-[52rem]"
+        className="grid-table min-w-[48rem]"
       >
         <TableHeader>
           <TableRow>
-            <TableHead scope="col" className="col-sku bg-muted/55 sticky left-0 z-3 min-w-[19rem]">
+            <TableHead scope="col" className="col-sku bg-muted/55 sticky left-0 z-3 min-w-[16rem]">
               Laptop
               {view.synthetic ? (
                 <Badge variant="destructive" className="ml-2">
@@ -539,7 +539,7 @@ function Row({
     >
       <TableRowHeader
         className={cn(
-          'col-sku sticky left-0 z-2 min-w-[19rem] shadow-[1px_0_0_0_hsl(var(--border))]',
+          'col-sku sticky left-0 z-2 min-w-[16rem] shadow-[1px_0_0_0_hsl(var(--border))]',
           row.undercut ? 'rail-danger-ink' : worthActing ? 'rail-signal' : '',
         )}
       >
@@ -643,7 +643,7 @@ function Cell({
                 <span className="disc-price text-danger-ink block text-[0.8125rem] font-medium">
                   no price
                 </span>
-                <span className="text-muted-foreground mt-0.5 block text-[0.6875rem] whitespace-nowrap">
+                <span className="text-muted-foreground mt-0.5 block text-[0.6875rem]">
                   {cell.confirmedLabel} <span className="disc-mark inline-block">⌄</span>
                 </span>
               </>
@@ -690,7 +690,7 @@ function Cell({
             </span>
             <span
               className={cn(
-                'mt-0.5 block text-[0.6875rem] whitespace-nowrap',
+                'mt-0.5 block text-[0.6875rem]',
                 stale ? 'text-warning-ink font-medium' : 'text-muted-foreground',
               )}
             >

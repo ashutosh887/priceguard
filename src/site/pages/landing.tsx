@@ -19,12 +19,14 @@ import {
   ButtonLink,
   Card,
   CardContent,
+  CardFooter,
   CardHeader,
   CardTitle,
   cn,
 } from '../ui/index.js';
 import { Band, Banner, Footnote, Fraction, renderPage } from '../shell.js';
 import type { HealView } from '../heal.js';
+import type { RealCorpusInput } from './proof.js';
 
 export interface LandingClaims {
   /** The watcher this repository adds. */
@@ -33,8 +35,15 @@ export interface LandingClaims {
   baseline: WatcherScore;
   /** Conditions in the pre-registered catalogue. */
   conditions: number;
-  /** Base captures each condition was replayed over. */
+  /** Base captures the catalogue was replayed over. */
   bases: number;
+  /**
+   * Trials actually run.
+   *
+   * Not `bases × conditions`: a condition that needs a predecessor cannot stage on the oldest
+   * capture, so the product overstates it. The harness's own total is the only correct number.
+   */
+  trials: number;
   /** True while the corpus behind those numbers is generated rather than scraped. */
   synthetic: boolean;
   collectorIds: readonly string[];
@@ -46,6 +55,8 @@ export interface LandingInput {
   previewRows: number;
   claims: LandingClaims;
   heal: HealView;
+  /** The held-out corpus, when it can be read. Real pages outrank staged ones, so it goes first. */
+  real?: RealCorpusInput | undefined;
   /** Read out of the committed `npm test` transcript, so one copy of the number exists. */
   testCount: number;
 }
@@ -67,7 +78,7 @@ export function renderLanding(input: LandingInput): string {
     },
     <>
       <Hero heal={input.heal} />
-      <Claims claims={input.claims} />
+      <Claims claims={input.claims} real={input.real} />
       <Band
         sourceKind="Quoted from"
         source="@brightdata/cli@0.3.5 README.md"
@@ -87,7 +98,7 @@ export function renderLanding(input: LandingInput): string {
         sourceKind="Read from"
         source="fixtures/live/"
         title="The board the detector protects"
-        lede={`${input.board.rows.length} laptop SKUs across three Indian retailers, from three Scraper Studio collectors. Every price carries the capture that last confirmed it.`}
+        lede={`${input.board.rows.length} laptop SKUs across three Indian retailers, from three Scraper Studio collectors. Every price carries the capture that last confirmed it, and every row names the retailer to beat.`}
       >
         <BoardPreview view={input.board} count={input.previewRows} />
         <Footnote>
@@ -195,12 +206,12 @@ function Hero({ heal }: { heal: HealView }) {
           A broken scraper and a working one look identical from outside.
         </h1>
         <p className="text-muted-foreground mt-5 max-w-[56ch] text-[0.9375rem] leading-relaxed">
-          Bright Data ships self-healing, and it works. But a heal runs{' '}
+          Bright Data ships self-healing and it works — but a heal runs{' '}
           <strong className="text-foreground font-semibold">
             after a human has already noticed
-          </strong>{' '}
-          — the CLI's own README says so. PriceGuard is the half that notices: it reads the extracted
-          rows instead of the job status, and publishes its false-alarm rate beside every catch rate.
+          </strong>
+          . PriceGuard is the half that notices: it reads the extracted rows, not the job status, and
+          prints its false-alarm rate beside every catch rate.
         </p>
         <p className="mt-6 flex flex-wrap gap-2.5">
           <ButtonLink href="/proof">See the measurement</ButtonLink>
@@ -240,7 +251,7 @@ function Hero({ heal }: { heal: HealView }) {
 }
 
 /** The headline pair, and the warning that the corpus behind it is still generated. */
-function Claims({ claims }: { claims: LandingClaims }) {
+function Claims({ claims, real }: { claims: LandingClaims; real: RealCorpusInput | undefined }) {
   const card = (score: WatcherScore, role: string, isClaim: boolean) => (
     <Card key={score.watcher} className={isClaim ? 'rail-ok-ink' : ''}>
       <CardHeader>
@@ -277,13 +288,11 @@ function Claims({ claims }: { claims: LandingClaims }) {
       source="replay(), during this build"
       title="The number"
       lede="Both halves, always together: a catch rate printed without a false-alarm rate beside it is the number that should get a submission thrown out."
-      aside={
-        claims.synthetic ? <Badge variant="destructive">synthetic corpus</Badge> : undefined
-      }
     >
-      <p className="text-muted-foreground mb-3 font-mono text-[0.6875rem] tracking-[0.11em] uppercase">
-        {claims.bases} captures × {claims.conditions} staged conditions ={' '}
-        {claims.bases * claims.conditions} trials
+      {real === undefined ? null : <RealHeadline real={real} />}
+      <p className="text-muted-foreground mt-6 mb-3 font-mono text-[0.6875rem] tracking-[0.11em] uppercase">
+        Staged: {claims.trials} trials · {claims.conditions} conditions · {claims.bases} base
+        captures
       </p>
       <div className="grid gap-4 sm:grid-cols-2">
         {card(claims.baseline, 'the baseline the theme invites you to build', false)}
@@ -297,14 +306,86 @@ function Claims({ claims }: { claims: LandingClaims }) {
               Every base capture behind them was generated by seeded code (collector{' '}
               <code>{claims.collectorIds.join(', ')}</code>) —{' '}
               <strong>no web page was loaded to produce any of it.</strong> They show the harness
-              runs and is reproducible, nothing more. The four real captures this project has are on{' '}
-              <a href="/heal">the repair page</a>; four nights is not a baseline.{' '}
+              runs and is reproducible, nothing more.{' '}
               <a href="/proof">The full table, all {claims.conditions} conditions</a>.
             </p>
           </AlertDescription>
         </Alert>
       ) : null}
     </Band>
+  );
+}
+
+/**
+ * The real number, above the staged one.
+ *
+ * Real archived pages across a migration nobody here authored. Two baseline policies over the same
+ * pages, because the gap between them is the finding and quoting only the better one would describe
+ * a configuration rather than a detector.
+ */
+function RealHeadline({ real }: { real: RealCorpusInput }) {
+  const { report } = real;
+  const pages = report.buckets.reduce((total, bucket) => total + bucket.pages, 0);
+  const rolling = report.policies.rolling.watchers.find((s) => s.watcher === real.claim);
+  const quarantine = report.policies.quarantine.watchers.find((s) => s.watcher === real.claim);
+  const status = report.policies.rolling.watchers.find((s) => s.watcher === real.baseline);
+
+  return (
+    <div>
+      <p className="text-muted-foreground mb-3 font-mono text-[0.6875rem] tracking-[0.11em] uppercase">
+        Real: {pages} archived Croma pages across a platform migration
+      </p>
+      <Card className="rail-ok-ink">
+        <CardHeader>
+          <CardTitle>
+            <code>{real.claim}</code> on pages nobody here authored
+          </CardTitle>
+          <Badge variant="repaired">real corpus</Badge>
+        </CardHeader>
+        <CardContent className="grid gap-4 sm:grid-cols-3">
+          <div className="flex flex-col gap-0.5">
+            <span className="text-muted-foreground text-xs">
+              Breaks caught, quarantine baseline
+            </span>
+            <Fraction
+              n={quarantine?.caught ?? 0}
+              d={quarantine?.totalBreaks ?? 0}
+              size="lg"
+              verdict="good"
+            />
+          </div>
+          <div className="flex flex-col gap-0.5">
+            <span className="text-muted-foreground text-xs">Same pages, rolling baseline</span>
+            <Fraction
+              n={rolling?.caught ?? 0}
+              d={rolling?.totalBreaks ?? 0}
+              size="lg"
+              verdict="quiet"
+            />
+          </div>
+          <div className="flex flex-col gap-0.5">
+            <span className="text-muted-foreground text-xs">False alarms on ordinary months</span>
+            <Fraction
+              n={quarantine?.falseAlarms ?? 0}
+              d={quarantine?.totalOrdinary ?? 0}
+              verdict={(quarantine?.falseAlarms ?? 0) === 0 ? 'quiet' : 'bad'}
+            />
+            <span className="text-muted-foreground mt-1 text-xs">
+              <code>{real.baseline}</code> caught {status?.caught ?? 0} of{' '}
+              {status?.totalBreaks ?? 0}
+            </span>
+          </div>
+        </CardContent>
+        <CardFooter>
+          Same pages, two baseline policies: under the rolling window the broken months walk into the
+          baseline and the detector goes quiet.{' '}
+          <a href="/proof" className="ml-1 underline underline-offset-[3px]">
+            Both columns, and all {report.caveats.length} caveats
+          </a>
+          .
+        </CardFooter>
+      </Card>
+    </div>
   );
 }
 

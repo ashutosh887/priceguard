@@ -31,7 +31,7 @@ export { renderHeal } from './pages/heal.js';
 export { renderLanding } from './pages/landing.js';
 export type { LandingClaims, LandingInput } from './pages/landing.js';
 export { renderProof } from './pages/proof.js';
-export type { ProofBlock, ProofPageInput, RealCorpusScore } from './pages/proof.js';
+export type { ProofBlock, ProofPageInput, RealCorpusInput } from './pages/proof.js';
 export { BoardGrid, BoardPreview, renderBoardGridMarkup, renderBoardPage, RETAILER_LABELS } from './pages/board.js';
 export type { BoardPageOptions } from './pages/board.js';
 export {

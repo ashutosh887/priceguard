@@ -12,7 +12,7 @@
  * from files rather than served from a database.
  *
  * `vercel.json` sets `cleanUrls`, so `board.html` serves at `/board`. The filenames written here
- * and the hrefs in the shared nav come from the same list (`NAV` in `src/site/shell.ts`), and a test
+ * and the hrefs in the shared nav come from the same list (`NAV` in `src/site/shell.tsx`), and a test
  * asserts they still match.
  */
 
@@ -23,10 +23,25 @@ import path from 'node:path';
 import { projectBoard, renderBoard } from '../board/index.js';
 import type { BoardView } from '../board/index.js';
 import type { Baseline, Snapshot } from '../core/types.js';
-import { DEFAULT_SEED, MUTATIONS, ORDINARY_MUTATIONS, PLAUSIBILITY_MUTATIONS, replay } from '../replay/index.js';
+import {
+  DEFAULT_SEED,
+  HELDOUT_DRIFT_WATCHER,
+  HELDOUT_STATUS_WATCHER,
+  heldOutReport,
+  MUTATIONS,
+  ORDINARY_MUTATIONS,
+  PLAUSIBILITY_MUTATIONS,
+  replay,
+  STALENESS_MUTATIONS,
+} from '../replay/index.js';
 import type { ReplayReport } from '../replay/index.js';
 import { BASELINE_WINDOW, computeBaseline, SnapshotStore } from '../store/index.js';
-import { createDriftWatcher, createPlausibilityWatcher, statusWatcher } from '../watch/index.js';
+import {
+  createDriftWatcher,
+  createPlausibilityWatcher,
+  createStalenessWatcher,
+  statusWatcher,
+} from '../watch/index.js';
 import {
   compileStylesheet,
   stripAnsi,
@@ -173,7 +188,9 @@ async function readJoinTable(): Promise<Record<string, JoinEntry>> {
  * Same watchers, same catalogues, same default seed, same baseline window. The page is rendered
  * from these objects rather than from a transcript of them, so it cannot drift from the command.
  */
-async function loadReports(root: string): Promise<{ registered: ReplayReport; plausibility: ReplayReport }> {
+async function loadReports(
+  root: string,
+): Promise<{ registered: ReplayReport; plausibility: ReplayReport; staleness: ReplayReport }> {
   const { readdir } = await import('node:fs/promises');
   let collectorIds: string[];
   try {
@@ -211,7 +228,48 @@ async function loadReports(root: string): Promise<{ registered: ReplayReport; pl
       mutations: [...PLAUSIBILITY_MUTATIONS, ...ORDINARY_MUTATIONS],
       seed: DEFAULT_SEED,
     }),
+    // The freshness watcher is built per trial, closing over that base's own predecessor — which
+    // is why `replay()` takes a factory rather than a list. Same shape as `npm run replay`.
+    staleness: replay({
+      snapshots,
+      baseline,
+      watchers: ({ prior }) => [
+        statusWatcher,
+        createDriftWatcher(),
+        createPlausibilityWatcher(),
+        createStalenessWatcher({ prior }),
+      ],
+      mutations: [...STALENESS_MUTATIONS, ...ORDINARY_MUTATIONS],
+      seed: DEFAULT_SEED,
+    }),
   };
+}
+
+/**
+ * A block's denominators, in one sentence, computed rather than typed.
+ *
+ * The note used to interpolate `bases × conditions = totalTrials`, which stopped being arithmetic
+ * the moment a condition needed a predecessor: `stale-repeat` cannot stage on the oldest capture,
+ * so it runs over nine bases while its neighbours run over ten. Smoothing that would misreport
+ * every rate on the page, so the ragged shape is stated and the per-row Trials column is named as
+ * the real denominator.
+ */
+function blockNote(report: ReplayReport): string {
+  const breaks = report.byMutation.filter((breakdown) => breakdown.breaking).length;
+  const ordinary = report.byMutation.length - breaks;
+  const perRow = [...new Set(report.byMutation.map((breakdown) => breakdown.trials))];
+  const low = Math.min(...perRow);
+  const high = Math.max(...perRow);
+
+  return [
+    `${report.totalTrials} trials over ${report.baseSnapshotIds.length} base captures, seed ${report.seed}.`,
+    `${breaks} of the ${report.byMutation.length} conditions are breaks a correct detector must catch; ${ordinary} are ordinary days it must ignore.`,
+    perRow.length === 1
+      ? ''
+      : `Denominators are ragged on purpose — a condition that needs a predecessor stages on ${low} bases, not ${high} — so the per-row Trials column is the denominator, not bases × conditions.`,
+  ]
+    .filter((part) => part !== '')
+    .join(' ');
 }
 
 function baselineFor(snapshots: readonly Snapshot[]): Baseline | null {
@@ -360,18 +418,18 @@ async function loadCommands(): Promise<{ install: CommandDoc; groups: CommandGro
           command: 'npm run watch:once -- --break rows-halved',
           title: 'Stage a break and watch both detectors read the same rows',
           what: `The single most useful command in the repository. It stages one failure shape on the
-          newest capture, hands the <em>identical</em> mutated snapshot to every watcher, and prints
-          their verdicts side by side — status polling <code>quiet</code>, row-drift
-          <code>FIRED</code>, with the evidence each one used underneath. Seventeen mutation ids are
-          available; <code>--help</code> lists them.`,
+          newest capture, hands the <em>identical</em> mutated snapshot to all four watchers, and
+          prints their verdicts side by side — status polling <code>quiet</code>, row-drift
+          <code>FIRED</code>, with the evidence each one used underneath. <code>--help</code> lists
+          every mutation id available.`,
           transcript: watchBreak,
-          note: 'captured output · three collectors, one staged break',
-          exits: 'Exit codes: 0 quiet · 1 extraction break, heal it · 2 bad input · 3 implausible value, look first. Nightly cron uses the exit code.',
+          note: 'captured output · three collectors, four watchers, one staged break',
+          exits: 'Exit codes: 0 quiet · 1 extraction break, heal it · 2 bad input · 3 implausible value, look first · 4 this capture repeats the last one, check what the URL is serving. Nightly cron uses the exit code.',
         },
         {
           command: 'npm run watch:once -- --help',
           title: 'See every failure shape you can stage',
-          what: `Seventeen ids, each modelling a shape taken from the real failure surface — from
+          what: `Each id models a shape taken from the real failure surface — from
           <code>rows-collapsed</code> (zero rows on a <code>ready</code> snapshot) to
           <code>price-scaled-100x</code>, which is the defect that actually happened here.`,
           transcript: watchHelp,
@@ -380,12 +438,13 @@ async function loadCommands(): Promise<{ install: CommandDoc; groups: CommandGro
         {
           command: 'npm run replay',
           title: 'Score every watcher over the whole catalogue',
-          what: `Stages all 13 pre-registered conditions over all 10 base captures, then the two live
-          shapes over the same bases, and prints both scoreboards with their synthetic-corpus warning.
-          About a second. It is also a build gate: it exits non-zero unless drift beats status polling
-          and stays under a 10% false-alarm ceiling. <a href="/proof">The same numbers, as a page</a>.`,
+          what: `Stages the pre-registered catalogue over every base capture, then the two live
+          shapes, then the repeated capture, and prints all three scoreboards with their
+          synthetic-corpus warning. About a second, and it is also a build gate: each block exits
+          non-zero unless its signal beats the watchers that came before it and stays under a 10%
+          false-alarm ceiling. <a href="/proof">The same numbers, as a page</a>.`,
           transcript: replayOut,
-          note: 'captured output · 220 trials',
+          note: 'captured output · three blocks',
           exits: 'Exit codes: 0 pass · 1 a detector missed its claim or cried wolf · 2 bad input.',
         },
         {
@@ -465,16 +524,27 @@ async function main(): Promise<number> {
     return 0;
   }
 
-  const [board, reports, heal, commands] = await Promise.all([
+  const [board, reports, heal, commands, heldOut] = await Promise.all([
     loadBoardView(parsed.board),
     loadReports(parsed.replay),
     loadHealView(),
     loadCommands(),
+    // Real archived pages, read off disk. No network, and the same value `npm run heldout` prints.
+    heldOutReport(repoRoot()),
   ]);
 
   const registered = reports.registered;
   const claim = scoreFor(registered, 'row-drift');
   const baseline = scoreFor(registered, 'status-polling');
+
+  // The same value on both pages, so the overview and the measurement cannot disagree about it.
+  const realCorpus = {
+    report: heldOut,
+    claim: HELDOUT_DRIFT_WATCHER,
+    baseline: HELDOUT_STATUS_WATCHER,
+    command: 'npm run heldout',
+    source: 'fixtures/heldout/WAYBACK-CROMA',
+  };
 
   const pages: Array<[string, string]> = [
     [
@@ -488,9 +558,11 @@ async function main(): Promise<number> {
           baseline,
           conditions: registered.mutationCount,
           bases: registered.baseSnapshotIds.length,
+          trials: registered.totalTrials,
           synthetic: registered.corpus !== 'real',
           collectorIds: registered.baseCollectorIds,
         },
+        real: realCorpus,
         heal,
       }),
     ],
@@ -499,6 +571,7 @@ async function main(): Promise<number> {
       PAGE_FILES.proof,
       renderProof({
         command: 'npm run replay',
+        real: realCorpus,
         blocks: [
           {
             kicker: 'Block 1 · pre-registered',
@@ -508,7 +581,7 @@ async function main(): Promise<number> {
             this number.`,
             claim: 'row-drift',
             report: registered,
-            note: `${registered.baseSnapshotIds.length} base captures × ${registered.mutationCount} conditions = ${registered.totalTrials} trials, seed ${registered.seed}. 8 conditions are breaks a correct detector must catch; 5 are ordinary days it must ignore.`,
+            note: blockNote(registered),
           },
           {
             kicker: 'Block 2 · added 19 August',
@@ -518,7 +591,17 @@ async function main(): Promise<number> {
             variant, which look exactly like the defect and must not fire.`,
             claim: 'value-plausibility',
             report: reports.plausibility,
-            note: `Separate denominators on purpose: these are breaks the null-rate detector is structurally blind to, not extra credit for it. ${reports.plausibility.totalTrials} trials, seed ${reports.plausibility.seed}.`,
+            note: `Separate denominators on purpose: these are breaks the null-rate detector is structurally blind to, not extra credit for it. ${blockNote(reports.plausibility)}`,
+          },
+          {
+            kicker: 'Block 3 · added 20 August',
+            title: 'The repeated capture, which a summary of the past cannot see',
+            lede: `A cached template served with HTTP 200 and rows byte-identical to last night. The
+            other three watchers only ever see (snapshot, baseline statistics), so none of them can
+            tell it from a quiet night; this one is handed the previous capture's rows.`,
+            claim: 'row-freshness',
+            report: reports.staleness,
+            note: `Separate denominators again, and one condition here stages on fewer bases than the rest because a repeat needs something to repeat. ${blockNote(reports.staleness)}`,
           },
         ],
       }),

@@ -45,7 +45,8 @@ import {
   STYLESHEET_FILE,
   stripAnsi,
 } from '../src/site/index.js';
-import type { CaptureRow, HealView, RealCorpusScore } from '../src/site/index.js';
+import { heldOutReport } from '../src/replay/index.js';
+import type { CaptureRow, HealView, RealCorpusInput } from '../src/site/index.js';
 
 const ESC = '';
 
@@ -140,20 +141,21 @@ function reportFor(collectorId: string): ReplayReport {
   });
 }
 
-/** Stands in for the held-out corpus score until `src/replay/heldout/` returns one. */
-const REAL_CORPUS: RealCorpusScore = {
-  corpus: 'archived Croma pages, 2015–2026',
-  source: 'fixtures/heldout/WAYBACK-CROMA',
+/**
+ * The real corpus, read off disk exactly as the build reads it.
+ *
+ * Deliberately not a hand-written stand-in: the whole point of the block is that the number on the
+ * page is the number `npm run heldout` prints, and a fixture here would let those two drift.
+ */
+const REAL_CORPUS: RealCorpusInput = {
+  report: await heldOutReport(join(import.meta.dirname, '..')),
   claim: 'row-drift',
-  caught: 4,
-  totalBreaks: 4,
-  falseAlarms: 0,
-  totalOrdinary: 8,
+  baseline: 'status-polling',
   command: 'npm run heldout',
-  caveat: 'Twelve trials is twelve trials.',
+  source: 'fixtures/heldout/WAYBACK-CROMA',
 };
 
-function proofPage(report: ReplayReport, real?: RealCorpusScore): string {
+function proofPage(report: ReplayReport, real?: RealCorpusInput): string {
   return renderProof({
     command: 'npm run replay',
     ...(real === undefined ? {} : { real }),
@@ -217,9 +219,11 @@ function landingPage(): string {
       baseline: score('status-polling'),
       conditions: report.mutationCount,
       bases: report.baseSnapshotIds.length,
+      trials: report.totalTrials,
       synthetic: true,
       collectorIds: report.baseCollectorIds,
     },
+    real: REAL_CORPUS,
     heal: healView(),
   });
 }
@@ -541,13 +545,38 @@ describe('the measurement page', () => {
   it('leads with the real corpus and keeps the synthetic block with its caveat', () => {
     const html = proofPage(reportFor('SYNTHETIC-DEMO'), REAL_CORPUS);
     expect(html).toContain('real corpus');
-    expect(html).toContain('archived Croma pages');
-    expect(html).toContain('Twelve trials is twelve trials.');
-    expect(html.indexOf('archived Croma pages')).toBeLessThan(
+    expect(html).toContain('real archived Croma pages');
+    expect(html.indexOf('real archived Croma pages')).toBeLessThan(
       html.indexOf('Synthetic · computed by'),
     );
     expect(html).toContain('Block 1 · pre-registered');
     expect(html).toContain('not measured evidence');
+  });
+
+  it('shows both baseline policies, and reads every figure off the held-out report', () => {
+    const html = proofPage(reportFor('SYNTHETIC-DEMO'), REAL_CORPUS);
+    expect(html).toContain('Rolling baseline');
+    expect(html).toContain('Quarantine baseline');
+    expect(html).toContain('the finding');
+
+    // The scores on the page are the report's own, not a copy of them.
+    for (const policy of ['rolling', 'quarantine'] as const) {
+      const score = REAL_CORPUS.report.policies[policy].watchers.find(
+        (entry) => entry.watcher === 'row-drift',
+      );
+      expect(score).toBeDefined();
+      expect(html).toContain(`>${score?.caught}<`);
+      expect(html).toContain(`/${score?.totalBreaks}`);
+    }
+
+    // Every caveat is on the page; a number off this corpus is quoted with all of them.
+    expect(REAL_CORPUS.report.caveats.length).toBeGreaterThan(0);
+    for (const caveat of REAL_CORPUS.report.caveats) expect(html).toContain(caveat.label);
+  });
+
+  it('no longer calls the repeated capture uncovered, because it is not', () => {
+    const html = proofPage(reportFor('SYNTHETIC-DEMO'));
+    expect(html).not.toContain('Still uncovered');
   });
 });
 
@@ -673,9 +702,20 @@ describe('the overview page', () => {
     expect(html).toContain('href="/board"');
   });
 
-  it('labels the headline number as synthetic where it stands', () => {
-    expect(html).toContain('synthetic corpus');
+  it('labels the staged number as synthetic where it stands', () => {
     expect(html).toContain('no web page was loaded');
+    expect(html).toContain('not measured evidence');
+  });
+
+  it('leads the scoreboard with the real corpus, and never multiplies its way to a trial count', () => {
+    expect(html).toContain('real corpus');
+    expect(html).toContain('archived Croma pages');
+    // `bases × conditions` overstates the total once a condition needs a predecessor.
+    const report = reportFor('SYNTHETIC-DEMO');
+    expect(html).toContain(`Staged: ${report.totalTrials} trials`);
+    expect(html).not.toContain(
+      `${report.baseSnapshotIds.length} captures × ${report.mutationCount}`,
+    );
   });
 
   it('shows both watchers with both halves of their score', () => {

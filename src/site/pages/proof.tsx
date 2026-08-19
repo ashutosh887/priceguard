@@ -13,7 +13,13 @@
 
 import type * as React from 'react';
 
-import type { MutationBreakdown, ReplayReport, WatcherScore } from '../../replay/index.js';
+import { heldOutScore } from '../../replay/index.js';
+import type {
+  HeldOutReport,
+  MutationBreakdown,
+  ReplayReport,
+  WatcherScore,
+} from '../../replay/index.js';
 import {
   Alert,
   AlertDescription,
@@ -21,6 +27,8 @@ import {
   Badge,
   Card,
   CardContent,
+  CardDescription,
+  CardFooter,
   CardHeader,
   CardTitle,
   Table,
@@ -56,38 +64,37 @@ export interface ProofBlock {
 }
 
 /**
- * The held-out corpus score, when there is one.
+ * The held-out corpus, and the finding inside it.
  *
- * Real archived Croma pages spanning a real platform migration, with a small honest denominator.
- * A real number over twelve trials outranks a synthetic one over a hundred and thirty, so it is
- * the headline card and the synthetic catalogue is what sits under it.
+ * Real archived Croma pages spanning a platform migration nobody in this repository authored. The
+ * denominator is small and honestly small — but a real number over ten breaks outranks a synthetic
+ * one over eighty, so this is the headline and the mutation catalogue is what sits under it.
+ *
+ * The interesting part is not one score, it is the gap between two baseline policies over the same
+ * pages: under the rolling window that ships, the broken months walk into the baseline and the
+ * detector goes quiet part way through; under quarantine it stays on. Both are rendered, side by
+ * side, because a page that showed only the better one would be describing a configuration rather
+ * than a detector.
  */
-export interface RealCorpusScore {
-  /** What the corpus is, in a phrase: `archived Croma pages, 2015–2026`. */
-  corpus: string;
-  /** Where it lives, for the gutter. */
-  source: string;
+export interface RealCorpusInput {
+  /** The whole result of `heldOutReport()`. Every number below is read off it. */
+  report: HeldOutReport;
+  /** The watcher this repository claims for. */
   claim: string;
-  caught: number;
-  totalBreaks: number;
-  falseAlarms: number;
-  totalOrdinary: number;
+  /** The watcher the theme invites you to build instead. */
+  baseline: string;
   /** The command that reproduces it. */
   command: string;
-  /** One sentence on what the small denominator does and does not buy. */
-  caveat: string;
+  /** Where the corpus lives, for the gutter. */
+  source: string;
 }
 
 export interface ProofPageInput {
   blocks: readonly ProofBlock[];
   /** How the command that produces this page is spelled. */
   command: string;
-  /**
-   * TODO: wire this to the held-out corpus scorer under `src/replay/heldout/` once it returns a
-   * score (4 marked breaks, 8 ordinary). Until then the page renders without a headline card and
-   * says plainly that the only numbers on it are synthetic.
-   */
-  real?: RealCorpusScore | undefined;
+  /** Absent only if the corpus cannot be read; the page then carries synthetic numbers alone. */
+  real?: RealCorpusInput | undefined;
 }
 
 /**
@@ -98,9 +105,9 @@ export interface ProofPageInput {
  */
 const BLIND_SPOTS: Readonly<Record<string, string>> = {
   'list-price-captured':
-    'Wrong but plausible values, no nulls to count: nothing for a null-rate rule to measure. Catching it needs a value-plausibility statistic, which is what block 2 is.',
+    'Wrong but plausible values and no nulls to count — nothing for a null-rate rule to measure. Catching it needs a value-plausibility statistic, which is block 2.',
   'stale-repeat':
-    'A cached template served with HTTP 200, rows byte-identical to last night — which is also what a quiet night looks like to a watcher that only sees (snapshot, baseline). Catching it needs the prior rows, not the prior summary. Still uncovered.',
+    'Rows byte-identical to last night, served with HTTP 200 — indistinguishable from a quiet night to a watcher that only sees (snapshot, baseline statistics). Catching it needs the prior rows, not a summary of them: block 3 does, and catches every one. The number above is unchanged because block 1 is frozen.',
 };
 
 export function renderProof(input: ProofPageInput): string {
@@ -119,16 +126,15 @@ export function renderProof(input: ProofPageInput): string {
       <PageHead
         kicker={
           <>
-            {input.blocks.reduce((sum, block) => sum + block.report.totalTrials, 0)} trials &middot;
-            seed {input.blocks[0]?.report.seed ?? 0} &middot; zero credits
+            {input.blocks.reduce((sum, block) => sum + block.report.totalTrials, 0)} staged trials
+            &middot; seed {input.blocks[0]?.report.seed ?? 0} &middot; zero credits
           </>
         }
         title="How the detector was measured"
       >
         <p>
-          Staging a break is free once the detector reads stored rows rather than live pages: take a
-          capture, edit it, run every watcher over the result. Both halves of every score are always
-          on screen together.
+          Real archived pages first, staged breaks second. Both halves of every score are always on
+          screen together.
         </p>
       </PageHead>
 
@@ -144,7 +150,7 @@ export function renderProof(input: ProofPageInput): string {
         sourceKind="Enforced by"
         source={input.command}
         title="The measurement is a build gate"
-        lede={`${input.command} exits non-zero unless drift beats status polling on breaks caught and stays under a 10% false-alarm ceiling, and unless the plausibility signal catches both live shapes without firing on the clearance sale staged beside them.`}
+        lede="Not a screenshot: every block above fails the build if its signal stops beating the watchers that came before it, or exceeds a 10% false-alarm ceiling."
       >
         <Alert>
           <AlertTitle>One command, about a second, no API key and no network</AlertTitle>
@@ -179,52 +185,165 @@ function SyntheticBanner({ blocks }: { blocks: readonly ProofBlock[] }) {
 // The headline: the real corpus
 // ---------------------------------------------------------------------------
 
-function RealBlock({ real }: { real: RealCorpusScore }) {
+function RealBlock({ real }: { real: RealCorpusInput }) {
+  const { report } = real;
+  const pages = report.buckets.reduce((total, bucket) => total + bucket.pages, 0);
+  const rolling = heldOutScore(report, 'rolling', real.claim);
+  const quarantine = heldOutScore(report, 'quarantine', real.claim);
+  const statusRolling = heldOutScore(report, 'rolling', real.baseline);
+
   return (
     <Band
       sourceKind="Measured on"
       source={real.source}
-      title={`The number that counts: ${real.corpus}`}
-      lede="Real archived pages across a real platform migration. Small denominator, honestly small — and the only block on this page that is evidence about the web."
+      title={`${pages} real archived Croma pages, across a migration nobody here authored`}
+      lede="The only evidence on this page that is about the web. Small denominator, honestly small."
       aside={<Badge variant="repaired">real corpus</Badge>}
     >
-      <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <Card className="rail-ok-ink">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <Policy
+          title="Rolling baseline"
+          note="What ships today: the last few captures, whatever they contain."
+          claim={rolling}
+          claimName={real.claim}
+          baseline={statusRolling}
+          baselineName={real.baseline}
+          result={report.policies.rolling}
+          variant="limit"
+        />
+        <Policy
+          title="Quarantine baseline"
+          note="Suspect captures are kept out of the baseline they would otherwise poison."
+          claim={quarantine}
+          claimName={real.claim}
+          result={report.policies.quarantine}
+          variant="claim"
+        />
+      </div>
+
+      <Alert variant="limit" className="mt-4">
+        <AlertTitle>The gap between those two columns is the finding</AlertTitle>
+        <AlertDescription>
+          <p>
+            Same pages, same detector, same threshold. Only the baseline differs: under the rolling
+            window the broken months walk into it, its own null rate rises to match them, and the
+            detector goes quiet part way through. A catch rate quoted without naming its policy
+            describes a configuration, not a detector.
+          </p>
+          <p>
+            <code>{real.baseline}</code> caught {statusRolling?.caught ?? 0} of{' '}
+            {statusRolling?.totalBreaks ?? 0}: every one of these captures returned HTTP 200,
+            status <code>ready</code>.
+          </p>
+        </AlertDescription>
+      </Alert>
+
+      <div className="mt-4">
+        <Card className="overflow-hidden">
           <CardHeader>
             <CardTitle>
-              <code>{real.claim}</code>
+              Every caveat this number is quoted with ({report.caveats.length})
             </CardTitle>
-            <Badge variant="repaired">this repo</Badge>
+            <CardDescription>
+              Reproduce it: <code>{real.command}</code> &middot; gate {report.gate.status}
+            </CardDescription>
           </CardHeader>
-          <CardContent className="flex flex-col gap-3">
-            <ScoreLine label="Breaks caught">
-              <Fraction
-                n={real.caught}
-                d={real.totalBreaks}
-                size="lg"
-                verdict={real.caught === 0 ? 'bad' : 'good'}
-              />
-            </ScoreLine>
-            <ScoreLine label="False alarms on ordinary days">
-              <Fraction
-                n={real.falseAlarms}
-                d={real.totalOrdinary}
-                verdict={real.falseAlarms === 0 ? 'quiet' : 'bad'}
-              />
-            </ScoreLine>
-          </CardContent>
+          <ul>
+            {report.caveats.map((caveat, index) => (
+              <li key={caveat.id} className={cn('px-4 py-2.5', index === 0 ? '' : 'border-t')}>
+                <Disclosure
+                  label={`Caveat ${caveat.id}: ${caveat.label}`}
+                  summary={
+                    <span className="disc-price flex flex-wrap items-baseline gap-2 text-[0.8125rem]">
+                      <code className="text-muted-foreground text-[0.6875rem] uppercase">
+                        {caveat.id}
+                      </code>
+                      <span className="font-medium">{caveat.label}</span>
+                      <span className="disc-mark inline-block text-xs">⌄</span>
+                    </span>
+                  }
+                >
+                  <p className="max-w-[86ch] font-sans text-xs">{caveat.text}</p>
+                </Disclosure>
+              </li>
+            ))}
+          </ul>
         </Card>
-        <Alert variant="limit">
-          <AlertTitle>What {real.totalBreaks + real.totalOrdinary} trials buy, and what they do not</AlertTitle>
-          <AlertDescription>
-            <p>{real.caveat}</p>
-            <p>
-              Reproduce it: <code>{real.command}</code>
-            </p>
-          </AlertDescription>
-        </Alert>
       </div>
     </Band>
+  );
+}
+
+/** One baseline policy's score, with the two facts that make it comparable to the other. */
+function Policy({
+  title,
+  note,
+  claim,
+  claimName,
+  baseline,
+  baselineName,
+  result,
+  variant,
+}: {
+  title: string;
+  note: string;
+  claim: WatcherScore | undefined;
+  claimName: string;
+  baseline?: WatcherScore | undefined;
+  baselineName?: string | undefined;
+  result: HeldOutReport['policies']['rolling'];
+  variant: 'limit' | 'claim';
+}) {
+  return (
+    <Card className={variant === 'claim' ? 'rail-ok-ink' : 'rail-danger-ink'}>
+      <CardHeader>
+        <CardTitle>{title}</CardTitle>
+        <CardDescription>
+          window {result.window} &middot; {result.scoredSteps} scored, {result.coldStartSteps} cold
+          start
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-3">
+        <p className="text-muted-foreground text-xs">{note}</p>
+        <ScoreLine label={`Breaks caught by ${claimName}`}>
+          {claim === undefined ? (
+            <span className="text-muted-foreground text-xs">not scored</span>
+          ) : (
+            <Fraction
+              n={claim.caught}
+              d={claim.totalBreaks}
+              size="lg"
+              verdict={
+                claim.caught === 0 ? 'bad' : claim.caught === claim.totalBreaks ? 'good' : 'quiet'
+              }
+            />
+          )}
+        </ScoreLine>
+        <ScoreLine label="False alarms on ordinary months">
+          {claim === undefined ? (
+            <span className="text-muted-foreground text-xs">not scored</span>
+          ) : (
+            <Fraction
+              n={claim.falseAlarms}
+              d={claim.totalOrdinary}
+              verdict={claim.falseAlarms === 0 ? 'quiet' : 'bad'}
+            />
+          )}
+        </ScoreLine>
+        {baseline === undefined || baselineName === undefined ? null : (
+          <ScoreLine label={`Breaks caught by ${baselineName}`}>
+            <Fraction
+              n={baseline.caught}
+              d={baseline.totalBreaks}
+              verdict={baseline.caught === 0 ? 'bad' : 'quiet'}
+            />
+          </ScoreLine>
+        )}
+      </CardContent>
+      <CardFooter className="font-mono text-[0.6875rem]">
+        first detection {result.firstDetection[claimName] ?? 'never'}
+      </CardFooter>
+    </Card>
   );
 }
 
@@ -489,15 +608,26 @@ function BlindSpots({ block }: { block: ProofBlock }) {
         ))}
       </div>
       <Alert variant="limit" className="mt-4">
+        <AlertTitle>The repeat is covered now; a partial repeat is not</AlertTitle>
+        <AlertDescription>
+          <p>
+            <code>row-freshness</code> catches the byte-identical repeat in block 3, on a threshold
+            of exactly zero movement. A cache serving <em>part</em> of the board moves enough to slip
+            under it. Declared limit, not solved problem: no threshold above zero has been measured
+            against a false-alarm rate, so none is claimed.
+          </p>
+        </AlertDescription>
+      </Alert>
+
+      <Alert variant="limit" className="mt-4">
         <AlertTitle>The blind spot showed up in real data the evening it was declared</AlertTitle>
         <AlertDescription>
           <p>
-            <code>list-price-captured</code> was declared in writing on synthetic data before any
-            collector existed. That evening a real capture returned nineteen complete rows with every
-            price 100&times; too large, zero nulls, and nothing fired — a human caught it by
-            comparison. <a href="/heal">That is the repair page.</a> A declared blind spot means you
-            recognise it in minutes instead of shipping it to a pricing call; it does not mean the
-            detector catches it.
+            <code>list-price-captured</code> was declared in writing before any collector existed.
+            That evening a real capture returned nineteen complete rows, zero nulls, every price
+            100&times; too large, and nothing fired — a human caught it by comparison.{' '}
+            <a href="/heal">That is the repair page.</a> A declared blind spot buys you minutes of
+            recognition, not detection.
           </p>
         </AlertDescription>
       </Alert>
