@@ -38,9 +38,14 @@ import {
   SnapshotStore,
   asProductRows,
   computeBaseline,
+  describeBaselineWindow,
   sortedByCapturedAt,
   validateOpaqueRow,
+  windowFromArchive,
+  windowFromHistory,
 } from '../store/index.js';
+import type { BaselineWindow, SnapshotReader } from '../store/index.js';
+import { archiveFlagHelp, ArchiveNotUsableError, openArchiveReader } from './archive-seam.js';
 import {
   createDriftWatcher,
   createPlausibilityWatcher,
@@ -86,6 +91,7 @@ Usage: npm run watch:once -- [options]
                           price board — see schemas/README.md. Rows are then read as opaque
                           JSON and the schema's paths are the only claim about their shape,
                           so this also works on a collector this repo has never seen.
+${archiveFlagHelp(24).split('\n').map((line) => `  ${line}`).join('\n')}
   --help
 
 Mutation ids:
@@ -288,7 +294,7 @@ function renderPlausibilityUnavailable(schema: DriftSchema<unknown>): string {
  * a collector's name stays a verdict about that collector.
  */
 async function peerRowsFor(
-  store: SnapshotStore<unknown>,
+  store: SnapshotReader<unknown>,
   collectors: readonly string[],
   self: string,
 ): Promise<ProductRow[]> {
@@ -311,6 +317,8 @@ async function peerRowsFor(
 interface Evaluation {
   snapshot: Snapshot<unknown>;
   baseline: Baseline | null;
+  /** Which store the nights came from and how many there were. Printed on every run. */
+  window: BaselineWindow<unknown>;
   status: Verdict;
   drift: Verdict;
   /** Null when the rows are not price-board rows, so the value rules could not have run. */
@@ -320,11 +328,13 @@ interface Evaluation {
 }
 
 async function evaluateLatest(
-  store: SnapshotStore<unknown>,
+  store: SnapshotReader<unknown>,
   collectors: readonly string[],
   collectorId: string,
   stagedBreak: string | null,
   schema: DriftSchema<unknown>,
+  /** `--archive`: where the baseline nights come from, when it is not this disk. */
+  archive: SnapshotReader<unknown> | null,
 ): Promise<Evaluation | { skipped: string }> {
   const history = sortedByCapturedAt(await store.list(collectorId));
   if (history.length === 0) return { skipped: 'no snapshots stored' };
@@ -341,11 +351,18 @@ async function evaluateLatest(
 
   // The baseline is built from everything *before* the snapshot under test. Including the
   // snapshot in its own baseline would let a break quietly redefine normal.
-  const window = history.slice(0, -1).slice(-BASELINE_WINDOW);
+  //
+  // Which store those nights come from is the only thing `--archive` changes. The capture under
+  // test is always tonight's, off this disk — the archive supplies history, not the subject.
+  const nights =
+    archive === null
+      ? windowFromHistory(history, BASELINE_WINDOW)
+      : await windowFromArchive(archive, captured, BASELINE_WINDOW);
+  const window = nights.nights;
   // The capture immediately before the one under test. The baseline is a summary of the window;
   // this is the last night of it, unsummarised, which is what the freshness rule compares against
   // and what a prior-relative staged break needs in order to stage anything at all.
-  const previous = window[window.length - 1] ?? null;
+  const previous = nights.previous;
 
   // A staged break rewrites the newest capture before any watcher sees it. Every watcher gets
   // the identical mutated snapshot — the comparison stays honest, and the mutation is named on
@@ -410,7 +427,7 @@ async function evaluateLatest(
   ];
 
   if (valueRows === null) {
-    return { snapshot: latest, baseline, status, drift, plausibility: null, freshness };
+    return { snapshot: latest, baseline, window: nights, status, drift, plausibility: null, freshness };
   }
 
   const peerRows = await peerRowsFor(store, collectors, collectorId);
@@ -418,7 +435,7 @@ async function evaluateLatest(
     { ...latest, rows: valueRows },
     baseline,
   );
-  return { snapshot: latest, baseline, status, drift, plausibility, freshness };
+  return { snapshot: latest, baseline, window: nights, status, drift, plausibility, freshness };
 }
 
 /**
@@ -496,6 +513,65 @@ function schemaPathFromArgv(): string | null {
 }
 
 /**
+ * `--archive`, for computing the baseline over history the platform has already deleted.
+ *
+ * `BASELINE_WINDOW` is 7 nights, Bright Data deletes batch results after 16 days and judging runs
+ * into September, so the nights that make "normal" mean anything are nights only the archive still
+ * holds. The flag exists for that one sentence.
+ *
+ * Guarded against the npm trap like `--break` and `--schema`, and it matters more here than for
+ * either of them: a swallowed `--archive` runs the seven nights on this disk while the operator
+ * believes they are looking at ninety. Every number would be about a shorter history than the one
+ * they asked for, which is precisely the quiet wrongness this detector exists to refuse.
+ */
+function archiveFromArgv(): boolean {
+  const swallowedByNpm = process.env['npm_config_archive'];
+  if (swallowedByNpm !== undefined && !process.argv.includes('--archive')) {
+    console.error(
+      `\n  npm swallowed --archive. It needs its own separator:\n\n` +
+        `      npm run watch:once -- --archive\n\n` +
+        `  Without it the baseline comes from this disk while looking like it came from the\n` +
+        `  archive, so every number below would be about a shorter history than you asked for.\n`,
+    );
+    process.exit(2);
+  }
+  return process.argv.includes('--archive');
+}
+
+/**
+ * The reader the baseline is computed over: this disk, or the archive when `--archive` says so.
+ *
+ * The import of `src/archive/` happens inside `openArchiveReader` and nowhere else, which is what
+ * keeps the driver optional for every other run of this command. There is no third outcome — no
+ * usable archive is a refusal with a sentence, never a silent fall back to the seven nights on
+ * disk, because a baseline that quietly answers a different question is the failure this whole
+ * command is built to catch.
+ */
+async function openArchive(
+  root: string,
+  wanted: boolean,
+  opaqueRows: boolean,
+): Promise<{ reader: SnapshotReader<unknown>; close: () => Promise<void> } | null> {
+  if (!wanted) return null;
+
+  try {
+    const handle = await openArchiveReader<unknown>({
+      root,
+      // With `--schema` the archived rows are read as opaque JSON, exactly as the disk store reads
+      // them: an archive validated as price-board rows would refuse a foreign collector's captures.
+      ...(opaqueRows ? { parseRow: validateOpaqueRow } : {}),
+    });
+    return { reader: handle.reader, close: handle.close };
+  } catch (error) {
+    if (error instanceof ArchiveNotUsableError) {
+      console.error(`\n  ${error.message}\n`);
+      process.exit(2);
+    }
+    throw error;
+  }
+}
+
+/**
  * The domain to measure: a schema file if one was named, otherwise the built-in price board.
  *
  * Nothing about the default path changes when no file is given — it is the same object the watcher
@@ -542,6 +618,7 @@ async function main(): Promise<void> {
   const stagedBreak = stagedBreakFromArgv();
   const schemaPath = schemaPathFromArgv();
   const schema = await resolveSchema(schemaPath);
+  const wantArchive = archiveFromArgv();
 
   if (collectors.length === 0) {
     console.error(`\nno snapshots in ${dir}. Run the collectors first, or check out the committed fixtures.\n`);
@@ -563,6 +640,16 @@ async function main(): Promise<void> {
 
   if (schemaPath !== null) console.log(schemaBanner(schema, schemaPath));
 
+  // Opened before the loop and closed after it: the driver holds a socket pool, and the process
+  // does not exit while it is up.
+  const archive = await openArchive(root, wantArchive, schemaPath !== null);
+  if (archive !== null) {
+    console.log(
+      `\n${DIM}  baseline source ${BOLD}the MongoDB archive${RESET}${DIM} — the nights below are read ` +
+        `from it, not from ${dir}/.\n  The capture under test is still tonight's, off this disk.${RESET}`,
+    );
+  }
+
   // Without `--schema` every row is validated as a `ProductRow`, exactly as it always has been.
   // With one, a row only has to be a JSON object and the schema's paths are the sole claim about
   // its shape — which is what lets this read a store written by a collector we have never seen.
@@ -575,7 +662,14 @@ async function main(): Promise<void> {
   let anyStale = false;
 
   for (const collectorId of collectors) {
-    const result = await evaluateLatest(store, collectors, collectorId, stagedBreak, schema);
+    const result = await evaluateLatest(
+      store,
+      collectors,
+      collectorId,
+      stagedBreak,
+      schema,
+      archive?.reader ?? null,
+    );
 
     console.log(`\n${BOLD}  ${collectorId}${RESET}`);
     if ('skipped' in result) {
@@ -583,12 +677,16 @@ async function main(): Promise<void> {
       continue;
     }
 
-    const { snapshot, baseline, status, drift, plausibility, freshness } = result;
+    const { snapshot, baseline, window, status, drift, plausibility, freshness } = result;
     const rows = snapshot.rows.length;
     console.log(
       `  ${DIM}snapshot ${snapshot.snapshotId} · captured ${snapshot.capturedAt} · status ${snapshot.status} · ${rows} rows` +
-        `${baseline === null ? ' · no baseline yet' : ''}${RESET}\n`,
+        `${baseline === null ? ' · no baseline yet' : ''}${RESET}`,
     );
+    // Printed on every run, with or without --archive. "Normal" is only as meaningful as the
+    // history behind it, and a reader who cannot see how many nights that was — or which store
+    // they came from — cannot tell a 90-night baseline from a 2-night one.
+    console.log(`  ${DIM}baseline ${describeBaselineWindow(window)}${RESET}\n`);
 
     console.log(renderSideBySide(status, drift));
     console.log(`\n  ${summarise(status, drift)}`);
@@ -606,6 +704,7 @@ async function main(): Promise<void> {
   }
 
   console.log('');
+  await archive?.close();
   // Non-zero when something was detected, so `npm run watch:once || notify` is the whole cron
   // line. Nothing needs to parse the output above.
   //

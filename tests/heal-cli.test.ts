@@ -37,6 +37,9 @@ describe('parseOptions', () => {
     expect(options.force).toBe(false);
     expect(options.autoApprove).toBe(false);
     expect(options.window).toBe(BASELINE_WINDOW);
+    // The baseline comes from this disk unless asked otherwise, so a clone with no MONGODB_URI
+    // behaves exactly as it did before the archive existed.
+    expect(options.archive).toBe(false);
     expect(options.root).toBeUndefined();
     expect(options.maxPageLoads).toBeUndefined();
     expect(options.timeout).toBeUndefined();
@@ -53,10 +56,12 @@ describe('parseOptions', () => {
       '--force',
       '--auto-approve',
       '--go',
+      '--archive',
     ]);
 
     expect(options).toEqual({
       root: 'fixtures/snapshots',
+      archive: true,
       collector: REAL_COLLECTOR,
       window: 3,
       prompt: 'observed 9699000, expected 96990, cause: a divide by 100 that is not there',

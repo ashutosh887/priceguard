@@ -31,6 +31,7 @@ import type { Baseline, ProductRow, Snapshot, Verdict, Watcher } from '../core/t
 import { verdictClassOf } from '../core/types.js';
 import {
   buildHealPrompt,
+  CollectorIdChangedError,
   createTerminalApprover,
   estimateLoopCost,
   HealRefusedError,
@@ -40,8 +41,25 @@ import {
 } from '../heal/index.js';
 import type { HealOutcome, HealPrompt } from '../heal/index.js';
 import { isSyntheticCollectorId } from '../replay/index.js';
-import { BASELINE_WINDOW, SnapshotStore, computeBaseline, sortedByCapturedAt } from '../store/index.js';
+import {
+  BASELINE_WINDOW,
+  SnapshotStore,
+  computeBaseline,
+  describeBaselineWindow,
+  sortedByCapturedAt,
+  windowFromArchive,
+  windowFromHistory,
+} from '../store/index.js';
+import type { BaselineWindow, SnapshotReader } from '../store/index.js';
 import { createDriftWatcher, createPlausibilityWatcher } from '../watch/index.js';
+import {
+  archiveFlagHelp,
+  noLedgerConfigured,
+  openArchiveIfConfigured,
+  recordHealIdChange,
+  recordHealResult,
+} from './archive-seam.js';
+import type { ArchiveHandle } from './archive-seam.js';
 import { repoRoot } from './paths.js';
 
 /** Where real captures land. */
@@ -78,6 +96,7 @@ Usage: npm run heal -- [options]
                          attaches preview_result only to an awaiting_approval envelope
   --go                   actually run it. Without this nothing is invoked, nothing is
                          billed, and no template is touched
+${archiveFlagHelp(23).split('\n').map((line) => `  ${line}`).join('\n')}
   --help
 
 Exit codes: 0 planned or healed · 1 rejected, not fixed, or failed · 2 bad input or refused.
@@ -87,6 +106,8 @@ export class UsageError extends Error {}
 
 export interface Options {
   root: string | undefined;
+  /** `--archive`: compute the baseline over the archive rather than this disk. */
+  archive: boolean;
   collector: string | undefined;
   window: number;
   prompt: string | undefined;
@@ -102,6 +123,7 @@ export function parseOptions(argv: string[]): Options | 'help' {
     args: argv,
     options: {
       root: { type: 'string' },
+      archive: { type: 'boolean', default: false },
       collector: { type: 'string' },
       window: { type: 'string' },
       prompt: { type: 'string' },
@@ -119,6 +141,7 @@ export function parseOptions(argv: string[]): Options | 'help' {
 
   return {
     root: values.root,
+    archive: values.archive === true,
     collector: values.collector ?? process.env['BRIGHTDATA_COLLECTOR_ID'] ?? undefined,
     window: numeric('--window', values.window, BASELINE_WINDOW),
     prompt: values.prompt,
@@ -257,6 +280,8 @@ interface Plan {
   broken: Snapshot;
   healthy: Snapshot | undefined;
   baseline: Baseline | null;
+  /** Which store the baseline nights came from, and how many. Printed before anything is spent. */
+  window: BaselineWindow;
   /** Both readings, printed side by side; `trigger` is the one the loop acts on. */
   drift: Verdict;
   value: Verdict;
@@ -272,7 +297,12 @@ interface Plan {
  * allowed into its own baseline quietly redefines normal, and the heal would then be prompted
  * with evidence that had already forgiven the break.
  */
-async function buildPlan(options: Options, root: string): Promise<Plan> {
+async function buildPlan(
+  options: Options,
+  root: string,
+  /** `--archive`: the reader the baseline nights come from, when they do not come from disk. */
+  archive: SnapshotReader | null,
+): Promise<Plan> {
   const dir = chooseStore(root, options.root);
   const collectorId = resolveCollectorId(dir, options.collector);
   const store = new SnapshotStore(dir);
@@ -281,7 +311,14 @@ async function buildPlan(options: Options, root: string): Promise<Plan> {
   const broken = history[history.length - 1];
   if (broken === undefined) throw new UsageError(`No captures for ${collectorId} under ${dir}.`);
 
-  const baseline = baselineFor(history.slice(0, -1), options.window);
+  // The capture under test is always the newest one on this disk — that is the break somebody is
+  // paying to repair. `--archive` changes only where the nights it is compared against come from,
+  // which is the whole difference between "normal" meaning last week and meaning last quarter.
+  const window =
+    archive === null
+      ? windowFromHistory(history, options.window)
+      : await windowFromArchive(archive, broken, options.window);
+  const baseline = baselineFor(window.nights, options.window);
   const urls = verifyUrls(root, collectorId, history);
 
   // Two watchers, deliberately not three. `row-freshness` is not a heal trigger: a capture that
@@ -307,8 +344,12 @@ async function buildPlan(options: Options, root: string): Promise<Plan> {
   // Drift alone would have offered the capture of 18 Aug 19:00 as the model of correctness: 19
   // rows, no nulls, and every price a hundred times too large. Teaching a heal to reproduce the
   // break it is being paid to repair is the one outcome worse than not healing at all.
-  const healthy = history
-    .slice(0, -1)
+  // Searched over whatever history is in hand: everything on disk before tonight on the default
+  // path, and the archived window when `--archive` supplied one. More history means a better chance
+  // of finding a night that scores clean on both watchers, which is what the prompt's worked
+  // example is for.
+  const examples = archive === null ? history.slice(0, -1) : window.nights;
+  const healthy = [...examples]
     .reverse()
     .find((snapshot) => {
       if (snapshot.rows.length === 0) return false;
@@ -327,7 +368,7 @@ async function buildPlan(options: Options, root: string): Promise<Plan> {
         })
       : suppliedPrompt(options.prompt);
 
-  return { collectorId, broken, healthy, baseline, ...verdicts, trigger, urls, prompt };
+  return { collectorId, broken, healthy, baseline, window, ...verdicts, trigger, urls, prompt };
 }
 
 /**
@@ -357,7 +398,7 @@ function triggerFor(
  * inside a single capture to cross-check a price against.
  */
 async function peerRows(
-  store: SnapshotStore,
+  store: SnapshotReader,
   collectors: readonly string[],
   self: string,
 ): Promise<ProductRow[]> {
@@ -445,6 +486,7 @@ function renderPlan(plan: Plan): string {
     `  capture     ${plan.broken.snapshotId} ${DIM}· ${plan.broken.capturedAt} · status ` +
       `${plan.broken.status} · ${plan.broken.rows.length} rows${RESET}`,
     `  baseline    ${baselineLine(plan.baseline)}`,
+    `  nights      ${describeBaselineWindow(plan.window)}`,
     `  example     ${plan.healthy?.snapshotId ?? 'none — no earlier capture scores clean on both watchers'}`,
     `  verify      ${plan.urls.urls.length} URLs from ${plan.urls.source}`,
     '',
@@ -520,7 +562,31 @@ async function main(): Promise<number> {
   }
 
   const root = repoRoot();
-  const plan = await buildPlan(parsed, root);
+
+  // `--archive` is the only thing on this path that opens the archive *before* the loop, and it
+  // refuses rather than falling back to the nights on this disk: a baseline that quietly answered
+  // a question about seven nights when ninety were asked for is the failure this project exists to
+  // catch. The ledger write after the loop opens its own connection when there is none.
+  let archive: ArchiveHandle | null = null;
+  if (parsed.archive) {
+    const opened = await openArchiveIfConfigured({ root, flag: '--archive' });
+    if ('unavailable' in opened) {
+      process.stderr.write(`\n  ${RED}${opened.unavailable}${RESET}\n\n`);
+      return 2;
+    }
+    archive = opened;
+  }
+
+  try {
+    return await execute(parsed, root, archive);
+  } finally {
+    // The driver keeps a socket pool open and the process will not exit while it is up.
+    await archive?.close().catch(() => undefined);
+  }
+}
+
+async function execute(parsed: Options, root: string, archive: ArchiveHandle | null): Promise<number> {
+  const plan = await buildPlan(parsed, root, archive?.reader ?? null);
 
   write(renderPlan(plan));
   write(renderPrompt(plan.prompt, plan.trigger));
@@ -567,13 +633,120 @@ async function main(): Promise<number> {
     return 2;
   }
 
-  const result = await runHealLoop({
-    ...common,
-    ...(parsed.autoApprove ? { autoApprove: true } : { approver: createTerminalApprover() }),
-  });
+  // Fixed before the first billed call, and part of the ledger event's id: a night can hold more
+  // than one attempt, and each is its own row.
+  const startedAt = new Date().toISOString();
+
+  let result;
+  try {
+    result = await runHealLoop({
+      ...common,
+      ...(parsed.autoApprove ? { autoApprove: true } : { approver: createTerminalApprover() }),
+    });
+  } catch (error) {
+    // The one failure worth recording from a catch block. `CollectorIdChangedError` is fatal by
+    // design, so there is no result to translate — and it is the only event that could ever
+    // falsify the claim this project is built on. A column of `collectorIdChanged: false` means
+    // nothing unless a `true` was writable.
+    if (error instanceof CollectorIdChangedError) {
+      await intoLedger({
+        root,
+        handle: archive,
+        record: (handle) =>
+          recordHealIdChange(handle, {
+            collectorIdBefore: error.expected,
+            observed: error.observed,
+            startedAt,
+            recordedAt: new Date().toISOString(),
+            trigger: plan.trigger.verdict.watcher,
+            prompt: plan.prompt.text,
+            pageLoads: cost.remaining.max,
+          }),
+      });
+    }
+    throw error;
+  }
 
   write(`\n${renderHealResult(result)}\n`);
+
+  // Recorded after the loop, never before it: the row describes what happened, and it is written
+  // whether the heal worked, was rejected or fell over. `--record-heal` by hand was the only writer
+  // until now, which made the thesis a claim recorded by the person making it.
+  await intoLedger({
+    root,
+    handle: archive,
+    record: (handle) =>
+      recordHealResult(handle, {
+        result,
+        trigger: plan.trigger.verdict.watcher,
+        startedAt,
+        recordedAt: new Date().toISOString(),
+      }),
+  });
+
   return exitCodeFor(result.outcome);
+}
+
+/**
+ * Writes one event to the heal ledger, and cannot fail the heal.
+ *
+ * Auto-skips when no archive is configured, which is the normal case on a fresh clone — and says so,
+ * because a heal that recorded nothing and mentioned nothing is indistinguishable from one that
+ * recorded silently. Reuses the `--archive` connection when there is one and opens (and closes) its
+ * own when there is not, so `npm run heal --go` on a machine with `MONGODB_URI` set records the
+ * attempt without being asked twice.
+ *
+ * Every failure here is a warning, never an exit code. A heal spends credits and rewrites a live
+ * template; losing one to a logging error would be indefensible. Exported with its IO injected for
+ * exactly that reason — the guarantee is worth a test that does not need a cluster to prove.
+ */
+export interface LedgerWrite {
+  root: string;
+  /** The `--archive` connection when there is one. Left open for whoever opened it to close. */
+  handle: ArchiveHandle | null;
+  record: (handle: ArchiveHandle) => Promise<{ recorded: boolean; note: string }>;
+  out?: (line: string) => void;
+  err?: (line: string) => void;
+  /** Injected so the suite never needs a cluster or the driver. */
+  open?: (options: {
+    root: string;
+    absentMessage: string;
+  }) => Promise<ArchiveHandle | { unavailable: string }>;
+}
+
+export async function intoLedger(options: LedgerWrite): Promise<{ recorded: boolean; note: string }> {
+  const out = options.out ?? write;
+  const err = options.err ?? ((line: string) => void process.stderr.write(`${line}\n`));
+  const open = options.open ?? openArchiveIfConfigured;
+
+  let opened: ArchiveHandle | null = null;
+  let target = options.handle;
+
+  try {
+    if (target === null) {
+      const attempt = await open({ root: options.root, absentMessage: noLedgerConfigured() });
+      if ('unavailable' in attempt) {
+        const note = `not recorded: ${attempt.unavailable}`;
+        out(`  ${DIM}${note}${RESET}`);
+        return { recorded: false, note };
+      }
+      opened = attempt;
+      target = attempt;
+    }
+
+    const written = await options.record(target);
+    if (written.recorded) out(`  ${GREEN}${written.note}${RESET}`);
+    else err(`  warning: ${written.note}`);
+    return written;
+  } catch (error) {
+    // `recordHealAttempt` already swallows a refused write; this is the braces to its belt. A
+    // connection that dies between opening and writing must not change the exit code either.
+    const note = `could not record this heal: ${(error as Error).message}`;
+    err(`  warning: ${note}`);
+    return { recorded: false, note };
+  } finally {
+    await opened?.close().catch(() => undefined);
+  }
 }
 
 // Run only when invoked as a command. The tests import the parsing and the spend guard directly
