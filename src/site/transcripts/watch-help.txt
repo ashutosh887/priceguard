@@ -3,6 +3,16 @@ Usage: npm run watch:once -- [options]
   --break <mutation-id>   stage a break on the newest capture before any watcher reads it.
                           Every watcher gets the identical mutated snapshot, and the id is
                           named on screen so nobody mistakes it for something the site did.
+  --schema <file>         measure a domain declared in a JSON schema file instead of this
+                          price board — see schemas/README.md. Rows are then read as opaque
+                          JSON and the schema's paths are the only claim about their shape,
+                          so this also works on a collector this repo has never seen.
+  --archive               compute the baseline from the MongoDB archive instead of this
+                          disk. BASELINE_WINDOW is 7 nights, Bright Data deletes batch
+                          results after 16 days and judging runs into September, so the
+                          nights that define "normal" are ones the platform has already
+                          deleted. Needs MONGODB_URI, and refuses rather than falling back
+                          to disk.
   --help
 
 Mutation ids:
@@ -12,4 +22,5 @@ Mutation ids:
   identity price-scaled-100x placeholder-price-repeated
   clearance-at-one-retailer joined-config-mismatch
 
-Exit codes: 0 quiet · 1 extraction break, heal it · 2 bad input · 3 implausible value, look first.
+Exit codes: 0 quiet · 1 extraction break, heal it · 2 bad input · 3 implausible value, look
+first · 4 capture repeats the previous one, check what the URL is serving.

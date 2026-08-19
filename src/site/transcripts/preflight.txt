@@ -1,19 +1,32 @@
+
 [1mpreflight[0m [2m— would this repo survive being handed to a judge right now?[0m
 
   [32mpass[0m  No credential is tracked by git
-        [2mscanned 126 tracked text files[0m
+        [2mscanned 217 tracked text files[0m
         [2mexempt as declared counterexamples: tests/preflight.test.ts[0m
   [32mpass[0m  The internal docs/ folder is not tracked
         [2m0 tracked paths under docs/[0m
   [32mpass[0m  Fixtures a measured claim rests on are in the clone
-        [2m13 fixture snapshots tracked[0m
+        [2m38 fixture snapshots tracked[0m
   [32mpass[0m  Every reported count says where it came from
         [2mevery markdown file reporting counts states its provenance[0m
         [2mexempt as declared counterexamples: tests/preflight.test.ts[0m
   [32mpass[0m  The sponsor is quoted verbatim
         [2mbyte-for-byte against @brightdata/cli@0.3.5's own README[0m
+  [32mpass[0m  `dependencies` in package.json is empty
+        [2m0 runtime dependencies; optional: mongodb[0m
+  [32mpass[0m  Only src/archive/ and src/cli/archive.ts import `mongodb`
+        [2msrc/archive/** and src/cli/archive.ts only[0m
+        [2mexempt as declared counterexamples: tests/preflight.test.ts[0m
+  [32mpass[0m  Outside src/archive/, the archive is only imported dynamically or as a type
+        [2mevery reference outside the archive is type-only or dynamically loaded[0m
+        [2mexempt as declared counterexamples: tests/preflight.test.ts[0m
+  [32mpass[0m  Nothing reachable from `npm run build` imports the archive
+        [2m69 modules reachable from src/cli/site.ts, none under src/archive/[0m
+  [32mpass[0m  Every `npm run` command in the README exists in package.json
+        [2m17 commands named, all present[0m
   [32mpass[0m  Every reference pins @brightdata/cli@0.3.5
-        [2m10 references, all @0.3.5[0m
+        [2m15 references, all @0.3.5[0m
         [2mexempt as declared counterexamples: tests/preflight.test.ts[0m
   [32mpass[0m  No code path uses --legacy-output
         [2m0 occurrences under src/[0m
@@ -22,5 +35,12 @@
         [2m7 keys documented[0m
   [32mpass[0m  The README names the command that regenerates its number
         [2mREADME.md cites `npm run replay`[0m
+  [33mwarn[0m  No unfilled placeholder is left in the README
+        [2m<!-- DEMO_VIDEO_URL --> is still unfilled[0m
+        [1m→[0m Fill it or delete the sentence around it. CLAUDE.md makes this a submission gate: it must return nothing before you submit.
+  [33mwarn[0m  The test count in the README matches the suite
+        [2mREADME says 870 tests; `npm test` runs 954[0m
+        [1m→[0m Say 954. It is the easiest number in the document for a judge to check.
 
-[32m[1mclean[0m — 9 checks, nothing to fix.
+[33m[1m2 weak[0m — nothing disqualifying. Fix before submitting, not before committing.
+

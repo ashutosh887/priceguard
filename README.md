@@ -61,7 +61,7 @@ npm run heldout                               # the real number: archived Croma 
 npm run replay                                # the staged harness: 17 conditions, three watchers
 npm run board -- --root fixtures/live         # the real board, from committed captures
 npm run watch:once -- --break rows-halved     # stage a break, watch one watcher sleep through it
-npm test                                      # 870 tests
+npm test                                      # 954 tests
 ```
 
 Run them one at a time: `watch:once --break` exits 1 by design — a staged break *should* fire the
@@ -365,21 +365,21 @@ defines is below.
 | Command | What it does | Spends credits |
 |---|---|---|
 | `npm run board` | Serves the price board on `127.0.0.1:4173`, rebuilt per request. `--root`, `--json`, `--html` | no |
-| `npm run watch:once` | Runs both watchers over the latest capture and prints their verdicts side by side. `--break <id>` stages one of 17 conditions | no |
+| `npm run watch:once` | Runs all four watchers over the latest capture and prints their verdicts side by side, with the baseline's source and night count on every run. `--break <id>` stages one of 17 conditions; `--archive` takes the baseline from MongoDB instead of this disk | no |
 | `npm run heldout` | The real number — walks the archived Croma corpus, scores both watchers, prints every caveat beside them. **Exits non-zero if drift stops beating status polling** | no |
 | `npm run heldout:build` | Re-derives that corpus from the committed CDX inventories and the Internet Archive. Costs zero Bright Data credits | no |
-| `npm run replay` | The staged harness — 130 trials, both watchers, catch rate and false-alarm rate. **Exits non-zero if drift stops beating status polling** | no |
-| `npm run heal` | Detect → build a specific prompt → surface the diff → approve → verify. Dry by default | **yes**, with `--go` |
+| `npm run replay` | The staged harness — 278 trials in three blocks, every watcher scored on each, catch rate and false-alarm rate beside it. **Exits non-zero unless each block's watcher still beats the ones blind to it** | no |
+| `npm run heal` | Detect → build a specific prompt → surface the diff → approve → verify, recording the heal to the ledger with the collector id before and after. Dry by default; `--archive` baselines from MongoDB | **yes**, with `--go` |
 | `npm run capture` | Runs the three collectors and stores what comes back. Dry by default | **yes**, with `--go` |
 | `npm run import` | Rebuilds a local store from `examples/` or run envelopes | no |
-| `npm run archive` | Pushes captures to MongoDB and pulls them back. Optional | no |
-| `npm run preflight` | Fifteen checks this repo enforces on itself before submission | no |
+| `npm run archive` | Captures and verdicts somewhere that outlives Bright Data's 16-day deletion and one laptop. `--push`/`--pull`, `--baseline` over archived history, `--record-night`/`--record-heal` to the ledger, `--events` to read it back. Optional | no |
+| `npm run preflight` | Sixteen checks this repo enforces on itself before submission | no |
 | `npm run build` | Renders the board to `public/index.html` for deployment | no |
 | `npm run seeds` | Rebuilds the per-retailer seed URL lists and the cross-retailer SKU join | no |
 | `npm run collectors:create` | Generates the three Scraper Studio collectors. Dry by default | **yes**, with `--go` |
 | `npm run budget` | `bdata budget` — the account's USD balance, straight from the CLI | no |
 | `npm run fixtures:generate` | Regenerates the committed synthetic fixtures from their seed | no |
-| `npm test` · `npm run test:watch` · `npm run typecheck` | 870 tests in 22 files, no network. Strict TypeScript | no |
+| `npm test` · `npm run test:watch` · `npm run typecheck` | 954 tests in 23 files, no network. Strict TypeScript | no |
 
 Most take `--help`; `fixtures:generate` does not. Both credit-spending commands refuse outright without
 `BRIGHTDATA_API_KEY` — that guard exists because an audit run spent 39 credits proving it was
@@ -392,8 +392,9 @@ archive`, uses the MongoDB driver to keep captures somewhere that outlives both 
 does fetch it, but nothing else imports it and every command above works with it absent or
 uninstallable. `watch:once` and `board` fall back to committed synthetic fixtures under an
 unmissable banner when no real captures are on disk, so both run on a fresh clone with no API key.
-Nightly is `14 2 * * * cd /path/to/priceguard && npm run watch:once`, which exits non-zero when
-drift fires. `npm run preflight` enforces the submission's own precautions as code — fifteen checks,
+Nightly is [`scripts/nightly-capture.sh`](scripts/nightly-capture.sh) — capture, then the watchers,
+then `--push` and `--record-night`, so a night that fired leaves a queryable row and not just a log
+line. `watch:once` exits non-zero when drift fires. `npm run preflight` enforces the submission's own precautions as code — sixteen checks,
 one of which diffs our quotation of Bright Data against the shipped package's own README, because
 two transcriptions in our internal notes were both subtly wrong.
 
@@ -405,7 +406,7 @@ two transcriptions in our internal notes were both subtly wrong.
 |---|---|
 | `/` | The thesis, and the same collector ten minutes apart with all three health signals reading identically while every price differs 100× |
 | `/board` | The full 21 × 3 grid, per-cell last-confirmed stamps |
-| `/proof` | The measurement — **rendered by calling `replay()` during the build**, so the page cannot disagree with `npm run replay` |
+| `/proof` | The measurement — **rendered by calling `heldOutReport()` and `replay()` during the build**, so the page cannot disagree with `npm run heldout` or `npm run replay` |
 | `/heal` | All 19 rows before and after the repair, joined on product URL rather than position |
 | `/cli` | Every command with its real captured terminal output, ANSI colour intact |
 
@@ -416,7 +417,11 @@ npm run build       # → public/{index,board,proof,heal,cli}.html
 
 Every number on every page is read out of committed files at build time — no database, no API key
 and no Bright Data call at request time — so the live URL and the committed evidence cannot
-disagree, which is the property that matters when the numbers *are* the argument. Live prices per
+disagree, which is the property that matters when the numbers *are* the argument. The pages are
+React and shadcn/ui rendered to static HTML **at build time**, so they ship **no JavaScript at
+all**: nothing on the page can render differently from what the repository holds, and a test
+asserts it rather than trusting it. Where a page is interactive — the provenance behind any price,
+the before/after flip on `/heal` — it is CSS doing it. Live prices per
 visitor are deliberately not offered: each page view would spend credits, and a handful of
 refreshes would drain the budget the demo depends on. Fresh data arrives the honest way — a nightly
 capture is committed and pushed, and the site rebuilds.

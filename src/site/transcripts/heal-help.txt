@@ -15,6 +15,12 @@ Usage: npm run heal -- [options]
                          attaches preview_result only to an awaiting_approval envelope
   --go                   actually run it. Without this nothing is invoked, nothing is
                          billed, and no template is touched
+  --archive              compute the baseline from the MongoDB archive instead of this
+                         disk. BASELINE_WINDOW is 7 nights, Bright Data deletes batch
+                         results after 16 days and judging runs into September, so the
+                         nights that define "normal" are ones the platform has already
+                         deleted. Needs MONGODB_URI, and refuses rather than falling back
+                         to disk.
   --help
 
 Exit codes: 0 planned or healed · 1 rejected, not fixed, or failed · 2 bad input or refused.

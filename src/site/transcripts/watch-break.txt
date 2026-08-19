@@ -1,8 +1,10 @@
+
 [33m  staged break: [1mrows-halved[0m[33m — one retailer's rows disappear entirely[0m
 [2m  Applied to the newest capture before either watcher reads it. Both see the same rows.[0m
 
 [1m  c_msz0s41t1e9x7iko4o[0m
   [2msnapshot run-2026-08-18T18-58-49-643Z~rows-halved · captured 2026-08-18T18:58:49.643Z · status ready · 0 rows · no baseline yet[0m
+  [2mbaseline no nights from this disk — nothing to compare tonight against[0m
 
   [1mstatus-polling[0m                            [1mrow-drift[0m
   ──────────────────────────────────────    ──────────────────────────────────────
@@ -26,9 +28,17 @@
 
   [2mstatus: ready  ·  rowCount: 0  ·  valuesMeasured: yes  ·  pricedRows: 0  · [0m
   [2mcomparableRows: 0  ·  uncomparableRows: 0[0m
+
+  [1mrow-freshness[0m  [2m[data-stale][0m
+  ────────────────────────────────────────────────────────────────────────────
+  [32mfresh[0m
+
+  [2mstatus: ready  ·  rowCount: 0  ·  priorCapture: none — nothing was captured[0m
+  [2mbefore this[0m
 
 [1m  c_msz0s665f574kacpo[0m
   [2msnapshot run-2026-08-18T19-00-42-066Z~rows-halved · captured 2026-08-18T19:00:42.066Z · status ready · 0 rows · no baseline yet[0m
+  [2mbaseline no nights from this disk — nothing to compare tonight against[0m
 
   [1mstatus-polling[0m                            [1mrow-drift[0m
   ──────────────────────────────────────    ──────────────────────────────────────
@@ -53,8 +63,16 @@
   [2mstatus: ready  ·  rowCount: 0  ·  valuesMeasured: yes  ·  pricedRows: 0  · [0m
   [2mcomparableRows: 0  ·  uncomparableRows: 0[0m
 
+  [1mrow-freshness[0m  [2m[data-stale][0m
+  ────────────────────────────────────────────────────────────────────────────
+  [32mfresh[0m
+
+  [2mstatus: ready  ·  rowCount: 0  ·  priorCapture: none — nothing was captured[0m
+  [2mbefore this[0m
+
 [1m  c_msz0s7tt1xi6d8igif[0m
   [2msnapshot run-2026-08-18T19-10-15-134Z~rows-halved · captured 2026-08-18T19:10:15.134Z · status ready · 0 rows[0m
+  [2mbaseline 1 night from this disk, 2026-08-18[0m
 
   [1mstatus-polling[0m                            [1mrow-drift[0m
   ──────────────────────────────────────    ──────────────────────────────────────
@@ -80,3 +98,12 @@
 
   [2mstatus: ready  ·  rowCount: 0  ·  valuesMeasured: yes  ·  pricedRows: 0  · [0m
   [2mcomparableRows: 0  ·  uncomparableRows: 0[0m
+
+  [1mrow-freshness[0m  [2m[data-stale][0m
+  ────────────────────────────────────────────────────────────────────────────
+  [32mfresh[0m
+
+  [2mstatus: ready  ·  rowCount: 0  ·  priorCapture: run-2026-08-18T19-00-14-545Z[0m
+  [2m·  priorCapturedAt: 2026-08-18T19:00:14.545Z  ·  hoursSincePrior: 0.2  · [0m
+  [2mrowsCompared: no — 0 rows < 8[0m
+
