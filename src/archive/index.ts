@@ -11,7 +11,36 @@ export { createMemoryArchive } from './memory.js';
 export type { MemoryArchive, MemoryArchiveOptions } from './memory.js';
 export { ArchiveUnavailableError, openMongoArchive } from './mongo.js';
 export type { MongoArchiveOptions } from './mongo.js';
+export {
+  buildHealEvent,
+  buildNightEvent,
+  classificationOf,
+  describeEvent,
+  healEventId,
+  HEAL_GATES,
+  HEAL_OUTCOMES,
+  nightEventId,
+  nightOf,
+  WATCH_EXIT_MEANINGS,
+} from './ledger.js';
+export type {
+  EventLedger,
+  HealEvent,
+  HealGate,
+  HealOutcome,
+  LedgerEvent,
+  LedgerQuery,
+  LedgerWriteResult,
+  NightClassification,
+  NightEvent,
+} from './ledger.js';
 export { describeConflict, planPush } from './push.js';
 export type { PushPlan } from './push.js';
 export { archiveReader, DEFAULT_READER_CAP } from './reader.js';
-export type { ArchiveConflict, ArchivedSnapshot, PushResult, SnapshotArchive } from './types.js';
+export type {
+  ArchiveConflict,
+  ArchivedSnapshot,
+  DurableArchive,
+  PushResult,
+  SnapshotArchive,
+} from './types.js';

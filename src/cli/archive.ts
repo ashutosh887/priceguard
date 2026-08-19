@@ -21,10 +21,28 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
 
-import { ArchiveUnavailableError, describeConflict, digestOf, openMongoArchive } from '../archive/index.js';
-import type { ArchiveConflict, SnapshotArchive } from '../archive/index.js';
+import {
+  ArchiveUnavailableError,
+  buildHealEvent,
+  buildNightEvent,
+  describeConflict,
+  describeEvent,
+  digestOf,
+  HEAL_GATES,
+  HEAL_OUTCOMES,
+  openMongoArchive,
+} from '../archive/index.js';
+import type {
+  ArchiveConflict,
+  DurableArchive,
+  HealGate,
+  HealOutcome,
+  LedgerEvent,
+} from '../archive/index.js';
 import { loadEnvValue } from '../config/index.js';
-import { SnapshotStore } from '../store/index.js';
+import type { Baseline, Clock, ProductRow, Snapshot, Verdict } from '../core/types.js';
+import { asProductRows, BASELINE_WINDOW, BaselineError, computeBaseline, SnapshotStore } from '../store/index.js';
+import { createDriftWatcher, createPlausibilityWatcher, statusWatcher } from '../watch/index.js';
 import { repoRoot } from './paths.js';
 
 /** Where real captures live once collectors exist. */
@@ -35,33 +53,67 @@ const FIXTURE_STORE = 'fixtures/snapshots';
 /** Captures one `--pull` will materialise unless told otherwise. */
 export const DEFAULT_PULL_LIMIT = 200;
 
-export const USAGE = `
-  npm run archive -- [--push | --pull] [options]
+/** Events `--events` prints unless told otherwise. */
+export const DEFAULT_EVENT_LIMIT = 20;
 
-  Moves captures between the local snapshot store and the MongoDB archive. No Bright Data
-  credits are spent: these are bytes already captured.
+export const USAGE = `
+  npm run archive -- [--push | --pull | --record-night | --record-heal | --events] [options]
+
+  Captures and verdicts, somewhere that outlives Bright Data's 16-day deletion and one laptop.
+  No Bright Data credits are spent: these are bytes already captured.
 
   --push              local store -> archive (default). Idempotent; re-running inserts nothing.
   --pull              archive -> local store. Skips captures already on disk.
+  --record-night      score tonight's capture per collector and write the verdicts to the ledger.
+                      Run by scripts/nightly-capture.sh, after the watchers.
+  --record-heal       write one heal event: the prompt, the gate, the outcome, and whether the
+                      collector id survived. That last one is the hackathon's whole thesis.
+  --events            print the ledger, newest first.
+
   --root <dir>        local store (default: snapshots, falling back to fixtures/snapshots)
   --collector <id>    limit to one collector; checked against the ids that exist
-  --limit <n>         captures one --pull may read per collector (default ${DEFAULT_PULL_LIMIT}).
-                      Every read is bounded: this store is meant to outgrow platform retention.
-  --help
+  --limit <n>         bound on any read (default ${DEFAULT_PULL_LIMIT} for --pull,
+                      ${DEFAULT_EVENT_LIMIT} for --events). Every read is bounded: this store is
+                      meant to outgrow platform retention.
+  --since <iso>       --events: only events recorded at or after this timestamp
+  --kind <night|heal> --events: only one kind
+  --window <n>        --record-night: nights in the baseline window (default ${BASELINE_WINDOW})
+  --exit-code <n>     --record-night: what npm run watch:once returned, recorded beside the
+                      verdicts so the two can be compared
+
+  --gate <status>     --record-heal: ${HEAL_GATES.join(' | ')}
+  --outcome <status>  --record-heal: ${HEAL_OUTCOMES.join(' | ')}
+  --prompt <text>     --record-heal: the prompt the heal was given
+  --page-loads <n>    --record-heal: credits the loop spent
+  --trigger <watcher> --record-heal: whose verdict the loop acted on
+  --collector-after <id>  --record-heal: the collector id afterwards, if it somehow changed
 
   Needs MONGODB_URI in .env. Every other command in this repo works without it.
 
-  Exit codes: 0 moved something · 1 nothing to move · 2 bad input or no archive configured ·
-  3 the archive and this machine disagree (same capture id, different bytes) or a write was refused
+  Exit codes: 0 something moved or was recorded · 1 nothing to move · 2 bad input or no archive
+  configured · 3 the archive and this machine disagree (same capture id, different bytes) or a
+  write was refused
 `;
 
 export class UsageError extends Error {}
 
+export type Mode = 'push' | 'pull' | 'record-night' | 'record-heal' | 'events';
+
 export interface Options {
-  direction: 'push' | 'pull';
+  mode: Mode;
   root: string | undefined;
   collector: string | undefined;
   limit: number;
+  since: string | undefined;
+  kind: LedgerEvent['kind'] | undefined;
+  window: number;
+  exitCode: number | undefined;
+  gate: HealGate | undefined;
+  outcome: HealOutcome | undefined;
+  prompt: string;
+  pageLoads: number | undefined;
+  trigger: string;
+  collectorAfter: string | undefined;
 }
 
 export function parseOptions(argv: string[]): Options | 'help' {
@@ -70,14 +122,7 @@ export function parseOptions(argv: string[]): Options | 'help' {
   // usage block until the rest of the line is valid is the least helpful moment to be strict.
   if (argv.includes('--help')) return 'help';
 
-  let values: {
-    push?: boolean;
-    pull?: boolean;
-    root?: string;
-    collector?: string;
-    limit?: string;
-    help?: boolean;
-  };
+  let values: Record<string, string | boolean | undefined>;
 
   try {
     ({ values } = parseArgs({
@@ -85,39 +130,102 @@ export function parseOptions(argv: string[]): Options | 'help' {
       options: {
         push: { type: 'boolean' },
         pull: { type: 'boolean' },
+        'record-night': { type: 'boolean' },
+        'record-heal': { type: 'boolean' },
+        events: { type: 'boolean' },
         root: { type: 'string' },
         collector: { type: 'string' },
         limit: { type: 'string' },
+        since: { type: 'string' },
+        kind: { type: 'string' },
+        window: { type: 'string' },
+        'exit-code': { type: 'string' },
+        gate: { type: 'string' },
+        outcome: { type: 'string' },
+        prompt: { type: 'string' },
+        'page-loads': { type: 'string' },
+        trigger: { type: 'string' },
+        'collector-after': { type: 'string' },
         help: { type: 'boolean' },
       },
       strict: true,
-    }));
+    }) as { values: Record<string, string | boolean | undefined> });
   } catch (error) {
     // `parseArgs` throws on an unknown flag. Left unwrapped it reached the top-level catch and
     // exited 1 — "nothing to move" — for what is a typo, which the usage block calls a 2.
     throw new UsageError(`${error instanceof Error ? error.message : String(error)}\n  See --help.`);
   }
 
-  if (values.help === true) return 'help';
-  if (values.push === true && values.pull === true) {
-    throw new UsageError('pick one of --push or --pull, not both.');
+  const modes: Mode[] = (['push', 'pull', 'record-night', 'record-heal', 'events'] as const).filter(
+    (mode) => values[mode] === true,
+  );
+  if (modes.length > 1) {
+    throw new UsageError(`pick one of ${modes.map((mode) => `--${mode}`).join(', ')} — not several.`);
+  }
+  const mode = modes[0] ?? 'push';
+
+  const kind = text(values['kind']);
+  if (kind !== undefined && kind !== 'night' && kind !== 'heal') {
+    throw new UsageError(`--kind takes night or heal, not ${JSON.stringify(kind)}.`);
+  }
+
+  const gate = text(values['gate']);
+  if (gate !== undefined && !HEAL_GATES.includes(gate as HealGate)) {
+    throw new UsageError(`--gate takes one of ${HEAL_GATES.join(', ')}, not ${JSON.stringify(gate)}.`);
+  }
+  const outcome = text(values['outcome']);
+  if (outcome !== undefined && !HEAL_OUTCOMES.includes(outcome as HealOutcome)) {
+    throw new UsageError(`--outcome takes one of ${HEAL_OUTCOMES.join(', ')}, not ${JSON.stringify(outcome)}.`);
+  }
+
+  if (mode === 'record-heal') {
+    // A heal event with no outcome records that something happened and refuses to say what, which
+    // is worse than no event: the ledger is read to make claims from.
+    if (text(values['collector']) === undefined) throw new UsageError('--record-heal needs --collector.');
+    if (gate === undefined) throw new UsageError(`--record-heal needs --gate (${HEAL_GATES.join(' | ')}).`);
+    if (outcome === undefined) throw new UsageError(`--record-heal needs --outcome (${HEAL_OUTCOMES.join(' | ')}).`);
   }
 
   return {
-    direction: values.pull === true ? 'pull' : 'push',
-    root: values.root,
-    collector: values.collector,
-    limit: parseLimit(values.limit),
+    mode,
+    root: text(values['root']),
+    collector: text(values['collector']),
+    limit: positiveInteger(values['limit'], mode === 'events' ? DEFAULT_EVENT_LIMIT : DEFAULT_PULL_LIMIT, '--limit'),
+    since: text(values['since']),
+    kind,
+    window: positiveInteger(values['window'], BASELINE_WINDOW, '--window'),
+    exitCode: wholeNumber(values['exit-code'], '--exit-code'),
+    gate: gate as HealGate | undefined,
+    outcome: outcome as HealOutcome | undefined,
+    prompt: text(values['prompt']) ?? '',
+    pageLoads: wholeNumber(values['page-loads'], '--page-loads'),
+    trigger: text(values['trigger']) ?? 'unspecified',
+    collectorAfter: text(values['collector-after']),
   };
 }
 
-function parseLimit(raw: string | undefined): number {
-  if (raw === undefined) return DEFAULT_PULL_LIMIT;
-  const limit = Number(raw);
-  if (!Number.isInteger(limit) || limit <= 0) {
-    throw new UsageError(`--limit takes a positive whole number, not ${JSON.stringify(raw)}.`);
+function text(value: string | boolean | undefined): string | undefined {
+  return typeof value === 'string' && value !== '' ? value : undefined;
+}
+
+function positiveInteger(raw: string | boolean | undefined, fallback: number, flag: string): number {
+  const value = text(raw);
+  if (value === undefined) return fallback;
+  const parsed = Number(value);
+  if (!Number.isInteger(parsed) || parsed <= 0) {
+    throw new UsageError(`${flag} takes a positive whole number, not ${JSON.stringify(value)}.`);
   }
-  return limit;
+  return parsed;
+}
+
+function wholeNumber(raw: string | boolean | undefined, flag: string): number | undefined {
+  const value = text(raw);
+  if (value === undefined) return undefined;
+  const parsed = Number(value);
+  if (!Number.isInteger(parsed) || parsed < 0) {
+    throw new UsageError(`${flag} takes a whole number, not ${JSON.stringify(value)}.`);
+  }
+  return parsed;
 }
 
 /**
@@ -159,9 +267,11 @@ export interface ArchiveDeps {
   /** Reads configuration. Injected so the suite never needs a `.env`. */
   env?: (key: string) => string | null;
   /** Opens the archive. Injected so the suite never needs a cluster or the driver. */
-  openArchive?: (uri: string, dbName: string) => Promise<SnapshotArchive>;
+  openArchive?: (uri: string, dbName: string) => Promise<DurableArchive>;
   out?: (text: string) => void;
   err?: (text: string) => void;
+  /** Injected so a recorded event's timestamp is deterministic under test. */
+  now?: Clock;
 }
 
 /**
@@ -212,10 +322,28 @@ async function execute(argv: string[], deps: ArchiveDeps): Promise<number> {
   const openArchive = deps.openArchive ?? openMongoArchive;
   const archive = await openArchive(uri, dbName);
 
+  const context: Context = {
+    archive,
+    store,
+    storeRoot,
+    out,
+    err,
+    now: deps.now ?? (() => new Date()),
+  };
+
   try {
-    return parsed.direction === 'push'
-      ? await push(parsed, { archive, store, storeRoot, out, err })
-      : await pull(parsed, { archive, store, storeRoot, out, err });
+    switch (parsed.mode) {
+      case 'push':
+        return await push(parsed, context);
+      case 'pull':
+        return await pull(parsed, context);
+      case 'record-night':
+        return await recordNight(parsed, context);
+      case 'record-heal':
+        return await recordHeal(parsed, context);
+      case 'events':
+        return await printEvents(parsed, context);
+    }
   } finally {
     // Always, on every path: the driver keeps a socket pool open and the process does not exit
     // while it is up.
@@ -224,11 +352,12 @@ async function execute(argv: string[], deps: ArchiveDeps): Promise<number> {
 }
 
 interface Context {
-  archive: SnapshotArchive;
+  archive: DurableArchive;
   store: SnapshotStore;
   storeRoot: string;
   out: (text: string) => void;
   err: (text: string) => void;
+  now: Clock;
 }
 
 async function push(options: Options, context: Context): Promise<number> {
@@ -342,6 +471,205 @@ async function pull(options: Options, context: Context): Promise<number> {
   // Symmetry with --push, which the usage block always claimed and only push implemented: a pull
   // that moved nothing is "nothing to move", not success.
   return written === 0 ? 1 : 0;
+}
+
+
+/* ------------------------------------------------------------------ the ledger -- */
+
+/**
+ * Tonight's verdicts, per collector, into the ledger.
+ *
+ * Run by `scripts/nightly-capture.sh` after the watchers, not from inside `watch.ts`: that command
+ * is on every default path and must never import the archive, let alone the driver. So the nightly
+ * script runs the watchers for the human-readable output and then runs this, which scores the same
+ * capture from the same store and persists the result.
+ *
+ * The verdicts are recomputed here rather than parsed out of the watcher's stdout — a log format is
+ * not an interface — and `--exit-code` carries what `watch:once` actually returned, so the two can
+ * be compared afterwards instead of one being assumed from the other.
+ */
+async function recordNight(options: Options, context: Context): Promise<number> {
+  const { archive, store, storeRoot, out, err, now } = context;
+  const available = await collectorDirectories(storeRoot);
+
+  if (options.collector !== undefined && !available.includes(options.collector)) {
+    err(`\n  no collector ${options.collector} under ${storeRoot}/.\n\n`);
+    return 2;
+  }
+  const collectorIds = options.collector !== undefined ? [options.collector] : available;
+  if (collectorIds.length === 0) {
+    err(`\n  nothing under ${storeRoot}/ to score.\n\n`);
+    return 1;
+  }
+
+  const recordedAt = now().toISOString();
+  const events: LedgerEvent[] = [];
+
+  for (const collectorId of collectorIds) {
+    // window + 1: the newest capture is the one under test, and the baseline is the nights before
+    // it. A break allowed into its own baseline quietly redefines normal.
+    const history = await store.recent(collectorId, options.window + 1);
+    const captured = history[history.length - 1];
+    if (captured === undefined) {
+      out(`  ${collectorId.padEnd(24)} no captures stored\n`);
+      continue;
+    }
+
+    const baseline = baselineOf(history.slice(0, -1));
+    const verdicts = evaluateAll(captured, baseline, await peerRowsFor(store, available, collectorId));
+    const event = buildNightEvent({
+      snapshot: captured,
+      baseline,
+      verdicts,
+      recordedAt,
+      exitCode: options.exitCode ?? null,
+    });
+
+    events.push(event);
+    out(`  ${describeEvent(event)}\n`);
+  }
+
+  if (events.length === 0) {
+    err('\n  nothing to record: no collector had a capture.\n\n');
+    return 1;
+  }
+
+  const written = await archive.ledger.record(events);
+  out(
+    `\n  recorded ${written.inserted} night(s); ${written.updated} re-evaluated` +
+      `${options.exitCode === undefined ? '' : `; watch:once exited ${options.exitCode}`}.\n\n`,
+  );
+  return 0;
+}
+
+/** The rolling baseline over the nights before tonight, or null when there is not enough history. */
+function baselineOf(history: Snapshot[]): Baseline | null {
+  if (history.length === 0) return null;
+  try {
+    return computeBaseline(history);
+  } catch (error) {
+    // "Not enough usable history yet" is a state the watchers already handle by taking a null
+    // baseline. It is not a failure of the night.
+    if (error instanceof BaselineError) return null;
+    throw error;
+  }
+}
+
+/**
+ * Every watcher's reading of one capture.
+ *
+ * The same three the nightly run prints. Constructed here rather than imported as a list because
+ * `src/watch/` deliberately exports factories, and the plausibility watcher needs its peer rows.
+ */
+function evaluateAll(
+  captured: Snapshot,
+  baseline: Baseline | null,
+  peerRows: readonly ProductRow[],
+): Verdict[] {
+  const watchers = [
+    statusWatcher,
+    createDriftWatcher(),
+    createPlausibilityWatcher({ peerRows: [...peerRows] }),
+  ];
+  return watchers.map((watcher) => watcher.evaluate(captured, baseline));
+}
+
+/**
+ * The newest capture from every *other* collector, as read-only context.
+ *
+ * `scraper create` builds a template from one page, so this project runs one collector per retailer
+ * and a single capture holds one retailer's rows — there is nothing inside it to cross-check a price
+ * against. Peers vote on the median for a SKU and are never themselves the subject of a finding.
+ */
+async function peerRowsFor(
+  store: SnapshotStore,
+  collectors: readonly string[],
+  self: string,
+): Promise<ProductRow[]> {
+  const rows: ProductRow[] = [];
+
+  for (const collectorId of collectors) {
+    if (collectorId === self) continue;
+    const history = await store.recent(collectorId, 1);
+    const latest = history[history.length - 1];
+    if (latest === undefined || latest.status !== 'ready') continue;
+    const priced = asProductRows(latest.rows);
+    if (priced === null) continue;
+    rows.push(...priced);
+  }
+  return rows;
+}
+
+/**
+ * One heal attempt into the ledger.
+ *
+ * A separate invocation rather than a hook inside `npm run heal`, for the same boundary reason:
+ * the heal command is a default path and may not import the archive. The seam is deliberate — the
+ * loop prints what it did, and this records it.
+ */
+async function recordHeal(options: Options, context: Context): Promise<number> {
+  const { archive, out, now } = context;
+  // Checked in `parseOptions`; narrowed here.
+  if (options.collector === undefined || options.gate === undefined || options.outcome === undefined) {
+    throw new UsageError('--record-heal needs --collector, --gate and --outcome.');
+  }
+
+  const startedAt = now().toISOString();
+  const event = buildHealEvent({
+    collectorIdBefore: options.collector,
+    collectorIdAfter: options.collectorAfter ?? options.collector,
+    startedAt,
+    recordedAt: startedAt,
+    trigger: options.trigger,
+    prompt: options.prompt,
+    gate: options.gate,
+    outcome: options.outcome,
+    pageLoads: options.pageLoads ?? null,
+  });
+
+  const written = await archive.ledger.record([event]);
+  out(`  ${describeEvent(event)}\n`);
+  out(
+    `\n  recorded ${written.inserted} heal event(s); ${written.skipped} already held.\n` +
+      `  The collector id ${event.collectorIdChanged ? 'CHANGED, which contradicts the whole thesis' : 'is unchanged, which is the thesis'}.\n\n`,
+  );
+  return written.inserted === 0 ? 1 : 0;
+}
+
+/**
+ * The ledger, newest first.
+ *
+ * The summary line is the point of the whole collection: how many heals this system has done, and
+ * in how many of them the collector id survived. That is the hackathon's claim, and here it is a
+ * count rather than a sentence.
+ */
+async function printEvents(options: Options, context: Context): Promise<number> {
+  const { archive, out, err } = context;
+
+  const query = {
+    limit: options.limit,
+    ...(options.collector === undefined ? {} : { collectorId: options.collector }),
+    ...(options.kind === undefined ? {} : { kind: options.kind }),
+    ...(options.since === undefined ? {} : { since: options.since }),
+  };
+  const events = await archive.ledger.recent(query);
+
+  if (events.length === 0) {
+    err('\n  the ledger holds nothing matching that. Run `npm run archive -- --record-night`.\n\n');
+    return 1;
+  }
+
+  for (const event of events) out(`  ${describeEvent(event)}\n`);
+
+  const heals = events.filter((event) => event.kind === 'heal');
+  const changed = heals.filter((event) => event.kind === 'heal' && event.collectorIdChanged);
+  const quiet = events.filter((event) => event.kind === 'night' && event.classification === 'quiet');
+
+  out(
+    `\n  ${events.length} event(s): ${events.length - heals.length} night(s), ${quiet.length} of them quiet; ` +
+      `${heals.length} heal(s), collector id changed in ${changed.length}.\n\n`,
+  );
+  return 0;
 }
 
 function reportTrouble(options: {

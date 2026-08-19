@@ -26,6 +26,13 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   ArchiveUnavailableError,
   archiveReader,
+  buildHealEvent,
+  buildNightEvent,
+  classificationOf,
+  describeEvent,
+  healEventId,
+  nightEventId,
+  nightOf,
   canonicalJson,
   createMemoryArchive,
   createRedactor,
@@ -35,8 +42,8 @@ import {
   planPush,
   REDACTED,
 } from '../src/archive/index.js';
-import type { SnapshotArchive } from '../src/archive/index.js';
-import type { ProductRow, Snapshot } from '../src/core/types.js';
+import type { MemoryArchive, NightEvent } from '../src/archive/index.js';
+import type { Baseline, ProductRow, Snapshot, Verdict } from '../src/core/types.js';
 import {
   DEFAULT_PULL_LIMIT,
   UsageError,
@@ -44,7 +51,7 @@ import {
   parseOptions,
   run,
 } from '../src/cli/archive.js';
-import { MalformedSnapshotError, SnapshotStore } from '../src/store/index.js';
+import { BASELINE_WINDOW, MalformedSnapshotError, SnapshotStore } from '../src/store/index.js';
 
 const COLLECTOR = 'c_morning_price_line';
 const OTHER = 'c_evening_price_line';
@@ -86,7 +93,7 @@ function nights(count: number, overrides: Partial<Snapshot> = {}): Snapshot[] {
 }
 
 /** Everything `run` needs, with the archive and the environment supplied rather than found. */
-function deps(archive: SnapshotArchive, root: string, env: Record<string, string | null> = {}) {
+function deps(archive: MemoryArchive, root: string, env: Record<string, string | null> = {}) {
   const stdout: string[] = [];
   const stderr: string[] = [];
 
@@ -101,6 +108,8 @@ function deps(archive: SnapshotArchive, root: string, env: Record<string, string
       openArchive: async () => archive,
       out: (text: string) => void stdout.push(text),
       err: (text: string) => void stderr.push(text),
+      // Fixed, so a recorded event's timestamps are assertable.
+      now: () => new Date('2026-08-09T03:00:00.000Z'),
     },
   };
 }
@@ -407,17 +416,61 @@ describe('parseOptions', () => {
 
     expect(options).not.toBe('help');
     if (options === 'help') return;
-    expect(options).toEqual({ direction: 'push', root: undefined, collector: undefined, limit: DEFAULT_PULL_LIMIT });
+    expect(options).toMatchObject({
+      mode: 'push',
+      root: undefined,
+      collector: undefined,
+      limit: DEFAULT_PULL_LIMIT,
+      window: BASELINE_WINDOW,
+      exitCode: undefined,
+    });
   });
 
   it('reads every flag it documents', () => {
-    const options = parseOptions(['--pull', '--root', 'snapshots', '--collector', COLLECTOR, '--limit', '5']);
+    const options = parseOptions([
+      '--pull', '--root', 'snapshots', '--collector', COLLECTOR, '--limit', '5', '--since', '2026-08-01T00:00:00.000Z',
+    ]);
 
-    expect(options).toEqual({ direction: 'pull', root: 'snapshots', collector: COLLECTOR, limit: 5 });
+    expect(options).toMatchObject({
+      mode: 'pull',
+      root: 'snapshots',
+      collector: COLLECTOR,
+      limit: 5,
+      since: '2026-08-01T00:00:00.000Z',
+    });
   });
 
-  it('refuses both directions at once', () => {
+  it('reads the ledger flags too', () => {
+    const options = parseOptions([
+      '--record-heal', '--collector', COLLECTOR, '--gate', 'approved', '--outcome', 'healed',
+      '--prompt', 'observed 9699000, expected 96990', '--page-loads', '12', '--trigger', 'value-plausibility',
+    ]);
+
+    expect(options).toMatchObject({
+      mode: 'record-heal',
+      gate: 'approved',
+      outcome: 'healed',
+      prompt: 'observed 9699000, expected 96990',
+      pageLoads: 12,
+      trigger: 'value-plausibility',
+    });
+  });
+
+  it('refuses two modes at once', () => {
     expect(() => parseOptions(['--push', '--pull'])).toThrow(UsageError);
+    expect(() => parseOptions(['--events', '--record-night'])).toThrow(UsageError);
+  });
+
+  it('refuses a heal event that would record that something happened without saying what', () => {
+    expect(() => parseOptions(['--record-heal'])).toThrow(/needs --collector/);
+    expect(() => parseOptions(['--record-heal', '--collector', COLLECTOR])).toThrow(/needs --gate/);
+    expect(() => parseOptions(['--record-heal', '--collector', COLLECTOR, '--gate', 'approved'])).toThrow(/needs --outcome/);
+  });
+
+  it('refuses a gate, outcome or kind it does not know', () => {
+    expect(() => parseOptions(['--record-heal', '--collector', COLLECTOR, '--gate', 'maybe', '--outcome', 'healed'])).toThrow(UsageError);
+    expect(() => parseOptions(['--record-heal', '--collector', COLLECTOR, '--gate', 'approved', '--outcome', 'fine'])).toThrow(UsageError);
+    expect(() => parseOptions(['--events', '--kind', 'nights'])).toThrow(UsageError);
   });
 
   it('turns an unknown flag into a usage error rather than an unexplained exit 1', () => {
@@ -498,7 +551,7 @@ describe('npm run archive', () => {
     const context = deps(createMemoryArchive(), root);
 
     expect(await run(['--push', '--pull'], context.options)).toBe(2);
-    expect(context.err()).toContain('not both');
+    expect(context.err()).toContain('not several');
   });
 
   it('exits 2 when the driver is missing, and says how to install it', async () => {
@@ -711,5 +764,330 @@ describe('npm run archive', () => {
       expect(await store.list(COLLECTOR)).toEqual([]);
       expect(archive.closes).toBe(1);
     });
+  });
+});
+
+// ---------------------------------------------------------------------------
+// The event ledger
+// ---------------------------------------------------------------------------
+
+function makeVerdict(overrides: Partial<Verdict> = {}): Verdict {
+  return {
+    watcher: 'row-drift',
+    snapshotId: 'snap-09',
+    fired: false,
+    reasons: [],
+    evidence: { rows: 20 },
+    ...overrides,
+  };
+}
+
+const BASELINE: Baseline = {
+  collectorId: COLLECTOR,
+  sampleIds: ['snap-06', 'snap-07', 'snap-08'],
+  rowCount: { mean: 20, stdDev: 0.5, min: 19, max: 21 },
+  rowCountByGroup: {},
+  nullRate: { price: 0 },
+  computedAt: '2026-08-09T03:00:00.000Z',
+};
+
+describe('the ledger schema', () => {
+  it('keys a night on the collector and the night, so a re-run does not duplicate it', () => {
+    expect(nightEventId(COLLECTOR, '2026-08-09')).toBe(`night:${COLLECTOR}:2026-08-09`);
+    expect(nightOf('2026-08-09T02:14:00.000Z')).toBe('2026-08-09');
+  });
+
+  it('keys a heal on the moment it started, because a night can hold two attempts', () => {
+    expect(healEventId(COLLECTOR, '2026-08-09T03:00:00.000Z')).toBe(`heal:${COLLECTOR}:2026-08-09T03:00:00.000Z`);
+  });
+
+  it('refuses an event id built from an unsafe collector id', () => {
+    expect(() => nightEventId('a:b', '2026-08-09')).toThrow();
+  });
+
+  it('names the night after the strongest signal that fired, the way the exit code does', () => {
+    expect(classificationOf([makeVerdict()])).toBe('quiet');
+    expect(classificationOf([makeVerdict({ fired: true })])).toBe('extraction-break');
+    expect(
+      classificationOf([
+        makeVerdict({ fired: true, watcher: 'value-plausibility', kind: 'value-implausible' }),
+      ]),
+    ).toBe('value-implausible');
+    // A break outranks an implausible value: there is nothing to trust in a broken run's numbers.
+    expect(
+      classificationOf([
+        makeVerdict({ fired: true }),
+        makeVerdict({ fired: true, watcher: 'value-plausibility', kind: 'value-implausible' }),
+      ]),
+    ).toBe('extraction-break');
+  });
+
+  it('records every watcher verbatim, plus what the nightly run exited with', () => {
+    const event = buildNightEvent({
+      snapshot: makeSnapshot(9),
+      baseline: BASELINE,
+      verdicts: [makeVerdict(), makeVerdict({ watcher: 'status-polling' })],
+      recordedAt: '2026-08-09T03:00:00.000Z',
+      exitCode: 1,
+    });
+
+    expect(event).toMatchObject({
+      kind: 'night',
+      night: '2026-08-09',
+      collectorId: COLLECTOR,
+      snapshotId: 'snap-09',
+      rowCount: 2,
+      classification: 'quiet',
+      nightly: { exitCode: 1, meaning: 'extraction break, heal it' },
+    });
+    expect(event.verdicts.map((verdict) => verdict.watcher)).toEqual(['row-drift', 'status-polling']);
+    expect(event.baseline).toEqual({ sampleSize: 3, rowCountMean: 20, computedAt: BASELINE.computedAt });
+  });
+
+  it('records "no baseline yet" as null rather than inventing one', () => {
+    const event = buildNightEvent({
+      snapshot: makeSnapshot(1),
+      baseline: null,
+      verdicts: [],
+      recordedAt: '2026-08-01T03:00:00.000Z',
+      exitCode: null,
+    });
+
+    expect(event.baseline).toBeNull();
+    expect(event.nightly).toEqual({ exitCode: null, meaning: 'not recorded' });
+  });
+
+  it('makes the hackathon thesis a field: the collector id survived the heal', () => {
+    const event = buildHealEvent({
+      collectorIdBefore: COLLECTOR,
+      collectorIdAfter: COLLECTOR,
+      startedAt: '2026-08-09T03:00:00.000Z',
+      recordedAt: '2026-08-09T03:00:00.000Z',
+      trigger: 'value-plausibility',
+      prompt: 'observed 9699000, expected 96990',
+      gate: 'approved',
+      outcome: 'healed',
+      pageLoads: 12,
+    });
+
+    expect(event.collectorIdChanged).toBe(false);
+    expect(event.prompt.length).toBe('observed 9699000, expected 96990'.length);
+    expect(describeEvent(event)).toContain('id unchanged');
+  });
+
+  it('would report a changed id rather than hide it, which is what makes the claim falsifiable', () => {
+    const event = buildHealEvent({
+      collectorIdBefore: COLLECTOR,
+      collectorIdAfter: 'c_something_else',
+      startedAt: '2026-08-09T03:00:00.000Z',
+      recordedAt: '2026-08-09T03:00:00.000Z',
+      trigger: 'row-drift',
+      prompt: '',
+      gate: 'approved',
+      outcome: 'healed',
+      pageLoads: null,
+    });
+
+    expect(event.collectorIdChanged).toBe(true);
+    expect(describeEvent(event)).toContain('id CHANGED');
+  });
+});
+
+describe('the ledger', () => {
+  const night = (overrides: Partial<NightEvent> = {}): NightEvent => ({
+    ...buildNightEvent({
+      snapshot: makeSnapshot(9),
+      baseline: null,
+      verdicts: [makeVerdict()],
+      recordedAt: '2026-08-09T03:00:00.000Z',
+      exitCode: 0,
+    }),
+    ...overrides,
+  });
+
+  it('re-evaluates a night rather than duplicating it, and keeps when it was first recorded', async () => {
+    const archive = createMemoryArchive();
+
+    const first = await archive.ledger.record([night()]);
+    const second = await archive.ledger.record([
+      night({ recordedAt: '2026-08-09T04:00:00.000Z', rowCount: 0, classification: 'extraction-break' }),
+    ]);
+
+    expect(first).toEqual({ inserted: 1, updated: 0, skipped: 0 });
+    expect(second).toEqual({ inserted: 0, updated: 1, skipped: 0 });
+
+    const [held] = await archive.ledger.recent({ limit: 10 });
+    expect(held).toMatchObject({ classification: 'extraction-break', firstRecordedAt: '2026-08-09T03:00:00.000Z' });
+  });
+
+  it('never rewrites a heal, because a heal is an attempt that happened', async () => {
+    const archive = createMemoryArchive();
+    const heal = buildHealEvent({
+      collectorIdBefore: COLLECTOR,
+      collectorIdAfter: COLLECTOR,
+      startedAt: '2026-08-09T03:00:00.000Z',
+      recordedAt: '2026-08-09T03:00:00.000Z',
+      trigger: 'row-drift',
+      prompt: 'first',
+      gate: 'approved',
+      outcome: 'healed',
+      pageLoads: 12,
+    });
+
+    await archive.ledger.record([heal]);
+    const again = await archive.ledger.record([{ ...heal, outcome: 'failed' as const }]);
+
+    expect(again).toEqual({ inserted: 0, updated: 0, skipped: 1 });
+    const [held] = await archive.ledger.recent({ limit: 10, kind: 'heal' });
+    expect(held).toMatchObject({ outcome: 'healed' });
+  });
+
+  it('reads newest first, filtered and bounded', async () => {
+    const archive = createMemoryArchive();
+    await archive.ledger.record([
+      night({ _id: 'night:a:2026-08-07', collectorId: 'a', night: '2026-08-07', recordedAt: '2026-08-07T03:00:00.000Z' }),
+      night({ _id: 'night:a:2026-08-08', collectorId: 'a', night: '2026-08-08', recordedAt: '2026-08-08T03:00:00.000Z' }),
+      night({ _id: 'night:b:2026-08-09', collectorId: 'b', night: '2026-08-09', recordedAt: '2026-08-09T03:00:00.000Z' }),
+    ]);
+
+    expect((await archive.ledger.recent({ limit: 10 })).map((event) => event._id)).toEqual([
+      'night:b:2026-08-09',
+      'night:a:2026-08-08',
+      'night:a:2026-08-07',
+    ]);
+    expect(await archive.ledger.recent({ limit: 1 })).toHaveLength(1);
+    expect(await archive.ledger.recent({ limit: 10, collectorId: 'a' })).toHaveLength(2);
+    expect(await archive.ledger.recent({ limit: 10, since: '2026-08-08T00:00:00.000Z' })).toHaveLength(2);
+    expect(await archive.ledger.recent({ limit: 10, kind: 'heal' })).toEqual([]);
+    expect(await archive.ledger.recent({ limit: 0 })).toEqual([]);
+  });
+});
+
+describe('npm run archive -- --record-night', () => {
+  let root = '';
+  let store: SnapshotStore;
+
+  beforeEach(async () => {
+    root = await mkdtemp(path.join(tmpdir(), 'priceguard-ledger-'));
+    store = new SnapshotStore(path.join(root, 'snapshots'));
+  });
+  afterEach(async () => {
+    await rm(root, { recursive: true, force: true });
+  });
+
+  it('scores the newest capture per collector and writes one event each', async () => {
+    for (const snapshot of nights(9)) await store.save(snapshot);
+    await store.save(makeSnapshot(9, { collectorId: OTHER, snapshotId: 'other-09' }));
+    const archive = createMemoryArchive();
+    const context = deps(archive, root);
+
+    expect(await run(['--record-night', '--exit-code', '0'], context.options)).toBe(0);
+
+    const events = await archive.ledger.recent({ limit: 10 });
+    expect(events).toHaveLength(2);
+    expect(events.map((event) => event.collectorId).sort()).toEqual([OTHER, COLLECTOR].sort());
+    const [first] = events;
+    expect(first?.kind).toBe('night');
+    if (first?.kind !== 'night') return;
+    // Every watcher's reading, not a summary of them.
+    expect(first.verdicts.map((verdict) => verdict.watcher).sort()).toEqual(
+      ['row-drift', 'status-polling', 'value-plausibility'].sort(),
+    );
+    expect(first.nightly).toEqual({ exitCode: 0, meaning: 'quiet' });
+    expect(archive.closes).toBe(1);
+  });
+
+  it('records a null baseline on the first night rather than refusing to record', async () => {
+    await store.save(makeSnapshot(1));
+    const archive = createMemoryArchive();
+
+    expect(await run(['--record-night'], deps(archive, root).options)).toBe(0);
+
+    const [event] = await archive.ledger.recent({ limit: 1 });
+    expect(event?.kind === 'night' ? event.baseline : 'wrong shape').toBeNull();
+  });
+
+  it('classifies a night the drift watcher fires on', async () => {
+    for (const snapshot of nights(8)) await store.save(snapshot);
+    // Tonight: ready, no error, no rows — the break a status poller sleeps through.
+    await store.save(makeSnapshot(9, { rows: [] }));
+    const archive = createMemoryArchive();
+
+    await run(['--record-night', '--exit-code', '1'], deps(archive, root).options);
+
+    const [event] = await archive.ledger.recent({ limit: 1 });
+    expect(event?.kind === 'night' ? event.classification : 'wrong shape').toBe('extraction-break');
+  });
+
+  it('exits 1 when there is nothing to score', async () => {
+    const context = deps(createMemoryArchive(), root);
+
+    expect(await run(['--record-night'], context.options)).toBe(1);
+    expect(context.err()).toContain('nothing under');
+  });
+});
+
+describe('npm run archive -- --record-heal and --events', () => {
+  let root = '';
+
+  beforeEach(async () => {
+    root = await mkdtemp(path.join(tmpdir(), 'priceguard-heal-'));
+  });
+  afterEach(async () => {
+    await rm(root, { recursive: true, force: true });
+  });
+
+  it('records a heal and says out loud that the collector id survived it', async () => {
+    const archive = createMemoryArchive();
+    const context = deps(archive, root);
+
+    const code = await run(
+      ['--record-heal', '--collector', COLLECTOR, '--gate', 'approved', '--outcome', 'healed',
+       '--prompt', 'observed 9699000, expected 96990', '--page-loads', '12', '--trigger', 'value-plausibility'],
+      context.options,
+    );
+
+    expect(code).toBe(0);
+    expect(context.out()).toContain('is unchanged, which is the thesis');
+    const [event] = await archive.ledger.recent({ limit: 1, kind: 'heal' });
+    expect(event).toMatchObject({ collectorIdChanged: false, trigger: 'value-plausibility', pageLoads: 12 });
+  });
+
+  it('exits 1 rather than 0 when the same attempt is recorded twice', async () => {
+    const archive = createMemoryArchive();
+    const argv = ['--record-heal', '--collector', COLLECTOR, '--gate', 'dry-run', '--outcome', 'planned'];
+
+    expect(await run(argv, deps(archive, root).options)).toBe(0);
+    expect(await run(argv, deps(archive, root).options)).toBe(1);
+  });
+
+  it('prints the ledger newest first and counts the claim at the bottom', async () => {
+    const archive = createMemoryArchive();
+    await run(['--record-heal', '--collector', COLLECTOR, '--gate', 'approved', '--outcome', 'healed'], deps(archive, root).options);
+    const context = deps(archive, root);
+
+    expect(await run(['--events'], context.options)).toBe(0);
+    expect(context.out()).toContain('1 heal(s), collector id changed in 0');
+  });
+
+  it('exits 1 on an empty ledger', async () => {
+    const context = deps(createMemoryArchive(), root);
+
+    expect(await run(['--events'], context.options)).toBe(1);
+    expect(context.err()).toContain('the ledger holds nothing');
+  });
+
+  it('filters by kind and by collector', async () => {
+    const archive = createMemoryArchive();
+    await run(['--record-heal', '--collector', COLLECTOR, '--gate', 'approved', '--outcome', 'healed'], deps(archive, root).options);
+
+    const heals = deps(archive, root);
+    expect(await run(['--events', '--kind', 'heal'], heals.options)).toBe(0);
+
+    const nightsOnly = deps(archive, root);
+    expect(await run(['--events', '--kind', 'night'], nightsOnly.options)).toBe(1);
+
+    const other = deps(archive, root);
+    expect(await run(['--events', '--collector', OTHER], other.options)).toBe(1);
   });
 });

@@ -15,6 +15,7 @@
  */
 
 import type { ProductRow, Snapshot } from '../core/types.js';
+import type { EventLedger } from './ledger.js';
 
 /** One capture as the archive holds it, plus what it takes to find it again. */
 export interface ArchivedSnapshot<TRow = ProductRow> {
@@ -107,4 +108,16 @@ export interface SnapshotArchive<TRow = ProductRow> {
   collectorIds(): Promise<string[]>;
 
   close(): Promise<void>;
+}
+
+/**
+ * The archive plus its event ledger, on one connection.
+ *
+ * Two collections, one client: the captures, and what the watchers said about them. They are
+ * exposed together because they are opened together and closed together — and because the pair is
+ * the actual answer to "why MongoDB": evidence that outlives Bright Data's 16-day deletion, and a
+ * verdict history that outlives a gitignored log file.
+ */
+export interface DurableArchive<TRow = ProductRow> extends SnapshotArchive<TRow> {
+  readonly ledger: EventLedger;
 }

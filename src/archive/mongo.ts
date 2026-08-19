@@ -29,13 +29,18 @@ import type { ProductRow, Snapshot } from '../core/types.js';
 import { MalformedSnapshotError, validateProductRow, validateSnapshot } from '../store/index.js';
 import type { RowValidator } from '../store/index.js';
 import { createRedactor, documentId } from './identity.js';
+import type { EventLedger, LedgerEvent, LedgerQuery, LedgerWriteResult } from './ledger.js';
 import { planPush } from './push.js';
-import type { ArchivedSnapshot, PushResult, SnapshotArchive } from './types.js';
+import type { ArchivedSnapshot, DurableArchive, PushResult } from './types.js';
 
 const COLLECTION = 'snapshots';
+const EVENTS = 'events';
 
 /** Same shape the disk store keeps: `<collectorId>/<capturedAt>-<snapshotId>`, sorted by capture time. */
 const HISTORY_INDEX = { collectorId: 1, capturedAt: 1 } as const;
+
+/** How the ledger is read: one collector's events, newest first. */
+const LEDGER_INDEX = { collectorId: 1, recordedAt: -1 } as const;
 
 export class ArchiveUnavailableError extends Error {
   constructor(message: string, options?: { cause?: unknown }) {
@@ -73,7 +78,7 @@ export async function openMongoArchive<TRow = ProductRow>(
   uri: string,
   dbName: string,
   options: MongoArchiveOptions<TRow> = {},
-): Promise<SnapshotArchive<TRow>> {
+): Promise<DurableArchive<TRow>> {
   const parseRow = options.parseRow ?? (validateProductRow as RowValidator<TRow>);
   const redact = createRedactor(uri);
 
@@ -101,9 +106,9 @@ export async function openMongoArchive<TRow = ProductRow>(
     );
   }
 
-  const collection = client
-    .db(dbName)
-    .collection<ArchivedSnapshot<TRow> & { _id: string }>(COLLECTION);
+  const database = client.db(dbName);
+  const collection = database.collection<ArchivedSnapshot<TRow> & { _id: string }>(COLLECTION);
+  const events = database.collection<LedgerEvent>(EVENTS);
 
   // Everything from here to the returned object runs inside this try: a throw between a
   // successful `connect()` and the caller receiving something with a `close()` on it leaks the
@@ -111,6 +116,7 @@ export async function openMongoArchive<TRow = ProductRow>(
   try {
     if (!indexedDatabases.has(dbName)) {
       await collection.createIndex(HISTORY_INDEX);
+      await events.createIndex(LEDGER_INDEX);
       indexedDatabases.add(dbName);
     }
   } catch (error) {
@@ -145,7 +151,81 @@ export async function openMongoArchive<TRow = ProductRow>(
   const read = (document: ArchivedSnapshot<TRow> & { _id: string }): Snapshot<TRow> =>
     validateSnapshot(document.snapshot, `archive:${dbName}.${COLLECTION}#${document._id}`, parseRow);
 
+  /**
+   * The ledger, on the same client.
+   *
+   * Nights upsert — a re-run of the nightly script re-evaluates the same night and the later
+   * reading wins, with `firstRecordedAt` kept so the re-record is visible. Heals insert once and
+   * are never rewritten, the same rule the captures follow.
+   */
+  const ledger: EventLedger = {
+    async record(entries: readonly LedgerEvent[]): Promise<LedgerWriteResult> {
+      if (entries.length === 0) return { inserted: 0, updated: 0, skipped: 0 };
+
+      return guard('write to the event ledger', async () => {
+        const nights = entries.filter((entry) => entry.kind === 'night');
+        const heals = entries.filter((entry) => entry.kind === 'heal');
+        const result: LedgerWriteResult = { inserted: 0, updated: 0, skipped: 0 };
+
+        if (nights.length > 0) {
+          const written = await events.bulkWrite(
+            nights.map((entry) => ({
+              updateOne: {
+                filter: { _id: entry._id },
+                update: {
+                  $set: entry,
+                  $setOnInsert: { firstRecordedAt: entry.recordedAt },
+                },
+                upsert: true,
+              },
+            })),
+            { ordered: false },
+          );
+          result.inserted += written.upsertedCount;
+          result.updated += written.modifiedCount;
+        }
+
+        if (heals.length > 0) {
+          const written = await events.bulkWrite(
+            heals.map((entry) => ({
+              updateOne: {
+                filter: { _id: entry._id },
+                update: { $setOnInsert: { ...entry, firstRecordedAt: entry.recordedAt } },
+                upsert: true,
+              },
+            })),
+            { ordered: false },
+          );
+          result.inserted += written.upsertedCount;
+          result.skipped += heals.length - written.upsertedCount;
+        }
+
+        return result;
+      });
+    },
+
+    async recent(query: LedgerQuery): Promise<LedgerEvent[]> {
+      if (query.limit <= 0) return [];
+      return guard('read the event ledger', async () => {
+        const filter: Record<string, unknown> = {};
+        if (query.collectorId !== undefined) filter['collectorId'] = query.collectorId;
+        if (query.kind !== undefined) filter['kind'] = query.kind;
+        if (query.since !== undefined) filter['recordedAt'] = { $gte: query.since };
+
+        const documents = await events
+          .find(filter, { sort: { recordedAt: -1 }, limit: query.limit })
+          .toArray();
+        // Anything that is not one of the two shapes this repo writes is dropped rather than
+        // handed on: the ledger is read to make claims from, so an unrecognised document is a
+        // document nobody can vouch for.
+        return documents.filter((document) => document.kind === 'night' || document.kind === 'heal');
+      });
+    },
+  };
+
   return {
+    ledger,
+
     async push(snapshots: readonly Snapshot<TRow>[]): Promise<PushResult> {
       if (snapshots.length === 0) return { inserted: 0, skipped: 0, conflicts: [], failures: [] };
 

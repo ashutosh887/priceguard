@@ -17,8 +17,9 @@ import type { ProductRow, Snapshot } from '../core/types.js';
 import { validateProductRow, validateSnapshot } from '../store/index.js';
 import type { RowValidator } from '../store/index.js';
 import { digestOf, documentId } from './identity.js';
+import type { EventLedger, LedgerEvent, LedgerQuery, LedgerWriteResult } from './ledger.js';
 import { planPush } from './push.js';
-import type { ArchivedSnapshot, PushResult, SnapshotArchive } from './types.js';
+import type { ArchivedSnapshot, DurableArchive, PushResult } from './types.js';
 
 export interface MemoryArchiveOptions<TRow> {
   /** Captures the archive already holds. Written straight in, digests computed. */
@@ -33,7 +34,7 @@ export interface MemoryArchiveOptions<TRow> {
   rejectWrite?: (document: ArchivedSnapshot<TRow>) => string | null;
 }
 
-export interface MemoryArchive<TRow = ProductRow> extends SnapshotArchive<TRow> {
+export interface MemoryArchive<TRow = ProductRow> extends DurableArchive<TRow> {
   /** How many times `close()` was called. Asserting the `finally` needs this. */
   readonly closes: number;
   /** Everything held, in insertion order. */
@@ -50,6 +51,7 @@ export function createMemoryArchive<TRow = ProductRow>(
 ): MemoryArchive<TRow> {
   const parseRow = options.parseRow ?? (validateProductRow as RowValidator<TRow>);
   const documents = new Map<string, ArchivedSnapshot<TRow> & { _id: string }>();
+  const entries = new Map<string, LedgerEvent>();
   let closes = 0;
 
   for (const snapshot of options.seed ?? []) {
@@ -72,7 +74,44 @@ export function createMemoryArchive<TRow = ProductRow>(
       .filter((document) => document.collectorId === collectorId)
       .sort((a, b) => (a.capturedAt < b.capturedAt ? -1 : a.capturedAt > b.capturedAt ? 1 : 0));
 
+  // The same two write semantics the Mongo ledger implements, for the same reasons: a night is an
+  // evaluation and can be re-evaluated; a heal is an attempt that happened and is never rewritten.
+  const ledger: EventLedger = {
+    async record(incoming: readonly LedgerEvent[]): Promise<LedgerWriteResult> {
+      const result: LedgerWriteResult = { inserted: 0, updated: 0, skipped: 0 };
+
+      for (const event of incoming) {
+        const held = entries.get(event._id);
+        if (held === undefined) {
+          entries.set(event._id, { ...event, firstRecordedAt: event.recordedAt });
+          result.inserted += 1;
+          continue;
+        }
+        if (event.kind === 'heal') {
+          result.skipped += 1;
+          continue;
+        }
+        entries.set(event._id, { ...event, firstRecordedAt: held.firstRecordedAt ?? held.recordedAt });
+        result.updated += 1;
+      }
+
+      return result;
+    },
+
+    async recent(query: LedgerQuery): Promise<LedgerEvent[]> {
+      if (query.limit <= 0) return [];
+      return [...entries.values()]
+        .filter((event) => query.collectorId === undefined || event.collectorId === query.collectorId)
+        .filter((event) => query.kind === undefined || event.kind === query.kind)
+        .filter((event) => query.since === undefined || event.recordedAt >= query.since)
+        .sort((a, b) => (a.recordedAt < b.recordedAt ? 1 : a.recordedAt > b.recordedAt ? -1 : 0))
+        .slice(0, query.limit);
+    },
+  };
+
   return {
+    ledger,
+
     get closes() {
       return closes;
     },
