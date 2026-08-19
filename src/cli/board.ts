@@ -27,6 +27,7 @@ import {
   syntheticOwnPriceBook,
 } from '../board/index.js';
 import type { OwnPriceBook, OwnPriceSource } from '../board/index.js';
+import { compileStylesheet } from '../site/index.js';
 import type { Snapshot } from '../core/types.js';
 import { isSyntheticCollectorId } from '../replay/index.js';
 import { SnapshotStore } from '../store/index.js';
@@ -281,14 +282,17 @@ async function main(): Promise<number> {
     return 0;
   }
   if (parsed.html) {
-    process.stdout.write(renderBoard(view));
+    process.stdout.write(renderBoard(view, { stylesheet: { css: await compileStylesheet() } }));
     return 0;
   }
 
   const { url } = await startBoardServer({
     host: parsed.host,
     port: parsed.port,
-    page: async () => renderBoard(await buildView(parsed, collectorIds)),
+    page: async () =>
+      renderBoard(await buildView(parsed, collectorIds), {
+        stylesheet: { css: await compileStylesheet() },
+      }),
   });
 
   process.stdout.write(`${banner(view.synthetic, collectorIds.join(', '))}PriceGuard — ${url}\n`);
