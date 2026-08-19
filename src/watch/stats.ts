@@ -1,10 +1,10 @@
-import type { ExtractedField, ProductRow } from '../core/types.js';
+import type { MeasuredRow } from '../core/schema.js';
 
 /** How many rows had `field` extracted as nothing. */
-export function countNulls(rows: readonly ProductRow[], field: ExtractedField): number {
+export function countNulls(rows: readonly MeasuredRow[], field: string): number {
   let nulls = 0;
   for (const row of rows) {
-    const value = row[field];
+    const value = row.fields[field];
     // `undefined` is off-contract but arrives from hand-edited or truncated JSON; treat it as
     // the same failure rather than silently scoring it as a successful extraction.
     if (value === null || value === undefined) nulls += 1;

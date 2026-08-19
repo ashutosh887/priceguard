@@ -119,7 +119,7 @@ const BASELINE: Baseline = {
   collectorId: COLLECTOR,
   sampleIds: ['s_1', 's_2', 's_3', 's_4'],
   rowCount: { mean: 12, stdDev: 0, min: 12, max: 12 },
-  rowCountByRetailer: {
+  rowCountByGroup: {
     croma: { mean: 4, stdDev: 0, min: 4, max: 4 },
     reliance_digital: { mean: 4, stdDev: 0, min: 4, max: 4 },
     vijay_sales: { mean: 4, stdDev: 0, min: 4, max: 4 },

@@ -15,7 +15,9 @@ import type {
   Retailer,
   Snapshot,
 } from '../core/types.js';
-import { EXTRACTED_FIELDS } from '../core/types.js';
+import type { DriftSchema, MeasuredRow } from '../core/schema.js';
+import { byGroup, countRowsByGroup } from '../core/schema.js';
+import { PRICE_BOARD_SCHEMA } from '../core/domains.js';
 import { sortedByCapturedAt } from './chronology.js';
 import { BaselineError } from './errors.js';
 import { ALL_RETAILERS, byRetailer } from './retailers.js';
@@ -64,10 +66,17 @@ export const BASELINE_WINDOW = 7;
  *
  * @param snapshots the window, in any order; results are reported oldest first.
  * @param clock injected so replays and tests produce a deterministic `computedAt`.
+ * @param schema the domain being measured. Defaults to the price board, which is the only one
+ *   this repo ships collectors for; the parameter is what stops the statistics from being about
+ *   retailers rather than about groups.
  * @throws {BaselineError} on an empty window, mixed collectors, a mutated capture, or a
  *   window with no usable snapshot.
  */
-export function computeBaseline(snapshots: Snapshot[], clock: Clock = () => new Date()): Baseline {
+export function computeBaseline<TRow = ProductRow>(
+  snapshots: Snapshot<TRow>[],
+  clock: Clock = () => new Date(),
+  schema: DriftSchema<TRow> = PRICE_BOARD_SCHEMA as DriftSchema<TRow>,
+): Baseline {
   if (snapshots.length === 0) {
     throw new BaselineError('Cannot compute a baseline from an empty window.');
   }
@@ -84,24 +93,24 @@ export function computeBaseline(snapshots: Snapshot[], clock: Clock = () => new 
   }
 
   const rowCounts = usable.map((snapshot) => snapshot.rows.length);
-  const pooledRows = usable.flatMap((snapshot) => snapshot.rows);
+  const pooledRows = usable.flatMap((snapshot) => snapshot.rows).map((row) => schema.project(row));
 
   return {
     collectorId,
     sampleIds: usable.map((snapshot) => snapshot.snapshotId),
     rowCount: countStats(rowCounts),
-    rowCountByRetailer: countStatsByRetailer(usable),
-    nullRate: pooledNullRates(pooledRows),
+    rowCountByGroup: countStatsByGroup(usable, schema),
+    nullRate: pooledNullRates(pooledRows, schema),
     computedAt: clock().toISOString(),
   };
 }
 
 /** A capture that describes a healthy night: it finished, and it produced rows. */
-function isHealthyCapture(snapshot: Snapshot): boolean {
+function isHealthyCapture(snapshot: Snapshot<unknown>): boolean {
   return snapshot.status === 'ready' && snapshot.rows.length > 0;
 }
 
-function assertNoMutatedSnapshots(snapshots: readonly Snapshot[]): void {
+function assertNoMutatedSnapshots(snapshots: readonly Snapshot<unknown>[]): void {
   const mutated = snapshots.filter((snapshot) => snapshot.provenance !== undefined);
   if (mutated.length > 0) {
     throw new BaselineError(
@@ -111,7 +120,7 @@ function assertNoMutatedSnapshots(snapshots: readonly Snapshot[]): void {
   }
 }
 
-function singleCollectorId(snapshots: readonly Snapshot[]): string {
+function singleCollectorId(snapshots: readonly Snapshot<unknown>[]): string {
   const ids = [...new Set(snapshots.map((snapshot) => snapshot.collectorId))].sort();
   const [first] = ids;
   if (first === undefined || ids.length > 1) {
@@ -149,26 +158,20 @@ function singleCollectorId(snapshots: readonly Snapshot[]): string {
  * callers index this record under `noUncheckedIndexedAccess`, and a missing key would read as
  * `undefined` and silently disable the per-retailer rule.
  */
-function countStatsByRetailer(snapshots: readonly Snapshot[]): Record<Retailer, CountStats> {
-  const nightlyCounts = byRetailer<number[]>(() => []);
+function countStatsByGroup<TRow>(
+  snapshots: readonly Snapshot<TRow>[],
+  schema: DriftSchema<TRow>,
+): Record<string, CountStats> {
+  const nightlyCounts = byGroup<number[]>(schema, () => []);
 
   for (const snapshot of snapshots) {
-    const counted = countRowsByRetailer(snapshot);
-    for (const retailer of ALL_RETAILERS) {
-      nightlyCounts[retailer].push(counted[retailer]);
+    const counted = countRowsByGroup(snapshot.rows.map((row) => schema.project(row)), schema);
+    for (const group of schema.groups) {
+      nightlyCounts[group]?.push(counted.get(group) ?? 0);
     }
   }
 
-  return byRetailer((retailer) => countStats(nightlyCounts[retailer]));
-}
-
-/** Rows per retailer in one snapshot; retailers with no rows are present, at 0. */
-function countRowsByRetailer(snapshot: Snapshot): Record<Retailer, number> {
-  const counts = byRetailer(() => 0);
-  for (const row of snapshot.rows) {
-    counts[row.retailer] += 1;
-  }
-  return counts;
+  return byGroup(schema, (group) => countStats(nightlyCounts[group] ?? []));
 }
 
 /**
@@ -179,24 +182,26 @@ function countRowsByRetailer(snapshot: Snapshot): Record<Retailer, number> {
  * very different amounts of evidence, and averaging their rates would give the thin night
  * equal say. Pooling weights each night by the rows it actually contributed.
  */
-function pooledNullRates(rows: readonly ProductRow[]): Record<ExtractedField, number> {
-  const nullCounts: Record<ExtractedField, number> = {
-    title: 0,
-    price: 0,
-    listPrice: 0,
-    currency: 0,
-    inStock: 0,
-  };
+function pooledNullRates(
+  rows: readonly MeasuredRow[],
+  schema: DriftSchema<unknown>,
+): Record<string, number> {
+  const nullCounts: Record<string, number> = Object.fromEntries(
+    schema.fields.map((field) => [field, 0]),
+  );
 
   for (const row of rows) {
-    for (const field of EXTRACTED_FIELDS) {
-      if (row[field] === null) nullCounts[field] += 1;
+    for (const field of schema.fields) {
+      // `undefined` is off-contract but arrives from hand-edited JSON; scoring it as a
+      // successful extraction would hide exactly the failure this rate exists to measure.
+      const value = row.fields[field];
+      if (value === null || value === undefined) nullCounts[field] = (nullCounts[field] ?? 0) + 1;
     }
   }
 
-  const rates: Record<ExtractedField, number> = { ...nullCounts };
-  for (const field of EXTRACTED_FIELDS) {
-    rates[field] = nullCounts[field] / rows.length;
+  const rates: Record<string, number> = {};
+  for (const field of schema.fields) {
+    rates[field] = (nullCounts[field] ?? 0) / rows.length;
   }
   return rates;
 }

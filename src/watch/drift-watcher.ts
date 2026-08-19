@@ -1,18 +1,13 @@
 import type { Baseline, ProductRow, Snapshot, Verdict, Watcher } from '../core/types.js';
-import { EXTRACTED_FIELDS, SEMANTICALLY_OPTIONAL_FIELDS } from '../core/types.js';
+import type { DriftSchema, MeasuredRow } from '../core/schema.js';
+import { countRowsByGroup, measuredFields } from '../core/schema.js';
+import { PRICE_BOARD_SCHEMA } from '../core/domains.js';
 import type { DriftConfig } from './config.js';
 import { resolveDriftConfig } from './config.js';
 import { readPlatformTrouble, toVerdict } from './platform-signals.js';
 import { countNulls, formatRate, rowCountFloor, roundTo } from './stats.js';
 
 const WATCHER_NAME = 'row-drift';
-
-/**
- * Fields the null-rate rule refuses to measure, driven by the shared constant rather than by a
- * special case on a field name here. Held as a `Set<string>` so the membership test stays a plain
- * lookup as the constant grows.
- */
-const UNMEASURED_FIELDS: ReadonlySet<string> = new Set<string>(SEMANTICALLY_OPTIONAL_FIELDS);
 
 /** Evidence keys are strings the demo prints verbatim, so they are built in one place. */
 type Evidence = Record<string, number | string | null>;
@@ -38,16 +33,25 @@ type Evidence = Record<string, number | string | null>;
  *
  * Every threshold comes from `DriftConfig`; see `config.ts` for why each number is what it is.
  */
-export function createDriftWatcher(config?: Partial<DriftConfig>): Watcher {
+export function createDriftWatcher<TRow = ProductRow>(
+  config?: Partial<DriftConfig>,
+  schema: DriftSchema<TRow> = PRICE_BOARD_SCHEMA as DriftSchema<TRow>,
+): Watcher<TRow> {
   const resolved = resolveDriftConfig(config);
 
   return {
     name: WATCHER_NAME,
-    evaluate: (snapshot, baseline) => evaluateDrift(snapshot, baseline, resolved),
+    evaluate: (snapshot, baseline) => evaluateDrift(snapshot, baseline, resolved, schema),
   };
 }
 
-function evaluateDrift(snapshot: Snapshot, baseline: Baseline | null, config: DriftConfig): Verdict {
+function evaluateDrift<TRow>(
+  snapshot: Snapshot<TRow>,
+  baseline: Baseline | null,
+  config: DriftConfig,
+  schema: DriftSchema<TRow>,
+): Verdict {
+  const measured = snapshot.rows.map((row) => schema.project(row));
   const rowCount = snapshot.rows.length;
   const evidence: Evidence = {
     status: snapshot.status,
@@ -102,10 +106,10 @@ function evaluateDrift(snapshot: Snapshot, baseline: Baseline | null, config: Dr
   // to add once the run total has already spoken — three extra lines saying each retailer is also
   // empty is noise in a demo, not evidence.
   if (!emptyOnReady && reasons.length === reasonsBeforeRowCount) {
-    checkRetailerCollapse(snapshot.rows, baseline, config, reasons, evidence);
+    checkGroupCollapse(measured, baseline, config, schema, reasons, evidence);
   }
 
-  checkNullRateSpikes(snapshot, baseline, config, reasons, evidence);
+  checkNullRateSpikes(measured, baseline, config, schema, reasons, evidence);
 
   return toVerdict(WATCHER_NAME, snapshot, reasons, evidence);
 }
@@ -137,15 +141,6 @@ function checkRowCountCollapse(
   }
 }
 
-/** Rows per retailer, including retailers that returned nothing at all. */
-function countRowsByRetailer(rows: readonly ProductRow[]): Map<string, number> {
-  const counts = new Map<string, number>();
-  for (const row of rows) {
-    counts.set(row.retailer, (counts.get(row.retailer) ?? 0) + 1);
-  }
-  return counts;
-}
-
 /**
  * One retailer gone, while the run total looks survivable.
  *
@@ -160,21 +155,22 @@ function countRowsByRetailer(rows: readonly ProductRow[]): Map<string, number> {
  * Iterating the baseline's retailers rather than the snapshot's is the whole point — a retailer
  * that returned nothing does not appear in `rows` at all.
  */
-function checkRetailerCollapse(
-  rows: readonly ProductRow[],
+function checkGroupCollapse(
+  rows: readonly MeasuredRow[],
   baseline: Baseline,
   config: DriftConfig,
+  schema: DriftSchema<unknown>,
   reasons: string[],
   evidence: Evidence,
 ): void {
-  const observedCounts = countRowsByRetailer(rows);
+  const observedCounts = countRowsByGroup(rows, schema);
 
-  for (const [retailer, stats] of Object.entries(baseline.rowCountByRetailer)) {
+  for (const [group, stats] of Object.entries(baseline.rowCountByGroup)) {
     // Too thin to reason about proportionally — and this is also what stops a retailer that has
     // always been absent (mean 0) from firing every single night.
     if (stats.mean < config.minRetailerBaselineMeanRows) continue;
 
-    const observed = observedCounts.get(retailer) ?? 0;
+    const observed = observedCounts.get(group) ?? 0;
     const floor = rowCountFloor(
       stats.mean,
       stats.stdDev,
@@ -184,12 +180,14 @@ function checkRetailerCollapse(
 
     if (observed >= floor) continue;
 
-    evidence[`retailerRowCount.${retailer}`] = observed;
-    evidence[`baselineRetailerMeanRows.${retailer}`] = roundTo(stats.mean, 2);
-    evidence[`retailerRowCountFloor.${retailer}`] = roundTo(floor, 2);
+    const label = schema.groupLabel;
+    const Label = label.charAt(0).toUpperCase() + label.slice(1);
+    evidence[`${label}RowCount.${group}`] = observed;
+    evidence[`baseline${Label}MeanRows.${group}`] = roundTo(stats.mean, 2);
+    evidence[`${label}RowCountFloor.${group}`] = roundTo(floor, 2);
     reasons.push(
-      `${retailer} returned ${observed} rows, baseline mean ${roundTo(stats.mean, 1)} ` +
-        `(floor ${roundTo(floor, 1)}) — its column on the board is blank`,
+      `${group} returned ${observed} rows, baseline mean ${roundTo(stats.mean, 1)} ` +
+        `(floor ${roundTo(floor, 1)}) — ${schema.blankGroupConsequence}`,
     );
   }
 }
@@ -210,13 +208,14 @@ function checkRetailerCollapse(
  * on least — a buyer calls on the live selling price, not on the struck-through one.
  */
 function checkNullRateSpikes(
-  snapshot: Snapshot,
+  rows: readonly MeasuredRow[],
   baseline: Baseline,
   config: DriftConfig,
+  schema: DriftSchema<unknown>,
   reasons: string[],
   evidence: Evidence,
 ): void {
-  const rowCount = snapshot.rows.length;
+  const rowCount = rows.length;
 
   // Too few rows for a rate to mean anything — one null would swing it by double digits.
   if (rowCount < config.minRowsForNullRateCheck) {
@@ -225,12 +224,10 @@ function checkNullRateSpikes(
   }
   evidence['nullRatesMeasured'] = 'yes';
 
-  for (const field of EXTRACTED_FIELDS) {
-    // Some fields are absent as *information*, not as failure — see `SEMANTICALLY_OPTIONAL_FIELDS`
-    // and the note on this function. Driven by the shared constant so the rule stays one edit.
-    if (UNMEASURED_FIELDS.has(field)) continue;
-
-    const nullRows = countNulls(snapshot.rows, field);
+  // Fields absent as *information* rather than failure are dropped by the schema, not special
+  // cased here — see `DriftSchema.optionalFields` and the note on this function.
+  for (const field of measuredFields(schema)) {
+    const nullRows = countNulls(rows, field);
 
     // A real extraction break is systematic. A couple of genuinely odd product pages is not.
     if (nullRows < config.minNullRowsToTrip) continue;

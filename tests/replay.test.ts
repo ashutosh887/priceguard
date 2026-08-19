@@ -60,7 +60,7 @@ function makeBaseline(overrides: Partial<Baseline> = {}): Baseline {
     collectorId: 'c_test',
     sampleIds: ['snap-000'],
     rowCount: { mean: 12, stdDev: 0.5, min: 11, max: 12 },
-    rowCountByRetailer: {
+    rowCountByGroup: {
       croma: perRetailer,
       reliance_digital: perRetailer,
       vijay_sales: perRetailer,

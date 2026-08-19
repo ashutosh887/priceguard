@@ -9,7 +9,7 @@ import { DEFAULT_VERDICT_CLASS } from '../core/types.js';
  * so the two read this signal through the same function rather than through two implementations
  * that could drift apart.
  */
-export function readPlatformTrouble(snapshot: Snapshot): string[] {
+export function readPlatformTrouble(snapshot: Snapshot<unknown>): string[] {
   const reasons: string[] = [];
 
   if (snapshot.status === 'failed') {
@@ -39,7 +39,7 @@ export function readPlatformTrouble(snapshot: Snapshot): string[] {
  */
 export function toVerdict(
   watcher: string,
-  snapshot: Snapshot,
+  snapshot: Snapshot<unknown>,
   reasons: string[],
   evidence: Record<string, number | string | null>,
   kind: VerdictClass = DEFAULT_VERDICT_CLASS,

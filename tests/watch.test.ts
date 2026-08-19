@@ -116,7 +116,7 @@ function makeBaseline(options: BaselineOptions = {}): Baseline {
       min: options.min ?? Math.round(mean - 3),
       max: options.max ?? Math.round(mean + 3),
     },
-    rowCountByRetailer: {
+    rowCountByGroup: {
       croma: options.byRetailer?.croma ?? evenRetailerShare(mean, stdDev),
       reliance_digital: options.byRetailer?.reliance_digital ?? evenRetailerShare(mean, stdDev),
       vijay_sales: options.byRetailer?.vijay_sales ?? evenRetailerShare(mean, stdDev),

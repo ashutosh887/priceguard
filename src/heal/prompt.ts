@@ -308,9 +308,9 @@ function deadRetailers(broken: Snapshot, baseline: Baseline | null): string[] {
   if (baseline === null || broken.rows.length === 0) return [];
 
   const present = new Set<string>(broken.rows.map((row) => row.retailer));
-  return Object.entries(baseline.rowCountByRetailer)
-    .filter(([retailer, stats]) => stats.mean >= MIN_RETAILER_MEAN_TO_NAME && !present.has(retailer))
-    .map(([retailer]) => retailer.replace(/_/g, ' '));
+  return Object.entries(baseline.rowCountByGroup)
+    .filter(([group, stats]) => stats.mean >= MIN_RETAILER_MEAN_TO_NAME && !present.has(group))
+    .map(([group]) => group.replace(/_/g, ' '));
 }
 
 /**

@@ -262,7 +262,7 @@ describe('computeBaseline', () => {
       rowCount: { mean: 4, stdDev: 2, min: 2, max: 6 },
       // Every row in this window is a croma row, so the other two retailers are dark
       // throughout — present as keys, at zero.
-      rowCountByRetailer: {
+      rowCountByGroup: {
         croma: { mean: 4, stdDev: 2, min: 2, max: 6 },
         reliance_digital: { mean: 0, stdDev: 0, min: 0, max: 0 },
         vijay_sales: { mean: 0, stdDev: 0, min: 0, max: 0 },
@@ -362,7 +362,7 @@ describe('computeBaseline', () => {
 // computeBaseline: per-retailer row counts
 // ---------------------------------------------------------------------------
 
-describe('computeBaseline rowCountByRetailer', () => {
+describe('computeBaseline rowCountByGroup', () => {
   /**
    * Four healthy nights, hand-built so every number is exact:
    *
@@ -403,7 +403,7 @@ describe('computeBaseline rowCountByRetailer', () => {
     const baseline = computeBaseline(window(), FIXED_CLOCK);
 
     expect(baseline.rowCount).toEqual({ mean: 5, stdDev: 0, min: 5, max: 5 });
-    expect(baseline.rowCountByRetailer).toEqual({
+    expect(baseline.rowCountByGroup).toEqual({
       croma: { mean: 4, stdDev: 1, min: 3, max: 5 },
       reliance_digital: { mean: 1, stdDev: 1, min: 0, max: 2 },
       vijay_sales: { mean: 0, stdDev: 0, min: 0, max: 0 },
@@ -416,8 +416,8 @@ describe('computeBaseline rowCountByRetailer', () => {
     // reliance_digital delivered 2, 0, 2, 0. Skipping its dark nights would report a mean of
     // 2 with a min of 2 — a retailer that is dark half the time looking flawless. Counting
     // the zeros reports what it actually delivers.
-    expect(baseline.rowCountByRetailer.reliance_digital.mean).toBe(1);
-    expect(baseline.rowCountByRetailer.reliance_digital.min).toBe(0);
+    expect(baseline.rowCountByGroup['reliance_digital']?.mean).toBe(1);
+    expect(baseline.rowCountByGroup['reliance_digital']?.min).toBe(0);
   });
 
   it('keeps a key for a retailer absent from the whole window, at zero', () => {
@@ -425,12 +425,12 @@ describe('computeBaseline rowCountByRetailer', () => {
 
     // Never a single vijay_sales row: the key still exists, so the watcher's lookup is a
     // number rather than `undefined`.
-    expect(Object.keys(baseline.rowCountByRetailer).sort()).toEqual([
+    expect(Object.keys(baseline.rowCountByGroup).sort()).toEqual([
       'croma',
       'reliance_digital',
       'vijay_sales',
     ]);
-    expect(baseline.rowCountByRetailer.vijay_sales).toEqual({
+    expect(baseline.rowCountByGroup.vijay_sales).toEqual({
       mean: 0,
       stdDev: 0,
       min: 0,
@@ -455,7 +455,7 @@ describe('computeBaseline rowCountByRetailer', () => {
     const baseline = computeBaseline(withEmptyNight, FIXED_CLOCK);
 
     expect(baseline.sampleIds).toEqual(['n1', 'n2', 'n3', 'n4']);
-    expect(baseline.rowCountByRetailer).toEqual({
+    expect(baseline.rowCountByGroup).toEqual({
       croma: { mean: 4, stdDev: 1, min: 3, max: 5 },
       reliance_digital: { mean: 1, stdDev: 1, min: 0, max: 2 },
       vijay_sales: { mean: 0, stdDev: 0, min: 0, max: 0 },
@@ -483,7 +483,7 @@ describe('computeBaseline rowCountByRetailer', () => {
     const tonight = mixedRows({ reliance_digital: 6, vijay_sales: 6 });
 
     expect(tonight.length / baseline.rowCount.mean).toBeCloseTo(0.667, 3);
-    expect(baseline.rowCountByRetailer.croma).toEqual({ mean: 6, stdDev: 0, min: 6, max: 6 });
+    expect(baseline.rowCountByGroup.croma).toEqual({ mean: 6, stdDev: 0, min: 6, max: 6 });
   });
 });
 

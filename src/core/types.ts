@@ -74,7 +74,7 @@ export interface SnapshotProvenance {
 }
 
 /** One collector run, as stored. This is the unit the whole system operates on. */
-export interface Snapshot {
+export interface Snapshot<TRow = ProductRow> {
   snapshotId: string;
   collectorId: string;
   /** ISO 8601, UTC. */
@@ -84,7 +84,7 @@ export interface Snapshot {
    * Empty on a `ready` snapshot is the thesis of the project: it means *no rows* or
    * *snapshot expired*, and the platform does not distinguish the two.
    */
-  rows: ProductRow[];
+  rows: TRow[];
   job: JobMeta;
   provenance?: SnapshotProvenance;
 }
@@ -104,16 +104,16 @@ export interface Baseline {
   sampleIds: string[];
   rowCount: CountStats;
   /**
-   * Row count per retailer.
+   * Row count per group — per retailer on the price board.
    *
    * A whole-run count cannot tell a slow site apart from a site whose discovery broke: one of
    * three retailers vanishing costs ~33% of rows, which is inside any drop threshold loose
    * enough to survive an ordinary night. Per retailer the same event is a 100% collapse, and
    * the buyer sees it as a blank column on the board — so it is worth its own rule.
    */
-  rowCountByRetailer: Record<Retailer, CountStats>;
+  rowCountByGroup: Record<string, CountStats>;
   /** Per field, the share of rows where it was `null`, in [0, 1]. */
-  nullRate: Record<ExtractedField, number>;
+  nullRate: Record<string, number>;
   /** ISO 8601, UTC. */
   computedAt: string;
 }
@@ -169,10 +169,10 @@ export function verdictClassOf(verdict: Verdict): VerdictClass {
  * Two implementations ship, and the comparison between them is the submission:
  * the naive status poller every rival builds, and the drift watcher that reads rows.
  */
-export interface Watcher {
+export interface Watcher<TRow = ProductRow> {
   readonly name: string;
   /** `baseline` is `null` before enough history exists to compute one. */
-  evaluate(snapshot: Snapshot, baseline: Baseline | null): Verdict;
+  evaluate(snapshot: Snapshot<TRow>, baseline: Baseline | null): Verdict;
 }
 
 /** A staged break, applied to a stored snapshot offline. */

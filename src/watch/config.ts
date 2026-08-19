@@ -147,7 +147,7 @@ export interface DriftConfig {
    *   here would be a dead number implying a rule that does not run. See the comment on
    *   `checkNullRateSpikes` for the reasoning and for the blind spot it costs us.
    */
-  readonly fieldNullRateMargin: Readonly<Partial<Record<ExtractedField, number>>>;
+  readonly fieldNullRateMargin: Readonly<Record<string, number>>;
 }
 
 /** The defaults. Every number above carries the argument for its value. */
