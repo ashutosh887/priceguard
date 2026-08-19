@@ -7,29 +7,38 @@
  * they delete batch results after 16 days and this is judged in September.
  */
 
-import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { BrightDataCli } from '../brightdata/index.js';
+import { hasApiKey, MissingConfigError } from '../config/index.js';
 import { SnapshotStore } from '../store/index.js';
 import type { Retailer, Snapshot } from '../core/types.js';
+import { repoRoot } from './paths.js';
 
 const LIVE_STORE = 'snapshots';
-const DIM = '[2m';
-const BOLD = '[1m';
-const RED = '[31m';
-const GREEN = '[32m';
-const RESET = '[0m';
+const DIM = '\u001b[2m';
+const BOLD = '\u001b[1m';
+const RED = '\u001b[31m';
+const GREEN = '\u001b[32m';
+const RESET = '\u001b[0m';
+
+const USAGE = `
+Usage: npm run capture -- [options]
+
+  --go                  actually run the collectors. Without it this prints the plan and
+                        what it would cost, and spends nothing.
+  --only <retailer>     capture one collector (default: every collector in collectors.json)
+  --label <text>        prefix for the stored snapshot ids, e.g. --label baseline-03
+  --help
+
+Exit codes: 0 ok · 1 nothing matched --only · 2 no API key configured.
+`.trim();
 
 interface CollectorRecord {
   collectorId: string;
   name: string;
   seedFile: string;
-}
-
-function repoRoot(): string {
-  return execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
 }
 
 function readCollectors(root: string): Array<{ retailer: Retailer; record: CollectorRecord }> {
@@ -58,12 +67,17 @@ function countUrls(root: string, seedFile: string): number {
 function summarise(snapshot: Snapshot): string {
   const rows = snapshot.rows.length;
   const priced = snapshot.rows.filter((row) => row.price !== null).length;
-  const colour = rows === 0 || priced === 0 ? RED : priced < rows ? '[33m' : GREEN;
+  const colour = rows === 0 || priced === 0 ? RED : priced < rows ? '\u001b[33m' : GREEN;
 
   return `${colour}${rows} rows, ${priced} with a price${RESET}${DIM} · status ${snapshot.status}${RESET}`;
 }
 
 async function main(): Promise<void> {
+  if (process.argv.includes('--help')) {
+    process.stdout.write(`${USAGE}\n`);
+    return;
+  }
+
   const root = repoRoot();
   const go = process.argv.includes('--go');
   const only = process.argv.includes('--only') ? process.argv[process.argv.indexOf('--only') + 1] : null;
@@ -85,6 +99,15 @@ async function main(): Promise<void> {
   if (!go) {
     console.log(`\n  dry run. Re-run with --go to spend ${pageLoads} credits.\n`);
     return;
+  }
+
+  // The one precondition on the only command in this repo that spends money. `bdata` will
+  // happily authenticate from an ambient CLI login, so "no key configured" is not the same as
+  // "no credits at risk" — without this check, `--go` in a clone with no `.env` still bills.
+  // That is not hypothetical: it cost 39 credits during the fresh-clone audit on 19 Aug.
+  if (!hasApiKey(root)) {
+    console.error(`\n  ${RED}refusing to spend ${pageLoads} credits${RESET}: ${new MissingConfigError('BRIGHTDATA_API_KEY').message}\n`);
+    process.exit(2);
   }
 
   const cli = new BrightDataCli({});

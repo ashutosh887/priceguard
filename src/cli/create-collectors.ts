@@ -14,19 +14,26 @@
 
 import { execFile } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { promisify } from 'node:util';
 
+import { hasApiKey, MissingConfigError } from '../config/index.js';
 import { RETAILER_SEEDS, collectorIdFrom, ledgerRow, planCreations } from '../collectors/create.js';
 import type { CreationPlan } from '../collectors/create.js';
+import { repoRoot } from './paths.js';
 
 const run = promisify(execFile);
 const LEDGER = 'docs/notes/collectors.md';
 
-function repoRoot(): string {
-  return execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
-}
+const USAGE = `
+Usage: npm run collectors:create -- [options]
+
+  --go      generate the collectors for real. Without it this prints the exact commands
+            and what they would cost, and spends nothing.
+  --help
+
+Exit codes: 0 ok · 1 nothing to create, or problems outstanding · 2 no API key configured.
+`.trim();
 
 /** Reads the committed seed files. Absent files are reported, not silently skipped. */
 function readSeeds(root: string): Array<{ retailer: (typeof RETAILER_SEEDS)[number]['retailer']; urls: string[] }> {
@@ -87,6 +94,11 @@ function recordFromEnvelope(root: string, plan: CreationPlan): void {
 }
 
 async function main(): Promise<void> {
+  if (process.argv.includes('--help')) {
+    process.stdout.write(`${USAGE}\n`);
+    return;
+  }
+
   const root = repoRoot();
   const go = process.argv.includes('--go');
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
@@ -106,6 +118,12 @@ async function main(): Promise<void> {
   if (!go) {
     console.log('  dry run. Re-run with --go to spend it.\n');
     return;
+  }
+  // Same precondition as `npm run capture`: `bdata` authenticates from an ambient CLI login,
+  // so an unset key does not mean an unbilled run. Generation is the most expensive call here.
+  if (!hasApiKey(root)) {
+    console.error(`\n  refusing to spend: ${new MissingConfigError('BRIGHTDATA_API_KEY').message}\n`);
+    process.exit(2);
   }
   if (problems.length > 0) {
     console.error('  refusing to spend with problems outstanding. Fix them or pass nothing at all.\n');
