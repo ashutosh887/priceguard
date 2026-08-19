@@ -1,6 +1,71 @@
 # PriceGuard
 
-On 18 August a freshly generated Bright Data collector returned this for a ₹1,39,399 page:
+**Catches scrapers that fail silently — then repairs them in place.**
+
+[**Live board →**](https://trypriceguard.vercel.app) · [What it does](#what-it-does) · [Quickstart](#quickstart) · [How it works](#the-mechanism) · [The measured result](#the-number) · [What it misses](#what-this-does-not-catch-and-how-we-know)
+
+---
+
+## The problem
+
+A broken scraper and a healthy one look identical from the outside.
+
+The job reports success. The row count sits on its usual number. Not one field is null. And the
+values are wrong — because a selector moved, or a page started serving a placeholder, or a
+description said *"digits only"* and ate a decimal point. Nothing in the pipeline objects, so the
+data reaches whoever was going to act on it.
+
+Bright Data ships self-healing for scrapers, and it works. What it does not ship is the part that
+notices. Their CLI says so in as many words:
+
+> **"You are the detector.** The CLI never decides on its own that a scraper is broken — you
+> inspect the run output and decide."
+>
+> — `@brightdata/cli@0.3.5`, `README.md`, the `scraper heal` section. Check it yourself:
+> `npx -p @brightdata/cli@0.3.5 bdata scraper heal --help`.
+
+Healing is a refactor assistant that runs *after* a human has already noticed. **PriceGuard is the
+half that notices.**
+
+## What it does
+
+- **Detects** breaks by measuring the extracted rows — row count overall and per source, and
+  per-field null rate against that collector's own recent history — rather than trusting the job
+  status. Including the case with no history at all: zero rows on a run the platform called `ready`.
+- **Corroborates across sources** to catch values that are complete, plausible and wrong. Three
+  retailers price the same laptop, so one of them disagreeing by two orders of magnitude is an
+  extraction fault, not a price move.
+- **Repairs in place** — builds a specific heal prompt from the drift evidence, surfaces the
+  proposed template at an approval gate, and verifies the re-run. **The collector id never changes.**
+- **Works on any collector**, not just this board. The rules count rows and nulls; they have no
+  opinion about rupees. A second domain is proven through the same unmodified watcher in
+  [`tests/pluggable.test.ts`](tests/pluggable.test.ts).
+
+The product it protects is a morning price board: one row per laptop SKU, competitor prices across
+three Indian retailers, and a per-cell last-confirmed timestamp so a stale price is *visibly* stale
+rather than silently wrong. **The monitor is the invisible engine; the artifact is a price row a
+buyer acts on.**
+
+## Quickstart
+
+No API key, no network, no credits — everything below runs from a fresh clone.
+
+```bash
+git clone https://github.com/ashutosh887/priceguard && cd priceguard
+npm install
+
+npm run replay                                # the proof: both watchers, 130 staged trials, ~1s
+npm run board -- --root fixtures/live         # the real board, from committed captures
+npm run watch:once -- --break rows-halved     # stage a break, watch one watcher sleep through it
+npm test                                      # 510 tests
+```
+
+Every command has `--help`. The two that spend Bright Data credits are dry by default and print
+the cost first.
+
+## The break that started this
+
+The first real run of a freshly generated collector, against a page listing ₹1,39,399:
 
 ```
 capture 2026-08-18T19:00:14Z · collector c_msz0s7tt1xi6d8igif · status: ready
@@ -17,18 +82,6 @@ only"* — which ate the decimal point along with the currency symbol.
 **Three signals were available. All three were correct and all three were useless.** Status
 `ready`; row count 19 of 19, exactly on baseline; null rate 0%. Nineteen confident, complete rows,
 every one wrong by two orders of magnitude, heading for a board someone prices against at 09:00.
-
-> **"You are the detector.** The CLI never decides on its own that a scraper is broken — you
-> inspect the run output and decide."
->
-> — `@brightdata/cli@0.3.5`, `README.md`, the `scraper heal` section. Check it yourself:
-> `npx -p @brightdata/cli@0.3.5 bdata scraper heal --help`.
-
-Bright Data ships self-healing and it works. But healing is a refactor assistant that runs **after
-a human has already noticed** — the docs say so plainly rather than hiding it. This is the half
-that notices. **The monitor is the invisible engine; the artifact is a price row a buyer acts on.**
-A category buyer opens a price board, and the
-detector is why that board can be trusted at 09:00.
 
 ## The board
 
@@ -240,17 +293,26 @@ the first parser assumed a row shape the API does not use, and a capture command
 precondition spent 39 credits during an audit. `npm run preflight` exists because of that class of
 error, and the credit guard in `src/cli/run.ts` exists because of that specific one.
 
-## Running it
+## Every command
 
-```bash
-npm install
-npm test                                      # 510 tests · no network · no credits
-npm run replay                                # the offline proof, ~1s
-npm run watch:once -- --break rows-halved     # both watchers, side by side, same snapshot
-npm run board -- --root fixtures/live         # the real board, from committed captures
-npm run heal -- --collector <id>              # detect → prompt → diff → approve, dry by default
-npm run preflight                             # the repo's own submission checks
-```
+[Quickstart](#quickstart) covers the four worth running first. This is the whole surface.
+
+| Command | What it does | Spends credits |
+|---|---|---|
+| `npm run board` | Serves the price board on `127.0.0.1:4173`, rebuilt per request. `--root`, `--json`, `--html` | no |
+| `npm run watch:once` | Runs both watchers over the latest capture and prints their verdicts side by side. `--break <id>` stages one of 17 conditions | no |
+| `npm run replay` | The offline proof — 130 staged trials, both watchers, catch rate and false-alarm rate. **Exits non-zero if drift stops beating status polling** | no |
+| `npm run heal` | Detect → build a specific prompt → surface the diff → approve → verify. Dry by default | **yes**, with `--go` |
+| `npm run capture` | Runs the three collectors and stores what comes back. Dry by default | **yes**, with `--go` |
+| `npm run import` | Rebuilds a local store from `examples/` or run envelopes | no |
+| `npm run archive` | Pushes captures to MongoDB and pulls them back. Optional | no |
+| `npm run preflight` | Nine checks this repo enforces on itself before submission | no |
+| `npm run build` | Renders the board to `public/index.html` for deployment | no |
+| `npm test` · `npm run typecheck` | 510 tests, no network. Strict TypeScript | no |
+
+Every one takes `--help`. Both credit-spending commands refuse outright without
+`BRIGHTDATA_API_KEY` — that guard exists because an audit run spent 39 credits proving it was
+needed.
 
 The board, the watchers, the heal path and the replay have **no runtime dependencies** —
 `dependencies` in `package.json` is empty. One optional command, `npm run archive`, uses the
@@ -274,7 +336,7 @@ nothing to serve dynamically — no database, no API key, no Bright Data call at
 npm run build          # → public/index.html, self-contained, no external requests
 ```
 
-Deployed on Vercel from `main`: <!-- LIVE_URL -->
+Deployed on Vercel from `main`, rebuilt on every push: **<https://trypriceguard.vercel.app>**
 
 Two consequences worth stating. The runtime dependency count stays at zero, which is a claim this
 README makes on its first screen and which a hosted board would otherwise quietly break. And the
