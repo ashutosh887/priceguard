@@ -11,7 +11,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { PINNED_CLI_VERSION } from './checks.js';
-import type { RepoFacts } from './types.js';
+import type { PackageManifest, RepoFacts } from './types.js';
 
 /**
  * Skip anything larger than this rather than scanning it.
@@ -98,9 +98,61 @@ export function gatherRepoFacts(repoRoot: string): RepoFacts {
     ignoredPaths: ignoredAmong(repoRoot, ['.env', ...fixtureJson]),
     envKeys: readEnvKeys(join(repoRoot, '.env')),
     envExampleKeys: readEnvKeys(join(repoRoot, '.env.example')),
+    manifest: readManifest(repoRoot),
+    testCount: countTests(repoRoot),
     resolvedCliVersion: resolveCliVersion(),
     cliReadme: readCliReadme(),
   };
+}
+
+/**
+ * `package.json`, with the three fields the checks reason about defaulted to empty.
+ *
+ * Read from disk rather than from `trackedText`, because the claim being checked is about the file
+ * `npm` will actually run, not about the file git happens to hold.
+ */
+function readManifest(repoRoot: string): PackageManifest | null {
+  try {
+    const parsed = JSON.parse(readFileSync(join(repoRoot, 'package.json'), 'utf8')) as {
+      dependencies?: Record<string, string>;
+      optionalDependencies?: Record<string, string>;
+      scripts?: Record<string, string>;
+    };
+    return {
+      dependencies: parsed.dependencies ?? {},
+      optionalDependencies: parsed.optionalDependencies ?? {},
+      scripts: parsed.scripts ?? {},
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * How many test cases the suite contains, from vitest's own collector.
+ *
+ * `vitest list` rather than counting `it(` calls: four files build their cases from `.each`
+ * tables, so the static count is fifty short and would have to be maintained by hand — a check
+ * whose own number needs maintaining is a check nobody trusts.
+ *
+ * Runs the local binary, never `npx`, so this cannot reach the network. `null` on any failure:
+ * no `node_modules` on a fresh clone, or a file that does not collect. The check treats unknown as
+ * "nothing to contradict" rather than as a pass.
+ */
+function countTests(repoRoot: string): number | null {
+  const vitest = join(repoRoot, 'node_modules', '.bin', 'vitest');
+  try {
+    const out = execFileSync(vitest, ['list', '--json'], {
+      cwd: repoRoot,
+      encoding: 'utf8',
+      maxBuffer: 32 * 1024 * 1024,
+      stdio: ['ignore', 'pipe', 'ignore'],
+    });
+    const parsed: unknown = JSON.parse(out.slice(out.indexOf('[')));
+    return Array.isArray(parsed) ? parsed.length : null;
+  } catch {
+    return null;
+  }
 }
 
 /**

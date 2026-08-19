@@ -17,8 +17,15 @@ import {
 } from '../src/preflight/index.js';
 import {
   COUNTEREXAMPLE_MARKER,
+  PLACEHOLDER_SEVERITY,
   SPONSOR_QUOTE,
   cliVersionIsPinnedConsistently,
+  dependenciesStayEmpty,
+  everyReadmeCommandExists,
+  noReadmePlaceholderIsUnfilled,
+  theBuildNeverReachesTheArchive,
+  theDriverIsNotImportedOutsideTheArchive,
+  theReadmeTestCountMatchesTheSuite,
   committedEvidenceSurvivesClone,
   envExampleDocumentsEveryKey,
   headlineNumberIsReproducible,
@@ -45,6 +52,12 @@ function cleanRepo(overrides: Partial<RepoFacts> = {}): RepoFacts {
     ignoredPaths: new Set(['.env']),
     envKeys: ['BRIGHTDATA_API_KEY', 'BRIGHTDATA_COLLECTOR_ID'],
     envExampleKeys: ['BRIGHTDATA_API_KEY', 'BRIGHTDATA_COLLECTOR_ID'],
+    manifest: {
+      dependencies: {},
+      optionalDependencies: { mongodb: '^7.5.0' },
+      scripts: { build: 'tsx src/cli/site.ts --out public', replay: 'tsx src/cli/replay.ts', test: 'vitest run' },
+    },
+    testCount: 42,
     resolvedCliVersion: PINNED_CLI_VERSION,
     cliReadme: `The heal docs say: **${SPONSOR_QUOTE}** and more.`,
     ...overrides,
@@ -358,5 +371,194 @@ describe('the counterexample exemption', () => {
   it('still scans every file that did not declare it', () => {
     const facts = withFile('tests/rules.test.ts', 'BRIGHTDATA_API_KEY=abcd1234efgh5678');
     expect(noSecretIsTracked(facts).passed).toBe(false);
+  });
+});
+
+describe('dependenciesStayEmpty', () => {
+  it('passes with nothing in dependencies, and names what is optional', () => {
+    const result = dependenciesStayEmpty(cleanRepo());
+
+    expect(result.passed).toBe(true);
+    expect(result.evidence.join(' ')).toContain('mongodb');
+  });
+
+  it('fails the moment one runtime dependency appears, because the README claims none', () => {
+    const result = dependenciesStayEmpty(
+      cleanRepo({
+        manifest: { dependencies: { dotenv: '^16.0.0' }, optionalDependencies: {}, scripts: {} },
+      }),
+    );
+
+    expect(result.passed).toBe(false);
+    expect(result.severity).toBe('disqualifying');
+    expect(result.evidence[0]).toContain('dotenv');
+  });
+
+  it('treats an unreadable package.json as a failure, not as zero dependencies', () => {
+    expect(dependenciesStayEmpty(cleanRepo({ manifest: null })).passed).toBe(false);
+  });
+});
+
+describe('theDriverIsNotImportedOutsideTheArchive', () => {
+  it('lets the archive import the driver, which is the whole point of the folder', () => {
+    const facts = withFile('src/archive/mongo.ts', "const { MongoClient } = await import('mongodb');");
+    expect(theDriverIsNotImportedOutsideTheArchive(facts).passed).toBe(true);
+  });
+
+  it('lets the one command that owns the archive import it too', () => {
+    const facts = withFile('src/cli/archive.ts', "import { MongoClient } from 'mongodb';");
+    expect(theDriverIsNotImportedOutsideTheArchive(facts).passed).toBe(true);
+  });
+
+  it('catches a value import in a detector, which would make an optional package required', () => {
+    const facts = withFile('src/watch/drift-watcher.ts', "import { ObjectId } from 'mongodb';\nexport const x = 1;");
+
+    const result = theDriverIsNotImportedOutsideTheArchive(facts);
+    expect(result.passed).toBe(false);
+    expect(result.severity).toBe('disqualifying');
+    expect(result.evidence[0]).toContain('src/watch/drift-watcher.ts');
+  });
+
+  it('catches a dynamic import outside the archive', () => {
+    const facts = withFile('src/board/index.ts', "const driver = await import('mongodb');");
+    expect(theDriverIsNotImportedOutsideTheArchive(facts).passed).toBe(false);
+  });
+
+  it('catches require(), for a script that is not ESM', () => {
+    const facts = withFile('scripts/dump.ts', "const { MongoClient } = require('mongodb');");
+    expect(theDriverIsNotImportedOutsideTheArchive(facts).passed).toBe(true); // not under src/ or tests/
+    const inSource = withFile('src/board/dump.ts', "const { MongoClient } = require('mongodb');");
+    expect(theDriverIsNotImportedOutsideTheArchive(inSource).passed).toBe(false);
+  });
+
+  it('allows a type-only import anywhere, because verbatimModuleSyntax erases it', () => {
+    const facts = withFile('src/store/x.ts', "import type { Document } from 'mongodb';\nexport type D = Document;");
+    expect(theDriverIsNotImportedOutsideTheArchive(facts).passed).toBe(true);
+  });
+
+  it('allows `typeof import(...)` in a type position, which never loads anything', () => {
+    const facts = withFile('src/store/y.ts', "let C: typeof import('mongodb').MongoClient;");
+    expect(theDriverIsNotImportedOutsideTheArchive(facts).passed).toBe(true);
+  });
+});
+
+describe('theBuildNeverReachesTheArchive', () => {
+  it('follows the real import graph and passes when it stays offline', () => {
+    const facts = cleanRepo();
+    facts.trackedText.set('src/cli/site.ts', "import { projectBoard } from '../board/index.js';");
+    facts.trackedText.set('src/board/index.ts', "export const projectBoard = () => 1;");
+    facts.trackedFiles = [...facts.trackedText.keys()];
+
+    const result = theBuildNeverReachesTheArchive(facts);
+    expect(result.passed).toBe(true);
+    expect(result.evidence[0]).toContain('src/cli/site.ts');
+  });
+
+  it('catches the archive reached three modules deep, which is how it would really happen', () => {
+    const facts = cleanRepo();
+    facts.trackedText.set('src/cli/site.ts', "import { view } from '../board/index.js';");
+    facts.trackedText.set('src/board/index.ts', "import { history } from './history.js';\nexport const view = history;");
+    facts.trackedText.set('src/board/history.ts', "import { openMongoArchive } from '../archive/index.js';\nexport const history = openMongoArchive;");
+    facts.trackedText.set('src/archive/index.ts', 'export const openMongoArchive = 1;');
+    facts.trackedFiles = [...facts.trackedText.keys()];
+
+    const result = theBuildNeverReachesTheArchive(facts);
+    expect(result.passed).toBe(false);
+    expect(result.severity).toBe('disqualifying');
+    expect(result.evidence[0]).toContain('src/archive/index.ts');
+  });
+
+  it('reports an import it could not resolve rather than calling the edge clean', () => {
+    const facts = cleanRepo();
+    facts.trackedText.set('src/cli/site.ts', "import { gone } from './not-committed.js';");
+    facts.trackedFiles = [...facts.trackedText.keys()];
+
+    expect(theBuildNeverReachesTheArchive(facts).evidence.join(' ')).toContain('unresolved');
+  });
+
+  it('fails when there is no build script to walk', () => {
+    const facts = cleanRepo({
+      manifest: { dependencies: {}, optionalDependencies: {}, scripts: { test: 'vitest run' } },
+    });
+    expect(theBuildNeverReachesTheArchive(facts).passed).toBe(false);
+  });
+});
+
+describe('everyReadmeCommandExists', () => {
+  it('catches a command the README names and package.json does not have', () => {
+    const facts = cleanRepo();
+    facts.trackedText.set('README.md', 'Run `npm run archive -- --push` and `npm run replay`.');
+
+    const result = everyReadmeCommandExists(facts);
+    expect(result.passed).toBe(false);
+    expect(result.severity).toBe('disqualifying');
+    expect(result.evidence[0]).toContain('archive');
+  });
+
+  it('reads through the --silent a script line would use', () => {
+    const facts = cleanRepo();
+    facts.trackedText.set('README.md', 'The nightly runs `npm run --silent capture -- --go`.');
+
+    expect(everyReadmeCommandExists(facts).passed).toBe(false);
+  });
+
+  it('passes when every named command exists', () => {
+    const facts = cleanRepo();
+    facts.trackedText.set('README.md', 'Run `npm run replay`, then `npm run build`.');
+
+    expect(everyReadmeCommandExists(facts).passed).toBe(true);
+  });
+});
+
+describe('noReadmePlaceholderIsUnfilled', () => {
+  it('catches the grep-able token CLAUDE.md makes a submission gate', () => {
+    const facts = cleanRepo();
+    facts.trackedText.set('README.md', 'Real numbers: <!-- REAL_CORPUS_NUMBERS -->\nVideo: <!-- DEMO_VIDEO_URL -->');
+
+    const result = noReadmePlaceholderIsUnfilled(facts);
+    expect(result.passed).toBe(false);
+    expect(result.evidence).toHaveLength(2);
+    // Weak by decision, not by accident: an unfilled slot is unfinished work, not an untruth,
+    // and only a disqualifying failure blocks. See the comment on PLACEHOLDER_SEVERITY.
+    expect(result.severity).toBe(PLACEHOLDER_SEVERITY);
+  });
+
+  it('passes on a README with no placeholders left', () => {
+    expect(noReadmePlaceholderIsUnfilled(cleanRepo()).passed).toBe(true);
+  });
+
+  it('ignores an ordinary HTML comment, which is not a placeholder', () => {
+    const facts = cleanRepo();
+    facts.trackedText.set('README.md', '<!-- a note to a future reader -->');
+
+    expect(noReadmePlaceholderIsUnfilled(facts).passed).toBe(true);
+  });
+});
+
+describe('theReadmeTestCountMatchesTheSuite', () => {
+  it('catches the drift that had already happened: a stated count under the real one', () => {
+    const facts = cleanRepo({ testCount: 612 });
+    facts.trackedText.set('README.md', 'npm test    # 510 tests');
+
+    const result = theReadmeTestCountMatchesTheSuite(facts);
+    expect(result.passed).toBe(false);
+    expect(result.severity).toBe('weak');
+    expect(result.remedy).toContain('612');
+  });
+
+  it('passes when both places agree with the suite', () => {
+    const facts = cleanRepo({ testCount: 612 });
+    facts.trackedText.set('README.md', '| `npm test` | 612 tests | no |\n\nAnd 612 tests, no network.');
+
+    expect(theReadmeTestCountMatchesTheSuite(facts).passed).toBe(true);
+  });
+
+  it('says nothing to contradict when the suite could not be counted', () => {
+    const facts = cleanRepo({ testCount: null });
+    facts.trackedText.set('README.md', '510 tests');
+
+    const result = theReadmeTestCountMatchesTheSuite(facts);
+    expect(result.passed).toBe(true);
+    expect(result.evidence.join(' ')).toContain('could not be counted');
   });
 });

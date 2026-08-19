@@ -53,6 +53,22 @@ export interface RepoFacts {
   envKeys: string[];
   /** Keys documented in the committed `.env.example`. */
   envExampleKeys: string[];
+  /**
+   * `package.json`, parsed, or `null` when it could not be read.
+   *
+   * Carried because two of this repo's load-bearing claims are statements about this one file:
+   * `dependencies` is empty, and every command the README names exists as a script. Both were
+   * prose until now, and both had already drifted.
+   */
+  manifest: PackageManifest | null;
+  /**
+   * Test cases the suite actually contains, from `vitest list`, or `null` when it could not be
+   * counted (no `node_modules`, or a file that fails to collect).
+   *
+   * Counted rather than guessed: `.each` tables mean the number of `it(` calls in the files is
+   * not the number of tests, and the README quotes the number in two places.
+   */
+  testCount: number | null;
   /** Version of `@brightdata/cli` actually resolved on this machine, if it could be read. */
   resolvedCliVersion: string | null;
   /**
@@ -63,6 +79,13 @@ export interface RepoFacts {
    * "nothing to compare", never as a pass.
    */
   cliReadme: string | null;
+}
+
+/** The fields of `package.json` any check reasons about. */
+export interface PackageManifest {
+  dependencies: Record<string, string>;
+  optionalDependencies: Record<string, string>;
+  scripts: Record<string, string>;
 }
 
 export interface PreflightReport {

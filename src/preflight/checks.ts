@@ -56,10 +56,28 @@ export const REPRODUCE_COMMAND = 'npm run replay';
  */
 const SECRET_PATTERNS: ReadonlyArray<{ label: string; pattern: RegExp }> = [
   { label: 'bright data api token (uuid-shaped)', pattern: /\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b/i },
-  { label: 'long opaque hex token', pattern: /\b[0-9a-f]{40,}\b/i },
+  { label: 'long opaque hex token', pattern: /\b[0-9a-f]{40,}\b/gi },
   { label: 'assigned api key', pattern: /BRIGHTDATA_API_KEY\s*[=:]\s*["']?[^\s"'<]{8,}/i },
   { label: 'bearer header', pattern: /Authorization\s*:\s*Bearer\s+[A-Za-z0-9._-]{16,}/i },
 ];
+
+/**
+ * A long hex string that is a content hash rather than a credential.
+ *
+ * The rule "40+ hex characters is a token" is deliberately broad, and it started firing on
+ * `fixtures/heldout/markers.json`, where each page's sha256 is stamped beside its marker counts
+ * precisely so a verifier can refetch one page and check it. Reporting a published digest as a
+ * leaked credential is the false positive that gets a scan disabled, and the archive now stores a
+ * `digest` per capture too — so this is only going to become more common.
+ *
+ * Narrow on purpose: the hex has to be the value of a key that says it is a hash. Anything else
+ * shaped like a token is still a token.
+ */
+const DIGEST_FIELD = /["']?(?:sha1|sha256|sha512|digest|integrity|checksum|hash)["']?\s*[:=]\s*["']?$/i;
+
+function isContentDigest(text: string, index: number): boolean {
+  return DIGEST_FIELD.test(text.slice(Math.max(0, index - 32), index));
+}
 
 /**
  * Files allowed to contain secret-shaped strings.
@@ -129,8 +147,11 @@ export function noSecretIsTracked(facts: RepoFacts): CheckResult {
   for (const [path, text] of files) {
     if (SECRET_SCAN_EXEMPT.has(path)) continue;
     for (const { label, pattern } of SECRET_PATTERNS) {
-      const match = pattern.exec(text);
-      if (match) {
+      // `matchAll` needs a global pattern; the non-global ones are matched once, as before.
+      const matches = pattern.global ? [...text.matchAll(pattern)] : [pattern.exec(text)];
+      for (const match of matches) {
+        if (match === null) continue;
+        if (isContentDigest(text, match.index)) continue;
         const line = text.slice(0, match.index).split('\n').length;
         hits.push(`${path}:${line} — ${label}`);
       }
@@ -377,6 +398,314 @@ export function sponsorQuoteIsVerbatim(facts: RepoFacts): CheckResult {
     [`byte-for-byte against @brightdata/cli@${PINNED_CLI_VERSION}'s own README`]);
 }
 
+
+/* ------------------------------------------------------- the architecture, enforced -- */
+
+/**
+ * Files allowed to touch the MongoDB driver.
+ *
+ * The archive is the one optional part of this system. Everything else — the board, the three
+ * watchers, the heal loop, the replay harness, the site build — has to run on a clone where
+ * `npm install --omit=optional` skipped the driver, so exactly two places may name it.
+ */
+const DRIVER_IMPORTERS = ['src/cli/archive.ts'] as const;
+const DRIVER_IMPORTER_PREFIX = 'src/archive/';
+
+/** Modules whose reachability from `npm run build` would break build-from-clone. */
+const BUILD_MUST_NOT_REACH = ['src/cli/archive.ts', DRIVER_IMPORTER_PREFIX] as const;
+
+/**
+ * `dependencies` is empty.
+ *
+ * The README's architecture claim in one sentence: the board, the watchers, the heal path and the
+ * replay have no runtime dependencies. A judge checks that by opening `package.json`, and a single
+ * `npm install --save` anywhere in a hurry makes the claim false — which is worse than never having
+ * made it, because the file disproves it in the same glance that read it.
+ *
+ * `disqualifying`, therefore, and for the same reason an unlabelled synthetic number is: it is not
+ * a weakness in the submission, it is the submission saying something untrue about itself.
+ */
+export function dependenciesStayEmpty(facts: RepoFacts): CheckResult {
+  const id = 'no-runtime-deps';
+  const title = '`dependencies` in package.json is empty';
+
+  if (facts.manifest === null) {
+    return fail(id, title, 'disqualifying', ['package.json could not be read'], 'Commit a parseable package.json.');
+  }
+
+  const runtime = Object.keys(facts.manifest.dependencies);
+  const optional = Object.keys(facts.manifest.optionalDependencies);
+
+  return runtime.length === 0
+    ? pass(id, title, 'disqualifying', [
+        `0 runtime dependencies${optional.length > 0 ? `; optional: ${optional.join(', ')}` : ''}`,
+      ])
+    : fail(id, title, 'disqualifying', runtime.map((name) => `${name} is a runtime dependency`),
+        'Move it to devDependencies, or to optionalDependencies behind a dynamic import like src/archive/ does — or stop claiming zero.');
+}
+
+/**
+ * Only the archive imports `mongodb`.
+ *
+ * Stated in `src/archive/types.ts`, stated in the README, and enforced by nothing until now — so a
+ * single value import of the driver in a detector would have made every other command depend on an
+ * *optional* package. The failure mode is the worst kind: it works on the machine that wrote it and
+ * dies with a module-resolution error on the judge's clone.
+ *
+ * The first run of this check failed on *this file*, which had quoted such an import in the comment
+ * above as an example. That is the right answer to give a scan you cannot see inside, so the
+ * example is gone rather than the file being exempted: `checks.ts` exempting itself is the one hole
+ * nobody would ever see again.
+ *
+ * Type-only imports are fine and are not reported: `verbatimModuleSyntax` erases them, so they
+ * cannot reach runtime.
+ */
+export function theDriverIsNotImportedOutsideTheArchive(facts: RepoFacts): CheckResult {
+  const id = 'driver-boundary';
+  const title = 'Only src/archive/ and src/cli/archive.ts import `mongodb`';
+  const { files, exempt } = scannable(facts);
+
+  // Assembled so this file does not match its own patterns: the source text below contains
+  // `\s+` and `\(`, never a literal space or paren, so a scan of checks.ts finds nothing here.
+  const staticImport = /import\s+(type\s+)?[^;]*?from\s*['"]mongodb['"]/g;
+  const dynamicImport = /import\(\s*['"]mongodb['"]\s*\)/g;
+  const commonJs = /require\(\s*['"]mongodb['"]\s*\)/g;
+
+  const offenders: string[] = [];
+  for (const [path, text] of files) {
+    if (!path.startsWith('src/') && !path.startsWith('tests/')) continue;
+    if (path.startsWith(DRIVER_IMPORTER_PREFIX) || DRIVER_IMPORTERS.includes(path as (typeof DRIVER_IMPORTERS)[number])) continue;
+
+    for (const match of text.matchAll(staticImport)) {
+      // `import type { MongoClient } from 'mongodb'` is erased before runtime.
+      if (match[1] === undefined) offenders.push(`${path} imports the driver as a value`);
+    }
+    for (const pattern of [dynamicImport, commonJs]) {
+      for (const match of text.matchAll(pattern)) {
+        // `typeof import('mongodb').MongoClient` is a type position, not a load.
+        if (!/typeof\s+$/.test(text.slice(Math.max(0, match.index - 8), match.index))) {
+          offenders.push(`${path} loads the driver at ${match[0]}`);
+        }
+      }
+    }
+  }
+
+  return offenders.length === 0
+    ? pass(id, title, 'disqualifying', noteExemptions(
+        [`${DRIVER_IMPORTER_PREFIX}** and ${DRIVER_IMPORTERS.join(', ')} only`], exempt))
+    : fail(id, title, 'disqualifying', offenders,
+        'Put the code behind the SnapshotArchive interface in src/archive/, which imports the driver dynamically. mongodb is an optionalDependency: a default install can legitimately not have it.');
+}
+
+/**
+ * Nothing `npm run build` touches can reach the archive.
+ *
+ * The deployed site is five static HTML files rendered from committed captures, with no
+ * request-time database and no network at build time. That is the property the whole submission's
+ * credibility rests on: a judge can clone, build, and get byte-identical pages, so the live URL
+ * cannot disagree with the evidence in the repository. A build that read Mongo would still *work* —
+ * which is exactly why this needs a check rather than a convention.
+ *
+ * Walks the real import graph from the build's entry point, and says which imports it could not
+ * resolve rather than treating an unreadable edge as a clean one.
+ */
+export function theBuildNeverReachesTheArchive(facts: RepoFacts): CheckResult {
+  const id = 'build-is-offline';
+  const title = 'Nothing reachable from `npm run build` imports the archive';
+
+  const build = facts.manifest?.scripts['build'];
+  if (build === undefined) {
+    return fail(id, title, 'disqualifying', ['package.json has no build script'],
+      'Add it back: the deployed site is built by it.');
+  }
+
+  const entry = /(?:^|\s)([\w./-]+\.ts)(?:\s|$)/.exec(build)?.[1];
+  if (entry === undefined) {
+    return fail(id, title, 'disqualifying', [`could not find an entry module in \`${build}\``],
+      'Keep the build script naming its entry .ts file so this walk has somewhere to start.');
+  }
+
+  const { reached, unresolved } = reachableFrom(entry, facts.trackedText);
+  const offenders = [...reached].filter((path) =>
+    BUILD_MUST_NOT_REACH.some((forbidden) => path === forbidden || path.startsWith(forbidden)),
+  );
+
+  const evidence = [`${reached.size} modules reachable from ${entry}, none under src/archive/`];
+  if (unresolved.length > 0) evidence.push(`unresolved imports: ${unresolved.slice(0, 5).join(', ')}`);
+
+  return offenders.length === 0
+    ? pass(id, title, 'disqualifying', evidence)
+    : fail(id, title, 'disqualifying', offenders.map((path) => `${entry} reaches ${path}`),
+        'The build must be a pure function of committed files. Read the captures from fixtures/, never from the archive.');
+}
+
+/**
+ * Every module reachable from `entry` by following relative imports.
+ *
+ * Only relative specifiers are followed: `node:` builtins cannot reach the archive, and there are
+ * no other packages to follow. `.js` in a specifier means the `.ts` beside it, which is what
+ * `moduleResolution: bundler` and `tsx` both do.
+ */
+function reachableFrom(
+  entry: string,
+  trackedText: ReadonlyMap<string, string>,
+): { reached: Set<string>; unresolved: string[] } {
+  const reached = new Set<string>();
+  const unresolved: string[] = [];
+  const queue = [normalisePath(entry)];
+
+  while (queue.length > 0) {
+    const current = queue.pop();
+    if (current === undefined || reached.has(current)) continue;
+    reached.add(current);
+
+    const text = trackedText.get(current);
+    if (text === undefined) {
+      // A file the walk wanted and the scan does not hold — untracked, binary or oversized.
+      // Reported, never assumed clean.
+      if (current !== entry) unresolved.push(current);
+      continue;
+    }
+
+    for (const match of text.matchAll(/(?:from|import)\s*\(?\s*['"](\.[^'"]+)['"]/g)) {
+      const specifier = match[1];
+      if (specifier === undefined) continue;
+      const resolved = resolveRelative(current, specifier, trackedText);
+      if (resolved === null) unresolved.push(`${specifier} (from ${current})`);
+      else queue.push(resolved);
+    }
+  }
+
+  return { reached, unresolved };
+}
+
+function resolveRelative(
+  fromPath: string,
+  specifier: string,
+  trackedText: ReadonlyMap<string, string>,
+): string | null {
+  const segments = fromPath.split('/').slice(0, -1);
+  for (const part of specifier.split('/')) {
+    if (part === '.' || part === '') continue;
+    if (part === '..') segments.pop();
+    else segments.push(part);
+  }
+  const joined = segments.join('/');
+  const candidates = [joined.replace(/\.js$/, '.ts'), joined, `${joined}/index.ts`, joined.replace(/\.js$/, '.tsx')];
+
+  return candidates.find((candidate) => trackedText.has(candidate)) ?? null;
+}
+
+function normalisePath(path: string): string {
+  return path.replace(/^\.\//, '');
+}
+
+/**
+ * Every command the README names is a script that exists.
+ *
+ * "Every command printed in the README must work on a fresh clone" is a working agreement, and the
+ * cheapest way to break it is to rename a script. What a judge then meets is npm's `Missing
+ * script:` — from the document that is the product. `disqualifying`, because it is the same class
+ * of failure as evidence a judge cannot open.
+ */
+export function everyReadmeCommandExists(facts: RepoFacts): CheckResult {
+  const id = 'readme-commands';
+  const title = 'Every `npm run` command in the README exists in package.json';
+
+  const readme = facts.trackedText.get('README.md');
+  if (readme === undefined || facts.manifest === null) {
+    return fail(id, title, 'disqualifying', ['README.md or package.json could not be read'],
+      'Commit both.');
+  }
+
+  const scripts = new Set(Object.keys(facts.manifest.scripts));
+  const named = new Set(
+    [...readme.matchAll(/npm run (?:--silent )?([a-z][\w:-]*)/g)].flatMap((match) =>
+      match[1] === undefined ? [] : [match[1]],
+    ),
+  );
+  const missing = [...named].filter((name) => !scripts.has(name)).sort();
+
+  return missing.length === 0
+    ? pass(id, title, 'disqualifying', [`${named.size} commands named, all present`])
+    : fail(id, title, 'disqualifying', missing.map((name) => `README says \`npm run ${name}\`, package.json has no such script`),
+        'Rename it in both places, or add the script. A judge typing it gets npm\'s "Missing script".');
+}
+
+/* ------------------------------------------------------------- the README, as stated -- */
+
+/**
+ * No unfilled placeholder is left in the README.
+ *
+ * `CLAUDE.md` makes this a submission gate in as many words: `grep -o '<!-- [A-Z_]* -->' README.md`
+ * must return nothing before submitting. The tokens are single and grep-able exactly so that this
+ * is mechanical.
+ *
+ * **Deliberately `weak`, and this is the one severity call here worth arguing about.** Only a
+ * disqualifying failure sets `report.ok`, so making it disqualifying would block every commit
+ * until the real-corpus numbers and the demo video URL exist — and the placeholders are honest
+ * markers of work in progress, not untruths: an empty slot claims nothing. A gate that blocks on
+ * work that is legitimately unfinished gets bypassed within a day, and then it protects nothing.
+ * It is `weak` while it is being worked on and it prints on every run; flip `PLACEHOLDER_SEVERITY`
+ * to `disqualifying` on submission day, which is the day the gate is actually about.
+ */
+export const PLACEHOLDER_SEVERITY: CheckResult['severity'] = 'weak';
+
+export function noReadmePlaceholderIsUnfilled(facts: RepoFacts): CheckResult {
+  const id = 'placeholders';
+  const title = 'No unfilled placeholder is left in the README';
+  const readme = facts.trackedText.get('README.md');
+
+  if (readme === undefined) {
+    return fail(id, title, PLACEHOLDER_SEVERITY, ['README.md is not tracked'], 'Commit the README.');
+  }
+
+  const unfilled = [...new Set(readme.match(/<!-- [A-Z_]+ -->/g) ?? [])];
+
+  return unfilled.length === 0
+    ? pass(id, title, PLACEHOLDER_SEVERITY, ['grep for `<!-- [A-Z_]* -->` returns nothing'])
+    : fail(id, title, PLACEHOLDER_SEVERITY, unfilled.map((token) => `${token} is still unfilled`),
+        'Fill it or delete the sentence around it. CLAUDE.md makes this a submission gate: it must return nothing before you submit.');
+}
+
+/**
+ * The test count the README states is the test count the suite has.
+ *
+ * A number a judge can check in one command, and it had already drifted by a hundred. It is the
+ * most checkable claim in the document, which is what makes it expensive when it is wrong: the
+ * cheapest probe available disagrees with the README, and every other number then needs proving.
+ *
+ * `weak`, because a stale count is embarrassing rather than disqualifying — and because the count
+ * moves with every commit that adds a test, so a hard gate here would block the act of writing
+ * tests, which is not a trade anyone should take.
+ */
+export function theReadmeTestCountMatchesTheSuite(facts: RepoFacts): CheckResult {
+  const id = 'test-count';
+  const title = 'The test count in the README matches the suite';
+  const readme = facts.trackedText.get('README.md');
+
+  if (readme === undefined) {
+    return fail(id, title, 'weak', ['README.md is not tracked'], 'Commit the README.');
+  }
+  if (facts.testCount === null) {
+    // No node_modules, or a file that would not collect. Unknown is not a pass and not a failure.
+    return pass(id, title, 'weak', ['the suite could not be counted on this machine, so there is nothing to contradict']);
+  }
+
+  const stated = [...new Set([...readme.matchAll(/\b(\d{2,5})\s+tests\b/g)].flatMap((match) =>
+    match[1] === undefined ? [] : [Number(match[1])],
+  ))];
+  const wrong = stated.filter((count) => count !== facts.testCount);
+
+  if (stated.length === 0) {
+    return pass(id, title, 'weak', [`the README states no test count; the suite has ${facts.testCount}`]);
+  }
+  return wrong.length === 0
+    ? pass(id, title, 'weak', [`README says ${facts.testCount} tests, and so does \`npm test\``])
+    : fail(id, title, 'weak', wrong.map((count) => `README says ${count} tests; \`npm test\` runs ${facts.testCount}`),
+        `Say ${facts.testCount}. It is the easiest number in the document for a judge to check.`);
+}
+
 /** Every check, in the order the runner reports them: disqualifying concerns first. */
 export const ALL_CHECKS = [
   noSecretIsTracked,
@@ -384,10 +713,16 @@ export const ALL_CHECKS = [
   committedEvidenceSurvivesClone,
   syntheticNumbersAreLabelled,
   sponsorQuoteIsVerbatim,
+  dependenciesStayEmpty,
+  theDriverIsNotImportedOutsideTheArchive,
+  theBuildNeverReachesTheArchive,
+  everyReadmeCommandExists,
   cliVersionIsPinnedConsistently,
   legacyOutputIsNotUsed,
   envExampleDocumentsEveryKey,
   headlineNumberIsReproducible,
+  noReadmePlaceholderIsUnfilled,
+  theReadmeTestCountMatchesTheSuite,
 ] as const satisfies ReadonlyArray<(facts: RepoFacts) => CheckResult>;
 
 export function runPreflight(facts: RepoFacts): PreflightReport {

@@ -6,9 +6,21 @@
  * nothing.
  */
 
-import { gatherRepoFacts, runPreflight } from '../preflight/index.js';
+import { ALL_CHECKS, gatherRepoFacts, runPreflight } from '../preflight/index.js';
 import type { CheckResult } from '../preflight/index.js';
 import { repoRoot } from './paths.js';
+
+export const USAGE = `
+Usage: npm run preflight
+
+  Runs ${ALL_CHECKS.length} checks over this repository and reports what a judge would find. Reads
+  git and the working tree; writes nothing, spends no Bright Data credits, needs no API key.
+
+  --help
+
+  Exit codes: 0 nothing disqualifying · 1 at least one disqualifying failure. Weak failures are
+  printed and forgiven — a gate that blocks on everything gets bypassed within a day.
+`;
 
 const GREEN = '\u001b[32m';
 const RED = '\u001b[31m';
@@ -35,6 +47,13 @@ function render(result: CheckResult): string {
 }
 
 function main(): void {
+  // The README says every command takes --help. This one silently ignored it, which is the kind of
+  // small untruth that costs more than the feature would have.
+  if (process.argv.includes('--help')) {
+    console.log(USAGE);
+    return;
+  }
+
   const report = runPreflight(gatherRepoFacts(repoRoot()));
 
   console.log(`\n${BOLD}preflight${RESET} ${DIM}— would this repo survive being handed to a judge right now?${RESET}\n`);
