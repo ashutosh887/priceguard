@@ -31,6 +31,16 @@ export {
   resolvePlausibilityConfig,
   resolveStalenessConfig,
 } from './config.js';
+export {
+  ALL_WATCHERS,
+  NAMED_WATCHER_SETS,
+  PRE_REGISTERED_WATCHERS,
+  SCHEMA_GENERIC_WATCHERS,
+  VALUE_WATCHERS,
+  WATCHER_CONSTRUCTORS,
+  WATCHER_NAMES,
+} from './sets.js';
+export type { WatcherName } from './sets.js';
 export { statusWatcher } from './status-watcher.js';
 export { createDriftWatcher } from './drift-watcher.js';
 export {
