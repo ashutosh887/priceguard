@@ -23,7 +23,7 @@ import { describe, expect, it } from 'vitest';
 import { JOB_BOARD_SCHEMA, PRICE_BOARD_SCHEMA, type JobRow } from '../src/core/domains.js';
 import type { DriftSchema } from '../src/core/schema.js';
 import type { Baseline, Snapshot, Verdict } from '../src/core/types.js';
-import { ALL_MUTATIONS, applyMutation } from '../src/replay/index.js';
+import { ALL_MUTATIONS, applyMutation, DEFAULT_SEED, isPriorRelative } from '../src/replay/index.js';
 import {
   buildDriftSchema,
   loadDriftSchemaFile,
@@ -124,9 +124,13 @@ describe('schemas/price-board.json against the hard-coded PRICE_BOARD_SCHEMA', (
 
     let fired = 0;
     let trials = 0;
-    for (const snapshot of snapshots) {
+    for (const [index, snapshot] of snapshots.entries()) {
+      // The prior capture, for the one mutation whose failure is "tonight repeats last night".
+      // Passing it everywhere is harmless: only a prior-relative mutation reads it.
+      const prior = snapshots[index - 1] ?? null;
       for (const mutation of ALL_MUTATIONS) {
-        const staged = applyMutation(snapshot, mutation);
+        if (prior === null && isPriorRelative(mutation)) continue;
+        const staged = applyMutation(snapshot, mutation, DEFAULT_SEED, prior);
         const viaFile: Verdict = fromFile.evaluate(staged, baseline);
         const viaCode: Verdict = fromCode.evaluate(staged, baseline);
 

@@ -9,13 +9,40 @@ import type { Baseline, Clock, Mutation, Snapshot, Watcher } from '../core/types
 import type { CorpusKind } from './corpus.js';
 import type { ReplayMutation } from './mutations.js';
 
+/**
+ * One trial's place in the chronology, handed to a watcher factory before the trial runs.
+ *
+ * It exists for the watchers that need rows from a snapshot other than the one under test.
+ * `Baseline` is a summary and `ReplayInput` carries exactly one of them for the whole run, so a
+ * watcher built once with rows closed over would be holding the *same* rows for all 130 trials —
+ * which is not "the previous capture" for any of them but the first. The factory form fixes that
+ * without touching `Watcher`: the harness rebuilds the set per trial, and each instance closes over
+ * the right night.
+ */
+export interface TrialContext {
+  /** The real capture the break was staged on. */
+  base: Snapshot;
+  /** The usable capture immediately before `base`, or `null` for the oldest in the series. */
+  prior: Snapshot | null;
+}
+
+/**
+ * The watchers a run scores.
+ *
+ * An array is the simple case and stays the common one. A function is called once per trial and
+ * must return the same watcher names every time — the names key every tally and every table
+ * column, so a set that changed shape mid-run would produce a report whose columns mean different
+ * things in different rows. `replay()` enforces it rather than trusting it.
+ */
+export type WatcherSet = Watcher[] | ((trial: TrialContext) => Watcher[]);
+
 export interface ReplayInput {
   /** Real captures, straight from the store. Mutated derivatives are ignored as bases. */
   snapshots: Snapshot[];
   /** Rolling stats the watchers judge against. `null` when history is too thin. */
   baseline: Baseline | null;
   /** Evaluated in this order; the report's columns follow it. Names must be unique. */
-  watchers: Watcher[];
+  watchers: WatcherSet;
   /** Defaults to the full `MUTATIONS` catalogue. */
   mutations?: ReadonlyArray<Mutation | ReplayMutation>;
   /** Root seed for every mutation's randomness. Defaults to `DEFAULT_SEED`. */
@@ -44,8 +71,17 @@ export interface MutationBreakdown {
   mutationId: string;
   description: string;
   breaking: boolean;
-  /** How many base captures this mutation was applied to. */
+  /** How many base captures this mutation was actually staged on. */
   trials: number;
+  /**
+   * Bases this mutation could not be staged on, and why there is a number here at all.
+   *
+   * A prior-relative mutation — one whose failure is "tonight repeats last night" — has nothing to
+   * repeat on the oldest capture in the series. The alternatives were to stage something else and
+   * call it that failure, or to drop a trial from every *other* mutation to keep the table square.
+   * Both hide something, so the denominator goes ragged instead and says so per row.
+   */
+  skippedTrials: number;
   /** Watcher name -> times it fired, out of `trials`. */
   firedByWatcher: Record<string, number>;
 }
@@ -65,7 +101,10 @@ export interface ReplayReport {
   /** Captures rejected as bases (not `ready`, no rows, or already mutated). */
   skippedSnapshotIds: string[];
   mutationCount: number;
-  /** `baseSnapshotIds.length * mutationCount`. */
+  /**
+   * Trials actually run — the sum of `byMutation[].trials`, which is `bases * mutations` only when
+   * no mutation in the set is prior-relative. See `MutationBreakdown.skippedTrials`.
+   */
   totalTrials: number;
   watchers: WatcherScore[];
   byMutation: MutationBreakdown[];

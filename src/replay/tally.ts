@@ -10,6 +10,17 @@
 
 import type { WatcherScore } from './types.js';
 
+/**
+ * The false-alarm ceiling every gate in the repo measures against.
+ *
+ * 0.1: a detector that cries wolf on more than one ordinary night in ten is worse than the status
+ * polling it replaces, because the operator stops reading it and then it is not there for the
+ * night that matters. Exported from here — beside the arithmetic that produces the rate — because
+ * it was previously a bare `0.1` written out separately in the mutation gate, the held-out gate and
+ * the site build, three copies of one decision that nothing stopped from drifting apart.
+ */
+export const MAX_FALSE_ALARM_RATE = 0.1;
+
 /** Mutable counts for one watcher, collapsed into a `WatcherScore` at the end. */
 export interface Tally {
   caught: number;

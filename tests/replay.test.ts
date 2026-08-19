@@ -12,11 +12,14 @@ import type {
 import {
   applyMutation,
   classifyCorpus,
+  DEFAULT_SEED,
   formatReport,
   generateSyntheticCorpus,
   getMutation,
+  isPriorRelative,
   MUTATIONS,
   replay,
+  STALENESS_MUTATIONS,
   SYNTHETIC_COLLECTOR_ID,
 } from '../src/replay/index.js';
 
@@ -89,6 +92,20 @@ const alwaysFires = stubWatcher('always', () => true);
 /** A perfect detector: fires exactly when the staged break says it should. */
 const oracle = stubWatcher('oracle', (snapshot) => snapshot.provenance?.expectBreak === true);
 
+/**
+ * The capture before the one under test — different values, same shape.
+ *
+ * Prices are moved so that "tonight's rows are last night's" is distinguishable from "tonight's
+ * rows are tonight's", which is the entire point of the prior-relative mutation.
+ */
+function priorCapture(): Snapshot {
+  const base = makeSnapshot({ snapshotId: 'snap-000', capturedAt: '2026-08-17T02:14:00.000Z' });
+  return {
+    ...base,
+    rows: base.rows.map((row) => ({ ...row, price: (row.price ?? 0) + 7 })),
+  };
+}
+
 function mutation(id: string) {
   const found = getMutation(id);
   if (found === undefined) throw new Error(`missing mutation ${id}`);
@@ -112,16 +129,22 @@ describe('MUTATIONS catalogue', () => {
     '%s leaves the input snapshot untouched',
     (_id, entry) => {
       const base = makeSnapshot();
+      const prior = priorCapture();
       const before = structuredClone(base);
-      applyMutation(base, entry, 7);
+      const priorBefore = structuredClone(prior);
+      // Every mutation is handed a prior capture; only the prior-relative ones read it. Both
+      // inputs are checked, because a mutation that copies last night's rows by reference would
+      // pass a purity test that only watched the base.
+      applyMutation(base, entry, 7, prior);
       expect(base).toEqual(before);
+      expect(prior).toEqual(priorBefore);
     },
   );
 
   it.each(MUTATIONS.map((entry) => [entry.id, entry] as const))(
     '%s stamps provenance with its own ground truth',
     (_id, entry) => {
-      const staged = applyMutation(makeSnapshot(), entry, 7);
+      const staged = applyMutation(makeSnapshot(), entry, 7, priorCapture());
       expect(staged.provenance).toEqual({
         derivedFrom: 'snap-001',
         mutation: entry.id,
@@ -134,8 +157,8 @@ describe('MUTATIONS catalogue', () => {
   it.each(MUTATIONS.map((entry) => [entry.id, entry] as const))(
     '%s is deterministic for a given seed',
     (_id, entry) => {
-      expect(applyMutation(makeSnapshot(), entry, 99)).toEqual(
-        applyMutation(makeSnapshot(), entry, 99),
+      expect(applyMutation(makeSnapshot(), entry, 99, priorCapture())).toEqual(
+        applyMutation(makeSnapshot(), entry, 99, priorCapture()),
       );
     },
   );
@@ -186,11 +209,47 @@ describe('breaking mutations', () => {
     expect(staged.rows.length).toBeLessThan(base.rows.length);
   });
 
-  it('stale-repeat keeps rows identical and advances the clock', () => {
-    const base = makeSnapshot();
-    const staged = applyMutation(base, mutation('stale-repeat'));
-    expect(staged.rows).toEqual(base.rows);
-    expect(Date.parse(staged.capturedAt)).toBeGreaterThan(Date.parse(base.capturedAt));
+  /**
+   * The mutation that used to stage nothing.
+   *
+   * It left the rows untouched and moved `capturedAt` forward a day, which relative to its own base
+   * is byte-identical to `identity` — an *ordinary* day in the same catalogue. These three tests are
+   * the guard against it drifting back: the failure it names is last night's rows under tonight's
+   * timestamp, and that is only expressible against the previous capture.
+   */
+  describe('stale-repeat', () => {
+    it("copies the previous capture's rows in, and keeps tonight's timestamp", () => {
+      const prior = priorCapture();
+      const base = makeSnapshot();
+      const staged = applyMutation(base, mutation('stale-repeat'), DEFAULT_SEED, prior);
+
+      expect(staged.rows).toEqual(prior.rows);
+      expect(staged.rows).not.toEqual(base.rows);
+      expect(staged.capturedAt).toBe(base.capturedAt);
+    });
+
+    it('is not the identity mutation in disguise', () => {
+      const prior = priorCapture();
+      const base = makeSnapshot();
+      const stale = applyMutation(base, mutation('stale-repeat'), DEFAULT_SEED, prior);
+      const unchanged = applyMutation(base, mutation('identity'), DEFAULT_SEED, prior);
+      expect(stale.rows).not.toEqual(unchanged.rows);
+    });
+
+    it('refuses to be staged without the previous capture, rather than staging something else', () => {
+      expect(isPriorRelative(mutation('stale-repeat'))).toBe(true);
+      expect(() => applyMutation(makeSnapshot(), mutation('stale-repeat'))).toThrow(
+        /cannot be applied without one/,
+      );
+    });
+
+    it('is the only prior-relative mutation, and is in both the frozen catalogue and its own block', () => {
+      expect(MUTATIONS.filter(isPriorRelative).map((entry) => entry.id)).toEqual(['stale-repeat']);
+      expect(STALENESS_MUTATIONS.map((entry) => entry.id)).toEqual(['stale-repeat']);
+      // Kept in the frozen catalogue rather than moved out of it: removing a break the
+      // pre-registered detector misses would raise its score by deleting a failure.
+      expect(MUTATIONS).toContain(STALENESS_MUTATIONS[0]);
+    });
   });
 });
 
@@ -239,9 +298,19 @@ describe('non-breaking mutations', () => {
 });
 
 describe('replay scorer', () => {
-  const bases = [makeSnapshot(), makeSnapshot({ snapshotId: 'snap-002' })];
+  const bases = [
+    makeSnapshot(),
+    makeSnapshot({ snapshotId: 'snap-002', capturedAt: '2026-08-19T02:14:00.000Z' }),
+  ];
   const breaking = MUTATIONS.filter((entry) => entry.breaking).length;
   const ordinary = MUTATIONS.length - breaking;
+  /**
+   * Trials the prior-relative mutation cannot be staged on: one per corpus, the oldest capture.
+   * Named rather than inlined, because every expectation below has to carry it and a bare `- 1`
+   * beside a denominator is exactly the sort of adjustment that stops being questioned.
+   */
+  const priorRelative = MUTATIONS.filter(isPriorRelative).length;
+  const unstageable = priorRelative;
 
   function run(watchers: Watcher[]) {
     return replay({
@@ -257,7 +326,7 @@ describe('replay scorer', () => {
     const report = run([neverFires]);
     expect(report.baseSnapshotIds).toEqual(['snap-001', 'snap-002']);
     expect(report.mutationCount).toBe(MUTATIONS.length);
-    expect(report.totalTrials).toBe(MUTATIONS.length * bases.length);
+    expect(report.totalTrials).toBe(MUTATIONS.length * bases.length - unstageable);
     expect(report.generatedAt).toBe('2026-08-20T09:00:00.000Z');
     expect(report.seed).toBe(42);
   });
@@ -267,7 +336,7 @@ describe('replay scorer', () => {
     expect(score).toMatchObject({
       watcher: 'never',
       caught: 0,
-      totalBreaks: breaking * bases.length,
+      totalBreaks: breaking * bases.length - unstageable,
       falseAlarms: 0,
       totalOrdinary: ordinary * bases.length,
       catchRate: 0,
@@ -279,7 +348,7 @@ describe('replay scorer', () => {
     const [score] = run([alwaysFires]).watchers;
     expect(score?.catchRate).toBe(1);
     expect(score?.falseAlarmRate).toBe(1);
-    expect(score?.caught).toBe(breaking * bases.length);
+    expect(score?.caught).toBe(breaking * bases.length - unstageable);
     expect(score?.falseAlarms).toBe(ordinary * bases.length);
   });
 
@@ -352,8 +421,16 @@ describe('formatReport', () => {
   });
 
   it('reports counts alongside percentages so the sample size is visible', () => {
-    expect(text).toMatch(/BREAKS CAUGHT.*0\/8 0%.*8\/8 100%/);
+    // Seven breaks, not eight: a single-capture corpus has nothing for `stale-repeat` to repeat,
+    // so the trial is not run and the denominator says seven rather than crediting a miss.
+    expect(text).toMatch(/BREAKS CAUGHT.*0\/7 0%.*7\/7 100%/);
     expect(text).toMatch(/FALSE ALARMS.*0\/5 0%.*0\/5 0%/);
+  });
+
+  it('shows the ragged denominator per row rather than hiding it in the total', () => {
+    const stale = report.byMutation.find((entry) => entry.mutationId === 'stale-repeat');
+    expect(stale).toMatchObject({ trials: 0, skippedTrials: 1 });
+    expect(text).toMatch(/stale-repeat\s+break\s+0\s/);
   });
 });
 

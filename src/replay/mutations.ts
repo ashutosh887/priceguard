@@ -19,18 +19,24 @@ import { createRng, mixSeed, pickIndices, pickOne, type Rng } from './rng.js';
 export const DEFAULT_SEED = 20260818;
 
 /**
- * A `Mutation` that also accepts an explicit seed.
+ * A `Mutation` that also accepts an explicit seed, and — for the failures that are only definable
+ * relative to last night — the capture before the one being staged on.
  *
- * `core.Mutation.apply(snapshot)` has no seed parameter by design — watchers and the store
- * never need one. The replay harness does, so it widens the contract here rather than editing
- * the shared types. Every `ReplayMutation` is a valid `Mutation`.
+ * `core.Mutation.apply(snapshot)` has neither parameter by design: watchers and the store never
+ * need a seed, and nothing outside this harness stages anything. So the contract is widened here
+ * rather than in the shared vocabulary, and it `extends Mutation` so "every `ReplayMutation` is a
+ * valid `Mutation`" is checked by the compiler instead of asserted in a comment.
  */
-export interface ReplayMutation {
-  id: string;
-  description: string;
-  breaking: boolean;
-  apply(snapshot: Snapshot): Snapshot;
+export interface ReplayMutation extends Mutation {
   applySeeded(snapshot: Snapshot, seed: number): Snapshot;
+  /**
+   * Stages the failure using the capture immediately before `snapshot` in the same collector's
+   * chronology. Present **only** on mutations that need it — a capability to probe for, exactly as
+   * `applySeeded` is, rather than a parameter every mutation has to ignore.
+   */
+  applyWithPrior?(snapshot: Snapshot, prior: Snapshot, seed: number): Snapshot;
+  /** True when there is no honest way to stage this mutation without the previous capture. */
+  readonly needsPrior?: boolean;
 }
 
 interface MutationSpec {
@@ -38,17 +44,32 @@ interface MutationSpec {
   description: string;
   breaking: boolean;
   /** Edits a fresh clone in place. Purity is guaranteed by the caller, not by the spec. */
-  edit(draft: Snapshot, rng: Rng): void;
+  edit?(draft: Snapshot, rng: Rng): void;
+  /**
+   * Edits a fresh clone using the previous capture. Mutually exclusive with `edit`, and declaring
+   * it is what makes the mutation prior-relative: it can then only be staged where that capture
+   * exists, and the harness refuses rather than quietly staging something else.
+   */
+  editWithPrior?(draft: Snapshot, prior: Snapshot, rng: Rng): void;
 }
 
-/** How far `stale-repeat` advances the clock: one nightly run later. */
-const STALE_ADVANCE_MS = 24 * 60 * 60 * 1000;
-
 function defineMutation(spec: MutationSpec): ReplayMutation {
-  const applySeeded = (snapshot: Snapshot, seed: number): Snapshot => {
+  const needsPrior = spec.editWithPrior !== undefined;
+
+  const stage = (snapshot: Snapshot, prior: Snapshot | null, seed: number): Snapshot => {
     const draft = structuredClone(snapshot);
     const rng = createRng(mixSeed(seed, snapshot.snapshotId, spec.id));
-    spec.edit(draft, rng);
+    if (spec.editWithPrior !== undefined) {
+      if (prior === null) {
+        throw new Error(
+          `Mutation ${spec.id} stages a failure defined against the previous capture, so it ` +
+            'cannot be applied without one. Pass it: applyMutation(snapshot, mutation, seed, prior).',
+        );
+      }
+      spec.editWithPrior(draft, prior, rng);
+    } else {
+      spec.edit?.(draft, rng);
+    }
     draft.snapshotId = `${snapshot.snapshotId}~${spec.id}`;
     draft.provenance = {
       derivedFrom: snapshot.snapshotId,
@@ -57,12 +78,17 @@ function defineMutation(spec: MutationSpec): ReplayMutation {
     };
     return draft;
   };
+
   return {
     id: spec.id,
     description: spec.description,
     breaking: spec.breaking,
-    apply: (snapshot) => applySeeded(snapshot, DEFAULT_SEED),
-    applySeeded,
+    needsPrior,
+    apply: (snapshot) => stage(snapshot, null, DEFAULT_SEED),
+    applySeeded: (snapshot, seed) => stage(snapshot, null, seed),
+    ...(needsPrior
+      ? { applyWithPrior: (snapshot: Snapshot, prior: Snapshot, seed: number) => stage(snapshot, prior, seed) }
+      : {}),
   };
 }
 
@@ -183,20 +209,29 @@ const titleEmptied = defineMutation({
 });
 
 /**
- * The page began serving a cached or not-found template: an HTTP 200 with last night's
- * numbers. Rows are byte-identical to the prior capture while the clock moved on, so every
- * cell on the board looks fresh and every value is stale.
+ * The page began serving a cached or not-found template: an HTTP 200 with last night's numbers.
+ * Tonight's timestamp, the previous capture's rows, so every cell on the board looks fresh and
+ * every value is stale.
  *
- * Known limit, stated openly: a watcher that only sees (snapshot, baseline-statistics) has no
- * prior rows to compare against, so it may well miss this. The report will say so.
+ * **This mutation used to stage nothing.** It left the rows untouched and advanced `capturedAt` by
+ * 24 hours, which relative to its own base is byte-identical to `identity` — an *ordinary* day in
+ * the same catalogue. Any watcher that caught it by comparing rows had to false-alarm on
+ * `identity`, and any watcher that caught it without comparing rows was reading `capturedAt`,
+ * which is tuning to the mutation rather than to the failure. It scored 0/10 for both detectors
+ * and was reported as a blind spot; the blind spot was real, but this was not the evidence for it.
+ *
+ * So it now genuinely repeats: the previous capture's rows are copied in wholesale, and the staged
+ * snapshot keeps its base's own `capturedAt` — which is already one nightly run after the capture
+ * it is repeating. That is the failure, stated the way the store would hold it, and it is why this
+ * is the one mutation in the catalogue that cannot be staged on the oldest capture in a series.
  */
 const staleRepeat = defineMutation({
   id: 'stale-repeat',
-  description: 'rows identical to the prior capture, timestamp advanced (cached template)',
+  description: "rows repeat the previous capture verbatim (a cached template served with HTTP 200)",
   breaking: true,
-  edit: (draft) => {
-    // Rows are deliberately left untouched — being identical is the failure.
-    draft.capturedAt = new Date(Date.parse(draft.capturedAt) + STALE_ADVANCE_MS).toISOString();
+  editWithPrior: (draft, prior) => {
+    // Tonight's timestamp is left exactly as the base had it. The rows are last night's.
+    draft.rows = structuredClone(prior.rows);
   },
 });
 
@@ -404,11 +439,17 @@ const identity = defineMutation({
 /**
  * The pre-registered catalogue — **frozen.**
  *
- * Eight breaking shapes and five ordinary ones. Over the ten-night corpus that is the 80 breaks
+ * Eight breaking shapes and five ordinary ones. Over the ten-night corpus that is the 79 breaks
  * and 50 ordinary trials the null-rate detector's headline number was registered against, before
  * any of it was measured. Adding an entry here silently redefines that denominator, which is the
  * precise thing the pre-registration exists to stop, so new shapes go in
- * `PLAUSIBILITY_MUTATIONS` instead and are reported on their own line.
+ * `PLAUSIBILITY_MUTATIONS` or `STALENESS_MUTATIONS` instead and are reported on their own line.
+ *
+ * 79 rather than 80 because `stale-repeat` is prior-relative: it cannot be staged on the oldest
+ * capture in the series, so it contributes nine trials to a ten-capture corpus and the table's
+ * TRIALS column says so per row. That is the cost of the mutation staging the failure it names
+ * instead of staging nothing — the number moved by one trial, and it is now a trial that means
+ * something.
  *
  * Ordered breaking-first so the printed table reads top-to-bottom as
  * "what must be caught" then "what must be ignored".
@@ -428,6 +469,19 @@ export const MUTATIONS: ReplayMutation[] = [
   noDiscountToday,
   identity,
 ];
+
+/**
+ * The staleness shape, scored as its own block for the same reason the two above are.
+ *
+ * One entry, and it is already in `MUTATIONS` — it has been in the frozen catalogue since before
+ * any of this was measured, as a break both pre-registered watchers miss, and it stays there
+ * missed. What is new is a watcher that catches it, and the honest place to show that is a block
+ * with its own denominators: `row-freshness` scored against the ordinary days, beside the three
+ * watchers that are structurally blind to the condition. Moving the mutation out of `MUTATIONS`
+ * would have raised the pre-registered catch rate by deleting a failure, which is the one move the
+ * registration exists to prevent.
+ */
+export const STALENESS_MUTATIONS: ReplayMutation[] = [staleRepeat];
 
 /**
  * The value-plausibility shapes, added 19 Aug 2026 after the first live captures.
@@ -459,18 +513,38 @@ export function getMutation(id: string): ReplayMutation | undefined {
 /**
  * Apply one staged break to one stored snapshot.
  *
- * Pure: `snapshot` is never touched. Same snapshot + same mutation + same seed produces a
- * deep-equal result every time.
+ * Pure: neither `snapshot` nor `prior` is ever touched. Same snapshot + same mutation + same seed
+ * (+ same prior) produces a deep-equal result every time.
+ *
+ * `prior` is the capture immediately before `snapshot` in the same collector's chronology, and is
+ * only read by the mutations that declare they need it. Passing it where it is not needed is
+ * harmless; *not* passing it to a mutation that needs it throws, rather than silently staging a
+ * different failure than the one the catalogue advertises.
  */
 export function applyMutation(
   snapshot: Snapshot,
   mutation: Mutation | ReplayMutation,
   seed: number = DEFAULT_SEED,
+  prior: Snapshot | null = null,
 ): Snapshot {
+  if (prior !== null && isPriorRelative(mutation) && mutation.applyWithPrior !== undefined) {
+    return mutation.applyWithPrior(snapshot, prior, seed);
+  }
   return isSeedable(mutation) ? mutation.applySeeded(snapshot, seed) : mutation.apply(snapshot);
 }
 
 /** A plain `core.Mutation` supplied by another module still works; it just ignores the seed. */
 function isSeedable(mutation: Mutation | ReplayMutation): mutation is ReplayMutation {
   return typeof (mutation as ReplayMutation).applySeeded === 'function';
+}
+
+/**
+ * Whether this mutation's failure is defined relative to the previous capture.
+ *
+ * The probe every caller uses: the scorer to know a trial cannot be staged on the oldest capture,
+ * and `applyMutation` to know where to route. Same shape as `isSeedable` — a capability asked
+ * about, never a list of mutation ids kept in somebody's head.
+ */
+export function isPriorRelative(mutation: Mutation | ReplayMutation): mutation is ReplayMutation {
+  return (mutation as ReplayMutation).needsPrior === true;
 }

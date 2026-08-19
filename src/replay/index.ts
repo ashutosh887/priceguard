@@ -12,9 +12,11 @@ export {
   applyMutation,
   DEFAULT_SEED,
   getMutation,
+  isPriorRelative,
   MUTATIONS,
   ORDINARY_MUTATIONS,
   PLAUSIBILITY_MUTATIONS,
+  STALENESS_MUTATIONS,
 } from './mutations.js';
 export type { ReplayMutation } from './mutations.js';
 export { replay } from './scorer.js';
@@ -24,7 +26,9 @@ export type {
   MutationBreakdown,
   ReplayInput,
   ReplayReport,
+  TrialContext,
   WatcherScore,
+  WatcherSet,
 } from './types.js';
 export {
   classifyCorpus,
@@ -36,7 +40,7 @@ export { generateSyntheticCorpus, SYNTHETIC_NIGHTS, SYNTHETIC_SEED } from './syn
 export type { SyntheticCorpusOptions } from './synthetic.js';
 export { createRng, hashString, mixSeed } from './rng.js';
 export type { Rng } from './rng.js';
-export { emptyTally, record, toScore } from './tally.js';
+export { emptyTally, MAX_FALSE_ALARM_RATE, record, toScore } from './tally.js';
 export type { Tally } from './tally.js';
 
 /**
