@@ -1,0 +1,213 @@
+{
+  "snapshotId": "croma-capture",
+  "collectorId": "c_msz0s41t1e9x7iko4o",
+  "capturedAt": "2026-08-18T18:58:49.000Z",
+  "status": "ready",
+  "rows": [
+    {
+      "sku": "apple-macbook-air-m5-13-16gb-1tb-midnight",
+      "retailer": "croma",
+      "url": "https://www.croma.com/apple-macbook-air-13-6-inch-m5-16gb-1tb-macos-tahoe-midnight-/p/324346",
+      "title": "Apple MacBook Air (13.6 inch, M5, 16GB, 1TB, macOS Tahoe, Midnight)",
+      "price": 172990,
+      "listPrice": 185900,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "hp-omen-hyperx-15-ga0005tx",
+      "retailer": "croma",
+      "url": "https://www.croma.com/hp-hyperx-omen-15-ga0005tx-intel-core-i7-14th-gen-gaming-laptop-24gb-1tb-ssd-windows-11-home-8gb-graphics-15-inch-180-hz-wqxga-ips-display-nvidia-geforce-rtx-5060-ms-office-home-2024-shadow-black-2-21-kg-/p/321361",
+      "title": "HP HyperX OMEN 15-ga0005TX Intel Core i7 14th Gen Gaming Laptop (24GB, 1TB SSD, Windows 11 Home, 8GB Graphics, 15 inch 180 Hz WQXGA IPS Display, NVIDIA GeForce RTX 5060, MS Office Home 2024, Shadow Black, 2.21 KG)",
+      "price": 189990,
+      "listPrice": 272381,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "apple-macbook-air-m5-13-16gb-512gb-sky-blue",
+      "retailer": "croma",
+      "url": "https://www.croma.com/apple-macbook-air-13-6-inch-m5-16gb-512gb-macos-tahoe-sky-blue-/p/324354",
+      "title": "Apple MacBook Air (13.6 inch, M5, 16GB, 512GB, macOS Tahoe, Sky Blue)",
+      "price": 139490,
+      "listPrice": 149900,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "apple-macbook-air-m5-15-16gb-512gb-silver",
+      "retailer": "croma",
+      "url": "https://www.croma.com/apple-macbook-air-15-3-inch-m5-16gb-512gb-macos-tahoe-silver-/p/324328",
+      "title": "Apple MacBook Air (15.3 inch, M5, 16GB, 512GB, macOS Tahoe, Silver)",
+      "price": 167490,
+      "listPrice": 179900,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "hp-omen-16-am0241tx",
+      "retailer": "croma",
+      "url": "https://www.croma.com/hp-omen-16-am0241tx-intel-core-i7-14th-gen-gaming-laptop-24gb-1tb-ssd-windows-11-home-8gb-graphics-16-inch-165-hz-2k-ips-display-nvidia-geforce-rtx-5050-ms-office-home-2024-shadow-black-2-43-kg-/p/317302",
+      "title": "HP OMEN 16-am0241TX Intel Core i7 14th Gen Gaming Laptop (24GB, 1TB SSD, Windows 11 Home, 8GB Graphics, 16 inch 165 Hz 2K IPS Display, NVIDIA GeForce RTX 5050, MS Office Home 2024, Shadow Black, 2.43 KG)",
+      "price": 151490,
+      "listPrice": 162995,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "hp-victus-15-fb3124ax",
+      "retailer": "croma",
+      "url": "https://www.croma.com/hp-victus-15-fb3124ax-amd-ryzen-7-gaming-laptop-16gb-512gb-ssd-windows-11-home-6gb-graphics-15-6-inch-144-hz-full-hd-display-nvidia-geforce-rtx-4050-ms-office-home-2024-performance-blue-2-29-kg-/p/316415",
+      "title": "HP Victus 15-fb3124AX AMD Ryzen 7 Gaming Laptop (16GB, 512GB SSD, Windows 11 Home, 6GB Graphics, 15.6 inch 144 Hz Full HD Display, NVIDIA GeForce RTX 4050, MS Office Home 2024, Performance Blue, 2.29 KG)",
+      "price": 93990,
+      "listPrice": 94933,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "apple-macbook-pro-m5-14-16gb-1tb-silver",
+      "retailer": "croma",
+      "url": "https://www.croma.com/apple-macbook-pro-14-2-inch-m5-16gb-1tb-macos-tahoe-silver-/p/324264",
+      "title": "Apple MacBook Pro (14.2 inch, M5, 16GB, 1TB, macOS Tahoe, Silver)",
+      "price": 222990,
+      "listPrice": 239900,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "hp-victus-15-fa2192tx",
+      "retailer": "croma",
+      "url": "https://www.croma.com/hp-victus-15-fa2192tx-intel-core-i5-13th-gen-gaming-laptop-16gb-512gb-ssd-windows-11-home-4gb-graphics-15-6-inch-144-hz-full-hd-ips-display-nvidia-geforce-rtx-3050-ms-office-home-2024-performance-blue-2-29-kg-/p/315737",
+      "title": "HP Victus 15-fa2192TX Intel Core i5 13th Gen Gaming Laptop (16GB, 512GB SSD, Windows 11 Home, 4GB Graphics, 15.6 inch 144 Hz Full HD IPS Display, NVIDIA GeForce RTX 3050, MS Office Home 2024, Performance Blue, 2.29 KG)",
+      "price": 78994,
+      "listPrice": 79110,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "apple-macbook-pro-m5-14-16gb-1tb-space-black",
+      "retailer": "croma",
+      "url": "https://www.croma.com/apple-macbook-pro-14-2-inch-m5-16gb-1tb-macos-tahoe-space-black-/p/324219",
+      "title": "Apple MacBook Pro (14.2 inch, M5, 16GB, 1TB, macOS Tahoe, Space Black)",
+      "price": 222990,
+      "listPrice": 239900,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "hp-victus-15-fa2316tx",
+      "retailer": "croma",
+      "url": "https://www.croma.com/hp-victus-15-fa2316tx-intel-core-i5-14th-gen-gaming-laptop-24gb-512gb-ssd-windows-11-home-6gb-graphics-15-6-inch-144-hz-full-hd-ips-display-nvidia-geforce-rtx-3050-mica-silver-2-29-kg-/p/323052",
+      "title": "HP Victus 15-fa2316TX Intel Core i5 14th Gen Gaming Laptop (24GB, 512GB SSD, Windows 11 Home, 6GB Graphics, 15.6 inch 144 Hz Full HD IPS Display, NVIDIA GeForce RTX 3050, Mica Silver, 2.29 KG)",
+      "price": 108990,
+      "listPrice": 135358,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "lenovo-loq-15iax9-i5-16gb-512gb",
+      "retailer": "croma",
+      "url": "https://www.croma.com/lenovo-loq-15iax9-intel-core-i5-12th-gen-gaming-laptop-16gb-512gb-ssd-windows-11-home-6gb-graphics-15-6-inch-144-hz-full-hd-ips-display-nvidia-geforce-rtx-3050-ms-office-home-2024-luna-grey-2-38-kg-/p/322283",
+      "title": "Lenovo LOQ 15IAX9 Intel Core i5 12th Gen Gaming Laptop (16GB, 512GB SSD, Windows 11 Home, 6GB Graphics, 15.6 inch 144 Hz Full HD IPS Display, NVIDIA GefORCE RTX 3050, MS Office Home 2024, Luna Grey, 2.38 KG)",
+      "price": 89990,
+      "listPrice": 116890,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "apple-macbook-air-m5-13-16gb-512gb-silver",
+      "retailer": "croma",
+      "url": "https://www.croma.com/apple-macbook-air-13-6-inch-m5-16gb-512gb-macos-tahoe-silver-/p/324305",
+      "title": "Apple MacBook Air (13.6 inch, M5, 16GB, 512GB, macOS Tahoe, Silver)",
+      "price": 139490,
+      "listPrice": 149900,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "asus-vivobook-14-m1407ka-ly131ws",
+      "retailer": "croma",
+      "url": "https://www.croma.com/asus-vivobook-14-m1407ka-ly131ws-amd-ryzen-ai-5-thin-and-light-laptop-16gb-512gb-ssd-windows-11-home-14-inch-full-hd-plus-ips-display-ms-office-home-2024-cool-silver-1-46-kg-/p/321687",
+      "title": "ASUS Vivobook 14 M1407KA-LY131WS AMD Ryzen AI 5 Thin and Light Laptop (16GB, 512GB SSD, Windows 11 Home, 14 inch Full HD Plus IPS Display, MS Office Home 2024, Cool Silver, 1.46 KG)",
+      "price": 73990,
+      "listPrice": 81990,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "lenovo-yoga-7-14iml9",
+      "retailer": "croma",
+      "url": "https://www.croma.com/lenovo-yoga-7-14iml9-intel-core-ultra-5-touchscreen-2-in-1-laptop-16gb-512gb-ssd-windows-11-home-14-inch-wuxga-oled-display-ms-office-home-2024-tidal-teal-1-49-kg-/p/315875",
+      "title": "Lenovo Yoga 7 14IML9 Intel Core Ultra 5 Touchscreen 2-in-1 Laptop (16GB, 512GB SSD, Windows 11 Home, 14 inch WUXGA OLED Display, MS Office Home 2024, Tidal Teal, 1.49 KG)",
+      "price": 98990,
+      "listPrice": 125890,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "hp-victus-15-fa2309tx",
+      "retailer": "croma",
+      "url": "https://www.croma.com/hp-victus-15-fa2309tx-intel-core-i7-13th-gen-gaming-laptop-24gb-1tb-ssd-windows-11-home-8gb-graphics-15-6-inch-144-hz-full-hd-ips-display-nvidia-geforce-rtx-5050-ms-office-home-2024-mica-silver-2-29-kg-/p/316561",
+      "title": "HP Victus 15-fa2309TX Intel Core i7 13th Gen Gaming Laptop (24GB, 1TB SSD, Windows 11 Home, 8GB Graphics, 15.6 Inch 144 Hz Full HD IPS Display, NVIDIA GeForce RTX 5050, MS Office Home 2024, Mica Silver, 2.29 KG)",
+      "price": 135990,
+      "listPrice": 124319,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "hp-victus-15-fa2508tx",
+      "retailer": "croma",
+      "url": "https://www.croma.com/hp-victus-15-fa2508tx-intel-core-5-gaming-laptop-24gb-512gb-ssd-windows-11-home-6gb-graphics-15-6-inch-144-hz-full-hd-ips-display-nvidia-geforce-rtx-4050-ms-office-home-2024-performance-blue-2-29-kg-/p/323069",
+      "title": "HP Victus 15-fa2508TX Intel Core 5 Gaming Laptop (24GB, 512GB SSD, Windows 11 Home, 6GB Graphics, 15.6 inch 144 Hz Full HD IPS Display, NVIDIA GeForce RTX 4050, MS Office Home 2024, Performance Blue, 2.29 KG)",
+      "price": 115990,
+      "listPrice": 144748,
+      "currency": "INR",
+      "inStock": true
+    },
+    {
+      "sku": "lenovo-legion-5-pro-16irx10",
+      "retailer": "croma",
+      "url": "https://www.croma.com/lenovo-legion-5-16irx10-intel-core-i7-14th-gen-gaming-laptop-32gb-1tb-ssd-windows-11-home-8gb-graphics-16-inch-240-hz-wqxga-ips-display-nvidia-geforce-rtx-5060-ms-office-home-2024-eclipse-black-2-4-kg-/p/322288",
+      "title": "Lenovo Legion 5 16IRX10 Intel Core i7 14th Gen Gaming Laptop (32GB, 1TB SSD, Windows 11 Home, 8GB Graphics, 16 Inch 240 Hz WQXGA IPS Display, NVIDIA GeForce RTX 5060, MS Office Home 2024, Eclipse Black, 2.4 KG)",
+      "price": 235990,
+      "listPrice": 286890,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "apple-macbook-air-m5-15-16gb-512gb-midnight",
+      "retailer": "croma",
+      "url": "https://www.croma.com/apple-macbook-air-15-3-inch-m5-16gb-512gb-macos-tahoe-midnight-/p/324345",
+      "title": "Apple MacBook Air (15.3 inch, M5, 16GB, 512GB, macOS Tahoe, Midnight)",
+      "price": 167490,
+      "listPrice": 179900,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "hp-omnibook-x-flip-14-fm0119tu",
+      "retailer": "croma",
+      "url": "https://www.croma.com/hp-omnibook-x-flip-14-fm0119tu-intel-core-ultra-5-touchscreen-2-in-1-laptop-16gb-512gb-ssd-windows-11-home-14-inch-2k-oled-display-ms-office-home-2024-meteor-silver-1-38-kg-/p/323523",
+      "title": "HP OmniBook X Flip 14-fm0119TU Intel Core Ultra 5 Touchscreen 2-in-1 Laptop (16GB, 512GB SSD, Windows 11 Home, 14 inch 2K OLED Display, MS Office Home 2024, Meteor Silver, 1.38 KG)",
+      "price": 114990,
+      "listPrice": 187879,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "apple-macbook-air-m5-13-16gb-512gb-midnight",
+      "retailer": "croma",
+      "url": "https://www.croma.com/apple-macbook-air-13-6-inch-m5-16gb-512gb-macos-tahoe-midnight-/p/324343",
+      "title": "Apple MacBook Air (13.6 inch, M5, 16GB, 512GB, macOS Tahoe, Midnight)",
+      "price": 139490,
+      "listPrice": 149900,
+      "currency": "INR",
+      "inStock": false
+    }
+  ],
+  "job": {
+    "pageLoads": null,
+    "errorCode": null,
+    "errorMessage": null
+  }
+}

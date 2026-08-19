@@ -1,0 +1,203 @@
+{
+  "snapshotId": "reliance-digital-capture",
+  "collectorId": "c_msz0s7tt1xi6d8igif",
+  "capturedAt": "2026-08-18T19:10:15.000Z",
+  "status": "ready",
+  "rows": [
+    {
+      "sku": "apple-macbook-air-m5-13-16gb-512gb-sky-blue",
+      "retailer": "reliance_digital",
+      "url": "https://www.reliancedigital.in/product/apple-mdhh4hna-macbook-air-13-10-core-apple-m5-chip16-gb512-gb-ssdmac-osliquid-retina-3446-cm-136-inch-sky-blue-mmc4sg-9969472",
+      "title": "Apple MDHH4HN/A MacBook Air 13 (10-core Apple M5 Chip/16 GB/512 GB SSD/Mac OS/Liquid Retina), 34.46 cm (13.6 inch), Sky Blue",
+      "price": 139399,
+      "listPrice": 149900,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "apple-macbook-air-m5-13-16gb-512gb-midnight",
+      "retailer": "reliance_digital",
+      "url": "https://www.reliancedigital.in/product/apple-mdhe4hna-macbook-air-13-10-core-apple-m5-chip16-gb512-gb-ssdmac-osliquid-retina-3446-cm-136-inch-midnight-mmc4t9-9969451",
+      "title": "Apple MDHE4HN/A MacBook Air 13 (10-core Apple M5 Chip/16 GB/512 GB SSD/Mac OS/Liquid Retina), 34.46 cm (13.6 inch), Midnight",
+      "price": 139399,
+      "listPrice": 149900,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "lenovo-loq-15iax9-i5-16gb-512gb",
+      "retailer": "reliance_digital",
+      "url": "https://www.reliancedigital.in/product/lenovo-loq-15iax9-intel-core-i5-12450hx-laptop-3962-cm-156-inch3qin12i5hx16-gb512-gb-ssd6-3050bt-luna-grey-lucm5s-7537955",
+      "title": "Lenovo LOQ 15IAX9 Intel Core i5-12450HX Laptop (39.62 cm (15.6 inch)/3QIN/12i5HX/16 GB/512 GB SSD/6-3050/BT), Luna Grey",
+      "price": 74990,
+      "listPrice": 106090,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "apple-macbook-air-m5-13-16gb-512gb-silver",
+      "retailer": "reliance_digital",
+      "url": "https://www.reliancedigital.in/product/apple-mdh74hna-macbook-air-13-10-core-apple-m5-chip16-gb512-gb-ssdmac-osliquid-retina-3446-cm-136-inch-silver-mmc4sn-9969452",
+      "title": "Apple MDH74HN/A MacBook Air 13 (10-core Apple M5 Chip/16 GB/512 GB SSD/Mac OS/Liquid Retina), 34.46 cm (13.6 inch), Silver",
+      "price": 139399,
+      "listPrice": 149900,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "asus-vivobook-s14-s5406sa-qd098ws",
+      "retailer": "reliance_digital",
+      "url": "https://www.reliancedigital.in/product/asus-vivobook-s14-s5406sa-qd098ws-thin-and-light-laptop-intel-core-ultra-5-processor-226v16-gb512-gb-ssdintel-arc-graphicswindows-11-homemsofficeoled-3556-cm-14-inch-mist-blue-m70h04-8884538",
+      "title": "Asus VivoBook S14 S5406SA-QD098WS Thin & Light Laptop (Intel Core Ultra 5 Processor 226V/16 GB/512 GB SSD/Intel Arc Graphics/Windows 11 Home/MSOffice/OLED), 35.56 cm - 14 inch, Mist Blue",
+      "price": 81990,
+      "listPrice": 122990,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "apple-macbook-air-m5-15-16gb-512gb-midnight",
+      "retailer": "reliance_digital",
+      "url": "https://www.reliancedigital.in/product/apple-mdvh4hna-macbook-air-apple-m5-chip16-gb512-gb-ssdmacosliquid-retina-3891-cm-153-inch-midnight-mmbzy6-9968664",
+      "title": "Apple MDVH4HN/A MacBook Air (Apple M5 Chip/16 GB/512 GB SSD/macOS/Liquid Retina), 38.91 cm (15.3 inch), Midnight",
+      "price": 167299,
+      "listPrice": 179900,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "apple-macbook-air-m5-15-16gb-512gb-silver",
+      "retailer": "reliance_digital",
+      "url": "https://www.reliancedigital.in/product/apple-mdv94hna-macbook-air-apple-m5-chip16-gb512-gb-ssdmacosliquid-retina-3891-cm-153-inch-silver-mmbzy7-9968668",
+      "title": "Apple MDV94HN/A MacBook Air (Apple M5 Chip/16 GB/512 GB SSD/macOS/Liquid Retina), 38.91 cm (15.3 inch), Silver",
+      "price": 167299,
+      "listPrice": 179900,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "hp-victus-15-fa2316tx",
+      "retailer": "reliance_digital",
+      "url": "https://www.reliancedigital.in/product/hp-victus-15-fa2316tx-gaming-laptop-intel-core-i5-14450hx24-gb512-gb-ssd6-gb-nvidia-geforce-rtx-3050windows-11-homems-office-home-2024ips-fhd-396-cm-mica-silver-black-chrome-logo-mlosg8-9925057",
+      "title": "HP Victus 15 FA2316TX Gaming Laptop (Intel Core i5-14450HX/24 GB/512 GB SSD/6 GB-NVIDIA GeForce RTX 3050/Windows 11 Home/MS Office Home 2024/IPS FHD), 39.6 cm, Mica Silver, Black Chrome Logo",
+      "price": 90990,
+      "listPrice": 93804,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "apple-macbook-air-m5-13-16gb-1tb-midnight",
+      "retailer": "reliance_digital",
+      "url": "https://www.reliancedigital.in/product/apple-mdhf4hna-macbook-air-13-10-core-apple-m5-chip16-gb1-tb-ssdmac-osliquid-retina-3446-cm-136-inch-midnight-mmc4u9-9969470",
+      "title": "Apple MDHF4HN/A MacBook Air 13 (10-core Apple M5 Chip/16 GB/1 TB SSD/Mac OS/Liquid Retina), 34.46 cm (13.6 inch), Midnight",
+      "price": 172879,
+      "listPrice": 185900,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "hp-omen-hyperx-15-ga0005tx",
+      "retailer": "reliance_digital",
+      "url": "https://www.reliancedigital.in/product/hp-omen-15-hyperx-15-ga0005tx-gaming-laptop-14th-gen-intel-core-i7-14650hx24-gb1-tb-ssd8-gb-nvidia-geforce-rtx-5060windows-11-homems-office-home-202425k-389-cm-153-inch-shadow-black-black-chrome-logo-mmw0sy-9988279",
+      "title": "HP Omen 15 HyperX 15-GA0005TX Gaming Laptop (14th Gen Intel Core i7-14650HX/24 GB/1 TB SSD/8 GB-NVIDIA GeForce RTX 5060/Windows 11 Home/MS Office Home 2024/2.5K), 38.9 cm - 15.3 inch, Shadow Black, Black Chrome Logo",
+      "price": 173990,
+      "listPrice": 185476,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "hp-victus-15-fb3124ax",
+      "retailer": "reliance_digital",
+      "url": "https://www.reliancedigital.in/product/hp-victus-15-fb3124ax-gaming-laptop-amd-ryzen-7-7445h16-gb-512-gb-ssd6-gb-nvidia-geforce-rtx-4050-windows-11-homems-office-home-2024-1-year-m365-basicfull-hd-3962-cm-156-inch-performance-blue-me6s3f-9320856",
+      "title": "HP Victus 15-Fb3124AX Gaming Laptop (AMD Ryzen 7 7445H/16 GB /512 GB SSD/6 GB-Nvidia GeForce RTX 4050 /Windows 11 Home/MS Office Home 2024 + 1 year M365 Basic/Full HD), 39.62 cm - 15.6 inch, Performance Blue",
+      "price": 96990,
+      "listPrice": 99999,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "hp-omen-16-am0241tx",
+      "retailer": "reliance_digital",
+      "url": "https://www.reliancedigital.in/product/hp-omen-16-16-am0241tx-gaming-laptop-intel-core-i7-14650hx-processor24-gb1-tb-ssd8-gb-nvidia-geforce-rtx-5050windows-11-homems-office-home-2024-1-year-microsoft-365-basicfull-hd-409-cm-161-inch-shadow-black-mhugth-9576594",
+      "title": "HP Omen 16 16-am0241TX Gaming Laptop (Intel Core i7-14650HX Processor/24 GB/1 TB SSD/8 GB-NVIDIA GeForce RTX 5050/Windows 11 Home/MS Office Home 2024, 1 year Microsoft 365 Basic/Full HD), 40.9 cm - 16.1 inch, Shadow Black",
+      "price": 149990,
+      "listPrice": 162996,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "hp-victus-15-fa2309tx",
+      "retailer": "reliance_digital",
+      "url": "https://www.reliancedigital.in/product/hp-victus-15-15-fa2309tx-gaming-laptop-intel-core-i7-13620h24-gb1-tb-ssd8-gb-nvidia-geforce-rtx-5050windows-11-homems-office-home-2024-1-year-m365-basicfull-hd-3962-cm-156-inch-mica-silver-mebchk-9336052",
+      "title": "HP Victus 15 15-FA2309TX Gaming Laptop (Intel Core i7-13620H/24 GB/1 TB SSD/8 GB-NVIDIA GeForce RTX-5050/Windows 11 Home/MS Office Home 2024 + 1 year M365 Basic/Full HD), 39.62 cm - 15.6 inch, Mica Silver",
+      "price": 124490,
+      "listPrice": 131665,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "hp-victus-15-fa2192tx",
+      "retailer": "reliance_digital",
+      "url": "https://www.reliancedigital.in/product/hp-victus-15-fa2192tx-gaming-laptop-intel-core-i5-13420h16-gb-512-gb-ssd4-gb-nvidia-geforce-rtx-3050awindows-11-homems-office-home-2024-1-year-m365-basicfull-hd-3962-cm-156-inch-performance-blue-mcyekz-9286154",
+      "title": "HP Victus 15-FA2192TX Gaming Laptop (Intel Core i5-13420H/16 GB /512 GB SSD/4 GB-Nvidia GeForce RTX 3050A/Windows 11 Home/MS Office Home 2024 + 1 year M365 Basic/Full HD), 39.62 cm - 15.6 inch, Performance Blue",
+      "price": 76490,
+      "listPrice": 83499,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "lenovo-legion-5-pro-16irx10",
+      "retailer": "reliance_digital",
+      "url": "https://www.reliancedigital.in/product/lenovo-legion-5-pro-16irx10-83nn0046in-gaming-laptop-intel-core-i7-14650hx32-gb1-tb-ssd8-gb-nvidia-geforce-rtx-5060windows-11-homemsoffice-home-2024wqxga-4064-cm-16-inch-eclipse-black-mpwjr0-10131765",
+      "title": "Lenovo Legion 5 Pro 16IRX10 83NN0046IN Gaming Laptop (Intel Core i7-14650HX/32 GB/1 TB SSD/8 GB-NVIDIA GeForce RTX 5060/Windows 11 Home/MSOffice Home 2024/WQXGA), 40.64 cm - 16 inch, Eclipse Black",
+      "price": 236999,
+      "listPrice": 286890,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "apple-macbook-pro-m5-14-16gb-1tb-space-black",
+      "retailer": "reliance_digital",
+      "url": "https://www.reliancedigital.in/product/apple-mde14hna-macbook-pro-apple-m5-chip16-gb1-tb-ssdmacosliquid-retina-xdr-3556-cm-14-inch-space-black-mgt982-9550074",
+      "title": "Apple MDE14HN/A MacBook Pro (Apple M5 Chip/16 GB/1 TB SSD/MacOS/Liquid Retina XDR), 35.56 cm (14 inch), Space Black",
+      "price": 223099,
+      "listPrice": 239900,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "hp-omnibook-x-flip-14-fm0119tu",
+      "retailer": "reliance_digital",
+      "url": "https://www.reliancedigital.in/product/hp-omnibook-x-flip-14-fm0119tu-next-gen-ai-2-in-1-laptop-intel-core-ultra-5-226v16-gb512-gb-ssdintel-arc-graphicsnext-gen-windowsmicrosoft-office-2021-home-studentoled-356-cm-14-inch-silver-mqkwbw-10198852",
+      "title": "HP OmniBook X Flip 14-fm0119TU Next Gen AI 2-in-1 Laptop (Intel Core Ultra 5 226V/16 GB/512 GB SSD/Intel Arc Graphics/Next Gen Windows/Microsoft Office 2021 Home & Student/OLED), 35.6 cm (14 inch), Silver",
+      "price": 113990,
+      "listPrice": 182809,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "apple-macbook-pro-m5-14-16gb-1tb-silver",
+      "retailer": "reliance_digital",
+      "url": "https://www.reliancedigital.in/product/apple-mde54hna-macbook-pro-apple-m5-chip16-gb1-tb-ssdmacosliquid-retina-xdr-3556-cm-14-inch-silver-mgt982-9550075",
+      "title": "Apple MDE54HN/A MacBook Pro (Apple M5 Chip/16 GB/1 TB SSD/MacOS/Liquid Retina XDR), 35.56 cm (14 inch), Silver",
+      "price": 223099,
+      "listPrice": 239900,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "hp-victus-15-fa2508tx",
+      "retailer": "reliance_digital",
+      "url": "https://www.reliancedigital.in/product/hp-victus-15-fa2508tx-gaming-laptop-intel-core-5-210h24-gb512-gb-ssd6-gb-nvidia-geforce-rtx-4050windows-11-homems-office-home-2024full-hd-396-cm-156-inch-performance-blue-chrome-logo-mr1zu6-10210924",
+      "title": "HP Victus 15-fa2508TX Gaming Laptop (Intel Core 5 210H/24 GB/512 GB SSD/6 GB-NVIDIA GeForce RTX 4050/Windows 11 Home/MS Office Home 2024/Full HD), 39.6 cm - 15.6 inch, Performance Blue, Chrome Logo",
+      "price": 113990,
+      "listPrice": 121999,
+      "currency": "INR",
+      "inStock": false
+    }
+  ],
+  "job": {
+    "pageLoads": null,
+    "errorCode": null,
+    "errorMessage": null
+  }
+}
