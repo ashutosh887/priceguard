@@ -54,14 +54,16 @@ No API key, no network, no credits — everything below runs from a fresh clone.
 git clone https://github.com/ashutosh887/priceguard && cd priceguard
 npm install
 
-npm run replay                                # the proof: both watchers, 130 staged trials, ~1s
+npm run heldout                               # the real number: archived Croma pages, a real migration
+npm run replay                                # the staged harness: 130 trials, 17 conditions, ~1s
 npm run board -- --root fixtures/live         # the real board, from committed captures
 npm run watch:once -- --break rows-halved     # stage a break, watch one watcher sleep through it
-npm test                                      # 510 tests
+npm test                                      # 618 tests
 ```
 
-Every command has `--help`. The two that spend Bright Data credits are dry by default and print
-the cost first.
+Run them one at a time: `watch:once --break` exits 1 by design — a staged break *should* fire the
+watcher — so chaining these with `&&` stops there. Most commands take `--help`; the two that spend
+Bright Data credits are dry by default and print the cost first.
 
 ## The break that started this
 
@@ -97,8 +99,8 @@ MacBook Air M5 13" 16GB/1TB         ₹1,72,990         ₹1,72,879        ₹1,
 Lenovo LOQ 15IAX9 i5 16GB/512GB       ₹89,990           ₹74,990          ₹91,999
 ```
 
-₹16,000 between the cheapest and dearest listing of one gaming laptop, one evening. Measured, not
-illustrated: `npm run board -- --root fixtures/live`, which reads the three unedited captures
+₹16,000 between the cheapest and dearest listing of the HP HyperX OMEN, one evening — and ₹17,009
+across the Lenovo LOQ on the row below it. Measured, not illustrated: `npm run board -- --root fixtures/live`, which reads the three unedited captures
 committed at [`fixtures/live/`](fixtures/live/) and needs no key, no network and no import step.
 
 ## The repair, as it really ran
@@ -228,9 +230,13 @@ that. If that selector breaks, nothing here notices.
 **We named the first one before we found it, then found it twice the same evening.**
 `list-price-captured` was declared in writing on synthetic data before any collector existed. Then
 the 100× prices at the top of this README — nineteen complete rows, zero nulls, no watcher we had
-that night fired, a human caught it by comparison. And Vijay Sales hard-codes ₹86,990 beside the string "Lorem
-ipsum" on every page including its 404, *ahead* of the real price in the DOM, so any positional
-selector returns ₹86,990 for all 20 of its SKUs: stable, plausible, wrong, null-free. A declared
+that night fired, a human caught it by comparison. And Vijay Sales carries ₹86,990 beside the string "Lorem
+ipsum" on every page including its 404, *ahead* of the real price in the DOM, so a positional
+selector **would** return ₹86,990 for all 20 of its SKUs: stable, plausible, wrong, null-free. Our
+collector was told to ignore that widget, which is why the committed
+[`examples/vijay-sales-capture.json`](examples/vijay-sales-capture.json) holds 18 distinct prices
+and no ₹86,990 — the blind spot is in the page, and it is one description clause away from being
+in the data. A declared
 blind spot means you recognise it in minutes instead of shipping it to a pricing call — not that
 the detector catches it. Both are true.
 
@@ -324,30 +330,38 @@ error, and the credit guard in `src/cli/run.ts` exists because of that specific 
 
 ## Every command
 
-[Quickstart](#quickstart) covers the four worth running first. This is the whole surface.
+[Quickstart](#quickstart) covers the four worth running first. Every command `package.json`
+defines is below.
 
 | Command | What it does | Spends credits |
 |---|---|---|
 | `npm run board` | Serves the price board on `127.0.0.1:4173`, rebuilt per request. `--root`, `--json`, `--html` | no |
 | `npm run watch:once` | Runs both watchers over the latest capture and prints their verdicts side by side. `--break <id>` stages one of 17 conditions | no |
-| `npm run replay` | The offline proof — 130 staged trials, both watchers, catch rate and false-alarm rate. **Exits non-zero if drift stops beating status polling** | no |
+| `npm run heldout` | The real number — walks the archived Croma corpus, scores both watchers, prints every caveat beside them. **Exits non-zero if drift stops beating status polling** | no |
+| `npm run heldout:build` | Re-derives that corpus from the committed CDX inventories and the Internet Archive. Costs zero Bright Data credits | no |
+| `npm run replay` | The staged harness — 130 trials, both watchers, catch rate and false-alarm rate. **Exits non-zero if drift stops beating status polling** | no |
 | `npm run heal` | Detect → build a specific prompt → surface the diff → approve → verify. Dry by default | **yes**, with `--go` |
 | `npm run capture` | Runs the three collectors and stores what comes back. Dry by default | **yes**, with `--go` |
 | `npm run import` | Rebuilds a local store from `examples/` or run envelopes | no |
 | `npm run archive` | Pushes captures to MongoDB and pulls them back. Optional | no |
 | `npm run preflight` | Nine checks this repo enforces on itself before submission | no |
 | `npm run build` | Renders the board to `public/index.html` for deployment | no |
-| `npm test` · `npm run typecheck` | 510 tests, no network. Strict TypeScript | no |
+| `npm run seeds` | Rebuilds the per-retailer seed URL lists and the cross-retailer SKU join | no |
+| `npm run collectors:create` | Generates the three Scraper Studio collectors. Dry by default | **yes**, with `--go` |
+| `npm run budget` | `bdata budget` — the account's USD balance, straight from the CLI | no |
+| `npm run fixtures:generate` | Regenerates the committed synthetic fixtures from their seed | no |
+| `npm test` · `npm run test:watch` · `npm run typecheck` | 618 tests in 19 files, no network. Strict TypeScript | no |
 
-Every one takes `--help`. Both credit-spending commands refuse outright without
+Most take `--help`; `fixtures:generate` and `preflight` do not. Both credit-spending commands refuse outright without
 `BRIGHTDATA_API_KEY` — that guard exists because an audit run spent 39 credits proving it was
 needed.
 
-The board, the watchers, the heal path and the replay have **no runtime dependencies** —
-`dependencies` in `package.json` is empty. One optional command, `npm run archive`, uses the
-MongoDB driver to keep captures somewhere that outlives both Bright Data's 16-day deletion and a
-single laptop; it sits in `optionalDependencies`, nothing else imports it, and every command above
-works with it absent. `watch:once` and `board` fall back to committed synthetic fixtures under
+The board, the watchers, the heal path, the replay and the held-out score have **no runtime
+dependencies** — `package.json` has no `dependencies` key at all. One optional command, `npm run
+archive`, uses the MongoDB driver to keep captures somewhere that outlives both Bright Data's
+16-day deletion and a single laptop; it sits in `optionalDependencies`, so a default `npm install`
+does fetch it, but nothing else imports it and every command above works with it absent or
+uninstallable. `watch:once` and `board` fall back to committed synthetic fixtures under
 an unmissable banner when no real captures are on disk, so both run on a fresh clone with no API
 key; the two commands that spend credits are dry by default and print the cost first. Nightly is
 `14 2 * * * cd /path/to/priceguard && npm run watch:once`, which exits non-zero when drift fires.
