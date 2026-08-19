@@ -316,11 +316,22 @@ describe('the page shell', () => {
 
   it('runs no script and references no other origin', () => {
     for (const html of [page, allPages()]) {
+      // No code: no script element to run one, no handler attribute to trigger one, no fetch.
       expect(html).not.toContain('<script');
-      expect(html).not.toContain('http://');
-      expect(html).not.toMatch(/(src|href|action)="(https?:)?\/\//);
       expect(html).not.toContain('fetch(');
-      expect(html).not.toMatch(/\son(load|click|error|focus)=/);
+      expect(html).not.toContain('XMLHttpRequest');
+      expect(html).not.toMatch(/\son[a-z]+=/i);
+
+      // No off-origin reference in any attribute, protocol-relative included.
+      expect(html).not.toMatch(/(src|href|action|srcset|data|poster)="\s*(https?:)?\/\//i);
+      expect(html).not.toContain('@import');
+
+      // And no URL anywhere outside a terminal transcript. `npm run board` prints
+      // `http://127.0.0.1:4173/` and that byte is in a `<pre>` as captured output — it is text a
+      // reader copies into their own shell, not something the page reaches for.
+      const outsideTranscripts = html.replaceAll(/<pre[\s\S]*?<\/pre>/g, ' ');
+      expect(outsideTranscripts).not.toContain('http://');
+      expect(outsideTranscripts).not.toContain('https://');
     }
   });
 
