@@ -1,18 +1,24 @@
 /**
- * The static site: the shell, the four page renderers, and the two claims a page must not be
- * able to soften.
+ * The static site: the shell, the five page renderers, the compiled stylesheet, and the claims a
+ * page must not be able to soften.
  *
- * Two of these tests are about honesty rather than markup. The synthetic-corpus banner is
- * rendered from `report.corpus`, so a test asserts it appears whenever the corpus is not real —
- * the failure mode being guarded is a page that quietly stops saying its headline number was
- * invented. And the heal page joins its two captures on the product URL, not on position, which
- * is asserted with the rows deliberately shuffled: joining by index would show a 100× repair on
- * rows that are not the same product.
+ * Several of these are about honesty rather than markup. The synthetic-corpus banner is rendered
+ * from `report.corpus`, so a test asserts it appears whenever the corpus is not real — the failure
+ * mode being guarded is a page that quietly stops saying its headline number was invented. The heal
+ * page joins its two captures on the product URL, not on position, asserted with the rows
+ * deliberately shuffled. And the board must not assert a stock state for a retailer whose
+ * `in_stock` the projection has already declared untrustworthy, because that is the same class of
+ * confident-but-wrong claim the whole project is about.
+ *
+ * The deployed pages link one stylesheet instead of inlining five copies of it, so the "nothing is
+ * fetched at runtime" test now covers both halves: no page carries a script or an off-origin
+ * reference, and neither does the sheet.
  */
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
 import { projectBoard, renderBoard } from '../src/board/index.js';
@@ -24,9 +30,10 @@ import { computeBaseline } from '../src/store/index.js';
 import { createDriftWatcher, statusWatcher } from '../src/watch/index.js';
 import {
   ansiToHtml,
+  compileStylesheet,
   escapeHtml,
-  fraction,
   fileForHref,
+  Fraction,
   NAV,
   PAGE_FILES,
   projectHeal,
@@ -35,11 +42,15 @@ import {
   renderLanding,
   renderPage,
   renderProof,
+  STYLESHEET_FILE,
   stripAnsi,
 } from '../src/site/index.js';
-import type { CaptureRow, HealView } from '../src/site/index.js';
+import type { CaptureRow, HealView, RealCorpusScore } from '../src/site/index.js';
 
-const ESC = '\u001b';
+const ESC = '';
+
+/** Compiled once for the whole file: Tailwind takes a moment and the bytes never change. */
+const stylesheet = await compileStylesheet();
 
 // ===========================================================================================
 // Fixtures
@@ -110,7 +121,7 @@ function healView(): HealView {
     collectorId: 'c_msz0s7tt1xi6d8igif',
     before: { capturedAt: '2026-08-18T19:00:14Z', file: 'examples/before.json', rows: before },
     after: { capturedAt: '2026-08-18T19:10:15Z', file: 'examples/after.json', rows: after },
-    displayNames: new Map([[`https://reliancedigital.in/product/a`, 'MacBook Air 13.6"']]),
+    displayNames: new Map([['https://reliancedigital.in/product/a', 'MacBook Air 13.6"']]),
   });
 }
 
@@ -129,12 +140,26 @@ function reportFor(collectorId: string): ReplayReport {
   });
 }
 
-function proofPage(report: ReplayReport): string {
+/** Stands in for the held-out corpus score until `src/replay/heldout/` returns one. */
+const REAL_CORPUS: RealCorpusScore = {
+  corpus: 'archived Croma pages, 2015–2026',
+  source: 'fixtures/heldout/WAYBACK-CROMA',
+  claim: 'row-drift',
+  caught: 4,
+  totalBreaks: 4,
+  falseAlarms: 0,
+  totalOrdinary: 8,
+  command: 'npm run heldout',
+  caveat: 'Twelve trials is twelve trials.',
+};
+
+function proofPage(report: ReplayReport, real?: RealCorpusScore): string {
   return renderProof({
     command: 'npm run replay',
+    ...(real === undefined ? {} : { real }),
     blocks: [
       {
-        kicker: 'Block 1 — pre-registered',
+        kicker: 'Block 1 · pre-registered',
         title: 'Null-rate drift against status polling',
         lede: 'The catalogue as registered.',
         claim: 'row-drift',
@@ -145,6 +170,102 @@ function proofPage(report: ReplayReport): string {
   });
 }
 
+function cliPage(): string {
+  return renderCli({
+    install: {
+      command: 'npm install && npm test',
+      title: 'Install and run the test suite',
+      what: 'No network.',
+      transcript: 'Tests  510 passed (510)',
+      note: 'captured output',
+    },
+    groups: [
+      {
+        kicker: 'Runs on a fresh clone',
+        title: 'The commands',
+        lede: 'No key needed.',
+        callout: 'credits',
+        commands: [
+          {
+            command: 'npm run watch:once -- --break rows-halved',
+            title: 'Stage a break',
+            what: 'Both watchers, same rows.',
+            transcript: `${ESC}[32mquiet${ESC}[0m ${ESC}[31m${ESC}[1mFIRED${ESC}[0m`,
+            note: 'captured output',
+            exits: 'Exit codes: 0 quiet · 1 break.',
+          },
+        ],
+      },
+    ],
+  });
+}
+
+function landingPage(): string {
+  const report = reportFor('SYNTHETIC-DEMO');
+  const score = (watcher: string) => {
+    const found = report.watchers.find((entry) => entry.watcher === watcher);
+    if (found === undefined) throw new Error(`no ${watcher}`);
+    return found;
+  };
+
+  return renderLanding({
+    board: boardView(),
+    previewRows: 4,
+    testCount: 750,
+    claims: {
+      claim: score('row-drift'),
+      baseline: score('status-polling'),
+      conditions: report.mutationCount,
+      bases: report.baseSnapshotIds.length,
+      synthetic: true,
+      collectorIds: report.baseCollectorIds,
+    },
+    heal: healView(),
+  });
+}
+
+/** Every page at once, for the assertions that have to hold on all five. */
+function allPages(): string {
+  return [
+    renderBoard(boardView()),
+    proofPage(reportFor('SYNTHETIC-DEMO'), REAL_CORPUS),
+    renderHeal(healView()),
+    landingPage(),
+    cliPage(),
+  ].join('\n');
+}
+
+// ===========================================================================================
+// The stylesheet
+// ===========================================================================================
+
+describe('the compiled stylesheet', () => {
+  it('puts the light tokens on bare :root and the dark ones behind the media query', () => {
+    expect(stylesheet).toContain('--background: 0 0% 100%');
+    expect(stylesheet).toContain('prefers-color-scheme: dark');
+    expect(stylesheet).toContain('--background: 240 10% 3.9%');
+    // `body` paints its own ground; a transparent body borrows whatever is behind it.
+    expect(stylesheet).toMatch(/background-color:\s*hsl\(var\(--background\)\)/);
+  });
+
+  it('respects a reduced-motion preference', () => {
+    expect(stylesheet).toContain('prefers-reduced-motion: reduce');
+  });
+
+  it('loads nothing from another origin and fetches no font', () => {
+    expect(stylesheet).not.toMatch(/url\(\s*['"]?(https?:)?\/\//);
+    expect(stylesheet).not.toContain('@import');
+    expect(stylesheet).not.toContain('fonts.googleapis');
+  });
+
+  it('defines every class the ANSI translator emits', () => {
+    // These arrive as a string from `ansiToHtml`, so nothing can see them in the JSX.
+    for (const name of ['a-b', 'a-d', 'a-red', 'a-green', 'a-amber', 'a-cyan']) {
+      expect(stylesheet).toContain(`.${name}`);
+    }
+  });
+});
+
 // ===========================================================================================
 // The shell
 // ===========================================================================================
@@ -152,12 +273,12 @@ function proofPage(report: ReplayReport): string {
 describe('the page shell', () => {
   const page = renderPage(
     { title: 'The board', description: 'A description', current: 'board' },
-    '<p>body</p>',
+    <p>body</p>,
   );
 
   it('marks exactly one nav item as the current page', () => {
-    expect(page.match(/aria-current="page">/g)).toHaveLength(1);
-    expect(page).toContain('<a href="/board" aria-current="page">Board</a>');
+    expect(page.match(/aria-current="page"/g)).toHaveLength(1);
+    expect(page).toContain('href="/board"');
   });
 
   it('links every page in the nav', () => {
@@ -170,53 +291,78 @@ describe('the page shell', () => {
     expect(Object.keys(PAGE_FILES)).toHaveLength(NAV.length);
   });
 
-  it('declares both colour schemes, with the dark tokens in a media query', () => {
+  it('declares both colour schemes and links one same-origin stylesheet', () => {
     expect(page).toContain('content="light dark"');
-    expect(page).toContain('@media (prefers-color-scheme: dark)');
-    // The light values are on bare `:root`, so a page is never dependent on the query.
-    expect(page).toContain('--background: 0 0% 100%;');
+    expect(page).toContain(`href="${STYLESHEET_FILE}"`);
   });
 
-  it('fetches nothing at runtime and runs no script', () => {
-    expect(page).not.toContain('<script');
-    expect(page).not.toContain('http://');
-    expect(page).not.toMatch(/(src|href)="https:/);
+  it('takes the stylesheet inline when there is no directory to serve it from', () => {
+    const standalone = renderPage(
+      { title: 'x', description: 'x', current: 'board', stylesheet: { css: '.a{color:red}' } },
+      null,
+    );
+    expect(standalone).toContain('<style>.a{color:red}</style>');
+    expect(standalone).not.toContain('<link rel="stylesheet"');
+  });
+
+  it('opens with a skip link to the content it skips to', () => {
+    expect(page).toContain('href="#main"');
+    expect(page).toContain('id="main"');
+  });
+
+  it('runs no script and references no other origin', () => {
+    for (const html of [page, allPages()]) {
+      expect(html).not.toContain('<script');
+      expect(html).not.toContain('http://');
+      expect(html).not.toMatch(/(src|href|action)="(https?:)?\/\//);
+      expect(html).not.toContain('fetch(');
+      expect(html).not.toMatch(/\son(load|click|error|focus)=/);
+    }
   });
 
   it('names the site in the title without repeating it', () => {
     expect(page).toContain('<title>The board — PriceGuard</title>');
     expect(
-      renderPage({ title: 'PriceGuard', description: 'x', current: 'overview' }, ''),
+      renderPage({ title: 'PriceGuard', description: 'x', current: 'overview' }, null),
     ).toContain('<title>PriceGuard</title>');
   });
 
   it('escapes the description it is given', () => {
-    const escaped = renderPage(
-      { title: 'x', description: 'a "quoted" <tag>', current: 'cli' },
-      '',
-    );
+    const escaped = renderPage({ title: 'x', description: 'a "quoted" <tag>', current: 'cli' }, null);
     expect(escaped).toContain('a &quot;quoted&quot; &lt;tag&gt;');
+  });
+
+  it('captions every table on every page', () => {
+    const html = allPages();
+    const tables = html.match(/<table/g)?.length ?? 0;
+    const captions = html.match(/<caption class="sr-only">/g)?.length ?? 0;
+    expect(tables).toBeGreaterThan(0);
+    expect(captions).toBe(tables);
   });
 });
 
 describe('the fraction', () => {
+  const html = (props: Parameters<typeof Fraction>[0]): string =>
+    renderToStaticMarkup(<Fraction {...props} />);
+
   it('never renders a numerator without its denominator', () => {
-    expect(fraction(60, 80)).toContain('<span class="frac-n">60</span><span class="frac-d">/80</span>');
+    expect(html({ n: 60, d: 80 })).toContain('>60<');
+    expect(html({ n: 60, d: 80 })).toContain('/80');
   });
 
   it('carries the rate, and drops it when asked', () => {
-    expect(fraction(60, 80)).toContain('75%');
-    expect(fraction(60, 80, { showPercent: false })).not.toContain('%');
+    expect(html({ n: 60, d: 80 })).toContain('75%');
+    expect(html({ n: 60, d: 80, showPercent: false })).not.toContain('%');
   });
 
   it('never divides by zero', () => {
-    expect(fraction(0, 0)).not.toContain('%');
-    expect(fraction(0, 0)).toContain('/0');
+    expect(html({ n: 0, d: 0 })).not.toContain('%');
+    expect(html({ n: 0, d: 0 })).toContain('/0');
   });
 
   it('carries the verdict as a class rather than a colour', () => {
-    expect(fraction(1, 2, { verdict: 'good' })).toContain('class="frac is-good"');
-    expect(fraction(1, 2, { verdict: 'bad', size: 'lg' })).toContain('class="frac frac-lg is-bad"');
+    expect(html({ n: 1, d: 2, verdict: 'good' })).toContain('text-ok-ink');
+    expect(html({ n: 1, d: 2, verdict: 'bad', size: 'lg' })).toContain('text-danger-ink');
   });
 });
 
@@ -226,6 +372,11 @@ describe('terminal colour', () => {
     expect(ansiToHtml(`${ESC}[31m${ESC}[1mFIRED${ESC}[0m`)).toBe(
       '<span class="a-b a-red">FIRED</span>',
     );
+  });
+
+  it('maps bright black onto a class the stylesheet defines', () => {
+    // It used to emit `a-dim`, which nothing styled — latent, because nothing emitted it.
+    expect(ansiToHtml(`${ESC}[90mfaint${ESC}[0m`)).toBe('<span class="a-d">faint</span>');
   });
 
   it('drops codes it does not model rather than guessing', () => {
@@ -248,12 +399,12 @@ describe('terminal colour', () => {
 // ===========================================================================================
 
 describe('the board page', () => {
-  const html = renderBoard(boardView());
+  const view = boardView();
+  const html = renderBoard(view);
 
   it('says the status in sentence case, not as a log line', () => {
     expect(html).toContain('Last run: Ready');
-    // `<code>ready</code>` in the prose is deliberate; the badge is what must not read as a log line.
-    expect(html).not.toMatch(/<span class="badge[^>]*">ready/);
+    expect(html).not.toMatch(/<span[^>]*badge[^>]*>ready/);
   });
 
   it('shows one timestamp in the masthead, not three', () => {
@@ -262,15 +413,46 @@ describe('the board page', () => {
     expect(html).not.toContain('just now');
   });
 
-  it('labels the counters in a buyer\'s words', () => {
+  it("labels the counters in a buyer's words", () => {
     expect(html).toContain('Confirmed by the last run');
     expect(html).toContain('Not sold at that shop');
     expect(html).not.toContain('not in the basket');
     expect(html).not.toContain('Never confirmed');
   });
 
+  it('answers the comparison instead of only listing prices', () => {
+    expect(html).toContain('Where the gaps are');
+    expect(html).toContain('gap to dearest');
+    expect(html).toContain('Cheapest');
+    // LAP-1 is the only SKU two retailers priced: ₹82,990 at Reliance beats ₹84,990 at Croma.
+    expect(html).toContain('Reliance Digital');
+    expect(html).toContain('−₹2,000 · 2%');
+  });
+
   it('keeps the grid inside its own scroller so the page never scrolls sideways', () => {
-    expect(html).toContain('<div class="table-wrap">');
+    expect(html).toContain('overflow-x-auto');
+  });
+
+  it('reaches the provenance from a keyboard and a touch screen, not from a tooltip', () => {
+    expect(html).not.toContain('title="');
+    expect(html).toContain('<details class="disclosure">');
+    expect(html).toContain('<summary');
+  });
+
+  it('never claims a stock state it has already said it does not trust', () => {
+    const base = boardView();
+    const guarded = renderBoard({
+      ...base,
+      stockUnreliableRetailers: ['croma', 'reliance_digital', 'vijay_sales'],
+      rows: base.rows.map((entry) => ({
+        ...entry,
+        cells: entry.cells.map((cell) => ({ ...cell, inStock: false as boolean | null })),
+      })),
+    });
+
+    expect(guarded).not.toContain('reported out of stock');
+    expect(guarded).not.toContain('>out of stock<');
+    expect(guarded).toContain('never once came back true');
   });
 
   it('links the other two arguments from the board', () => {
@@ -279,9 +461,29 @@ describe('the board page', () => {
   });
 
   it('renders every row, and only the rows it is given', () => {
-    const view = boardView();
-    expect(renderBoardGrid(view).match(/<tr class=/g)).toHaveLength(view.rows.length);
-    expect(renderBoardGrid(view, view.rows.slice(0, 2)).match(/<tr class=/g)).toHaveLength(2);
+    expect(renderBoardGrid(view).match(/class="[^"]*sku-row/g)).toHaveLength(view.rows.length);
+    expect(renderBoardGrid(view, view.rows.slice(0, 2)).match(/class="[^"]*sku-row/g)).toHaveLength(
+      2,
+    );
+  });
+
+  it('splits the product name so the part that differs is the part on screen', () => {
+    const named = projectBoard({
+      snapshots: [
+        night(17, [
+          {
+            ...row('LAP-9', 'croma', 139490),
+            title: 'Apple MacBook Air 13.6" (M5, 16GB, 512GB, Midnight)',
+          },
+        ]),
+      ],
+      asOf: MORNING,
+    });
+    const grid = renderBoardGrid(named);
+    expect(grid).toContain('M5 · 16GB · 512GB · Midnight');
+    // Grouped by brand, so eight MacBook variants no longer open the grid unlabelled.
+    expect(grid).toContain('scope="colgroup"');
+    expect(grid).toContain('>Apple<');
   });
 });
 
@@ -305,7 +507,7 @@ describe('the measurement page', () => {
     expect(proofPage(real)).not.toContain('not measured evidence');
   });
 
-  it('prints both halves of every watcher\'s score', () => {
+  it("prints both halves of every watcher's score", () => {
     const html = proofPage(reportFor('SYNTHETIC-DEMO'));
     expect(html).toContain('Breaks caught');
     expect(html).toContain('False alarms');
@@ -319,10 +521,10 @@ describe('the measurement page', () => {
     const html = proofPage(report);
     for (const breakdown of report.byMutation) {
       expect(html).toContain(breakdown.mutationId);
-      expect(html).toContain(escapeHtml(breakdown.description));
+      // React escapes apostrophes as `&#x27;`; the description itself is unchanged.
+      expect(html).toContain(breakdown.description.replaceAll("'", '&#x27;'));
     }
-    expect(html).toContain('must fire');
-    expect(html).toContain('must stay quiet');
+    expect(html).toContain('stay quiet');
   });
 
   it('names the conditions the claimed watcher missed', () => {
@@ -333,7 +535,19 @@ describe('the measurement page', () => {
     expect(missed.length).toBeGreaterThan(0);
     const html = proofPage(report);
     expect(html).toContain('What it does not catch');
-    for (const breakdown of missed) expect(html).toContain(`${0}/${breakdown.trials} caught`);
+    for (const breakdown of missed) expect(html).toContain(`0/${breakdown.trials} caught`);
+  });
+
+  it('leads with the real corpus and keeps the synthetic block with its caveat', () => {
+    const html = proofPage(reportFor('SYNTHETIC-DEMO'), REAL_CORPUS);
+    expect(html).toContain('real corpus');
+    expect(html).toContain('archived Croma pages');
+    expect(html).toContain('Twelve trials is twelve trials.');
+    expect(html.indexOf('archived Croma pages')).toBeLessThan(
+      html.indexOf('Synthetic · computed by'),
+    );
+    expect(html).toContain('Block 1 · pre-registered');
+    expect(html).toContain('not measured evidence');
   });
 });
 
@@ -388,13 +602,23 @@ describe('the repair page', () => {
     expect(html).toContain('Null rate on price');
   });
 
-  it('shows every row of the diff, with both price columns railed', () => {
-    expect(html.match(/class="num col-before"/g)?.length).toBeGreaterThanOrEqual(3);
-    expect(html.match(/class="num col-after"/g)?.length).toBeGreaterThanOrEqual(3);
-    expect(html).toContain('Lowest price in the capture');
+  it('holds both captures in the page and switches between them with CSS alone', () => {
+    expect(html.match(/class="switch-input"/g)).toHaveLength(2);
+    expect(html).toContain('name="capture"');
+    expect(html).not.toContain('<script');
+    // Every price is in the DOM twice; the stylesheet chooses which one shows.
+    for (const price of ['₹1,39,39,900', '₹1,39,399']) expect(html).toContain(price);
+    expect(html.match(/data-when="1"/g)?.length).toBeGreaterThanOrEqual(3);
+    expect(html.match(/data-when="2"/g)?.length).toBeGreaterThanOrEqual(3);
   });
 
-  it('quotes the sponsor\'s own words about who the detector is', () => {
+  it('shows every row of the diff on a railed price column, and both extremes', () => {
+    expect(html.match(/price-rail/g)?.length).toBeGreaterThanOrEqual(3);
+    expect(html).toContain('Lowest price in the capture');
+    expect(html).toContain('Highest price in the capture');
+  });
+
+  it("quotes the sponsor's own words about who the detector is", () => {
     expect(html).toContain('You are the detector.');
     expect(html).toContain('@brightdata/cli@0.3.5');
   });
@@ -436,33 +660,15 @@ describe('the repair page, against the committed captures', () => {
 // ===========================================================================================
 
 describe('the overview page', () => {
-  const report = reportFor('SYNTHETIC-DEMO');
-  const score = (watcher: string) => {
-    const found = report.watchers.find((entry) => entry.watcher === watcher);
-    if (found === undefined) throw new Error(`no ${watcher}`);
-    return found;
-  };
   const view = boardView();
-  const html = renderLanding({
-    board: view,
-    previewRows: 4,
-    claims: {
-      claim: score('row-drift'),
-      baseline: score('status-polling'),
-      conditions: report.mutationCount,
-      bases: report.baseSnapshotIds.length,
-      synthetic: true,
-      collectorIds: report.baseCollectorIds,
-    },
-    heal: healView(),
-  });
+  const html = landingPage();
 
   it('leads with the argument, not with the grid', () => {
-    expect(html.indexOf('look identical from outside')).toBeLessThan(html.indexOf('table-wrap'));
+    expect(html.indexOf('look identical from outside')).toBeLessThan(html.indexOf('sku-row'));
   });
 
   it('shows a preview of the board, not all of it', () => {
-    expect(html.match(/<tr class=/g)).toHaveLength(4);
+    expect(html.match(/class="[^"]*sku-row/g)).toHaveLength(4);
     expect(view.rows.length).toBeGreaterThan(4);
     expect(html).toContain('href="/board"');
   });
@@ -481,7 +687,7 @@ describe('the overview page', () => {
   it('reads the twin panels out of the two captures', () => {
     // Both panels must show the same three healthy signals: that is the whole point.
     expect(html.match(/Job status/g)).toHaveLength(2);
-    expect(html.match(/19 of 19|3 of 3/g)?.length).toBe(2);
+    expect(html.match(/3 of 3/g)).toHaveLength(2);
     expect(html).toContain('₹1,39,39,900');
     expect(html).toContain('₹1,39,399');
   });
@@ -496,37 +702,11 @@ describe('the overview page', () => {
 // ===========================================================================================
 
 describe('the run-it page', () => {
-  const html = renderCli({
-    install: {
-      command: 'npm install && npm test',
-      title: 'Install and run the test suite',
-      what: 'No network.',
-      transcript: `Tests  510 passed (510)`,
-      note: 'captured output',
-    },
-    groups: [
-      {
-        kicker: 'Runs on a fresh clone',
-        title: 'The commands',
-        lede: 'No key needed.',
-        callout: '<aside class="callout">dry by default</aside>',
-        commands: [
-          {
-            command: 'npm run watch:once -- --break rows-halved',
-            title: 'Stage a break',
-            what: 'Both watchers, same rows.',
-            transcript: `${ESC}[32mquiet${ESC}[0m ${ESC}[31m${ESC}[1mFIRED${ESC}[0m`,
-            note: 'captured output',
-            exits: 'Exit codes: 0 quiet · 1 break.',
-          },
-        ],
-      },
-    ],
-  });
+  const html = cliPage();
 
   it('keeps the prompt out of the copyable command', () => {
-    expect(html).toContain('<span class="term-prompt" aria-hidden="true">$</span>');
-    expect(html).toContain('<code class="term-cmd">npm run watch:once -- --break rows-halved</code>');
+    expect(html).toContain('aria-hidden="true"');
+    expect(html).toContain('npm run watch:once -- --break rows-halved');
   });
 
   it('keeps the colour the command actually printed', () => {
@@ -535,7 +715,7 @@ describe('the run-it page', () => {
   });
 
   it('makes long output scroll inside its own box, reachable by keyboard', () => {
-    expect(html).toContain('<pre class="term-body" tabindex="0">');
+    expect(html).toContain('tabindex="0"');
   });
 
   it('carries the group precondition and the exit codes', () => {

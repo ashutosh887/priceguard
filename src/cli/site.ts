@@ -2,8 +2,10 @@
 /**
  * `npm run build` — the whole site, rendered once into `public/`.
  *
- * Five HTML files and nothing else: no bundler, no framework, no client-side JavaScript, no asset
- * pipeline. Everything a page shows is committed in this repository — the live captures under
+ * Five HTML files and one stylesheet: no bundler, no client-side JavaScript, no asset pipeline.
+ * React and Tailwind are devDependencies that run here and ship nothing — the pages are rendered
+ * once with `renderToStaticMarkup` and the sheet is compiled once from `src/site/app.css`.
+ * Everything a page shows is committed in this repository — the live captures under
  * `fixtures/live/`, the synthetic corpus under `fixtures/snapshots/`, the two heal captures under
  * `examples/`, and the terminal transcripts under `src/site/transcripts/` — so the deployed site and
  * the evidence in the repository cannot disagree. That property is the reason the board is built
@@ -26,13 +28,15 @@ import type { ReplayReport } from '../replay/index.js';
 import { BASELINE_WINDOW, computeBaseline, SnapshotStore } from '../store/index.js';
 import { createDriftWatcher, createPlausibilityWatcher, statusWatcher } from '../watch/index.js';
 import {
-  creditsCallout,
+  compileStylesheet,
+  stripAnsi,
   PAGE_FILES,
   projectHeal,
   renderCli,
   renderHeal,
   renderLanding,
   renderProof,
+  STYLESHEET_FILE,
 } from '../site/index.js';
 import type { CaptureRow, CommandDoc, CommandGroup, HealView } from '../site/index.js';
 import { repoRoot } from './paths.js';
@@ -45,7 +49,7 @@ Usage: npm run build -- [options]
   --replay <dir>     snapshot store the measurement replays (default: fixtures/snapshots)
   --help
 
-Writes index.html, board.html, proof.html, heal.html and cli.html. Spends no credits.
+Writes index.html, board.html, proof.html, heal.html, cli.html and styles.css. Spends no credits.
 
 Exit codes: 0 ok · 2 bad input or missing evidence.
 `.trim();
@@ -303,7 +307,23 @@ async function transcript(name: string): Promise<string> {
   }
 }
 
-async function loadCommands(): Promise<{ install: CommandDoc; groups: CommandGroup[] }> {
+/**
+ * How many tests the suite runs, read out of the transcript that proves it.
+ *
+ * The count appears on two pages and in the README. Parsing it from the captured output means the
+ * page cannot print a number the transcript underneath it contradicts, and a stale transcript fails
+ * the build instead of quietly ageing the claim.
+ */
+function testCountFrom(transcript: string): number {
+  const match = /Tests[^0-9]*([0-9]+) passed/.exec(stripAnsi(transcript));
+  const count = match?.[1];
+  if (count === undefined) {
+    throw new BuildError('No "Tests N passed" line in src/site/transcripts/test.txt.');
+  }
+  return Number(count);
+}
+
+async function loadCommands(): Promise<{ install: CommandDoc; groups: CommandGroup[]; testCount: number }> {
   const [test, watchBreak, watchHelp, replayOut, boardRun, preflight, healHelp, captureHelp, importHelp] =
     await Promise.all([
       transcript('test'),
@@ -317,11 +337,14 @@ async function loadCommands(): Promise<{ install: CommandDoc; groups: CommandGro
       transcript('import-help'),
     ]);
 
+  const tests = testCountFrom(test);
+
   const install: CommandDoc = {
     command: 'npm install && npm test',
     title: 'Install and run the test suite',
-    what: `510 tests over the watchers, the store, the replay harness, the heal loop and the board
-    projection. No network, no API key, no Bright Data credit — every test reads committed fixtures.`,
+    what: `${tests} tests over the watchers, the store, the replay harness, the heal loop and the
+    board projection. No network, no API key, no Bright Data credit — every test reads committed
+    fixtures.`,
     transcript: test,
     note: 'captured output, last 20 lines',
   };
@@ -428,7 +451,7 @@ async function loadCommands(): Promise<{ install: CommandDoc; groups: CommandGro
     },
   ];
 
-  return { install, groups };
+  return { install, groups, testCount: tests };
 }
 
 // ---------------------------------------------------------------------------
@@ -459,6 +482,7 @@ async function main(): Promise<number> {
       renderLanding({
         board,
         previewRows: PREVIEW_ROWS,
+        testCount: commands.testCount,
         claims: {
           claim,
           baseline,
@@ -477,21 +501,21 @@ async function main(): Promise<number> {
         command: 'npm run replay',
         blocks: [
           {
-            kicker: 'Block 1 — pre-registered',
+            kicker: 'Block 1 · pre-registered',
             title: 'Null-rate drift against status polling',
-            lede: `The catalogue and both watchers as registered before any of it was measured. This
-            block is frozen: nothing added after 19 August appears in it, which is why the value
-            signal below is absent here rather than helping the number.`,
+            lede: `Registered before any of it was measured, and frozen: nothing added after 19
+            August appears here, which is why the value signal below is absent rather than helping
+            this number.`,
             claim: 'row-drift',
             report: registered,
             note: `${registered.baseSnapshotIds.length} base captures × ${registered.mutationCount} conditions = ${registered.totalTrials} trials, seed ${registered.seed}. 8 conditions are breaks a correct detector must catch; 5 are ordinary days it must ignore.`,
           },
           {
-            kicker: 'Block 2 — added 19 August',
+            kicker: 'Block 2 · added 19 August',
             title: 'Value plausibility, on the two shapes seen live',
-            lede: `The defects the first live captures actually produced, plus every ordinary day from
-            block 1 as a false-alarm control — including a 50–65% clearance and a mis-joined
-            higher-spec variant, which look exactly like the defect and must not fire.`,
+            lede: `The defects the first live captures produced, with every ordinary day from block 1
+            as a false-alarm control — including a 50–65% clearance and a mis-joined higher-spec
+            variant, which look exactly like the defect and must not fire.`,
             claim: 'value-plausibility',
             report: reports.plausibility,
             note: `Separate denominators on purpose: these are breaks the null-rate detector is structurally blind to, not extra credit for it. ${reports.plausibility.totalTrials} trials, seed ${reports.plausibility.seed}.`,
@@ -505,11 +529,14 @@ async function main(): Promise<number> {
       renderCli({
         install: commands.install,
         groups: commands.groups.map((group, index) =>
-          index === 1 ? { ...group, callout: creditsCallout() } : group,
+          index === 1 ? { ...group, callout: 'credits' as const } : group,
         ),
       }),
     ],
   ];
+
+  // One compile, shared by every page: they all link the same file, relatively.
+  const stylesheet = await compileStylesheet();
 
   const out = path.resolve(parsed.out);
   await mkdir(out, { recursive: true });
@@ -517,7 +544,9 @@ async function main(): Promise<number> {
     await writeFile(path.join(out, name), html, 'utf8');
     process.stdout.write(`  ${name.padEnd(12)} ${(html.length / 1024).toFixed(1)} kB\n`);
   }
-  process.stdout.write(`${pages.length} pages → ${out}\n`);
+  await writeFile(path.join(out, STYLESHEET_FILE), stylesheet, 'utf8');
+  process.stdout.write(`  ${STYLESHEET_FILE.padEnd(12)} ${(stylesheet.length / 1024).toFixed(1)} kB\n`);
+  process.stdout.write(`${pages.length} pages + 1 stylesheet → ${out}\n`);
 
   return 0;
 }

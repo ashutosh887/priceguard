@@ -9,7 +9,9 @@
  * of the site.
  *
  * Only the codes the repo's own CLIs emit are handled — bold, dim, and four colours. Anything
- * else is dropped rather than guessed at.
+ * else is dropped rather than guessed at. Bright black (SGR 90) is dim's own class rather than a
+ * fifth colour: it used to name a class the stylesheet did not define, which nothing emitted and
+ * so nothing caught.
  */
 
 import { escapeHtml } from './html.js';
@@ -22,7 +24,7 @@ const COLOR_CLASS: Readonly<Record<string, string>> = {
   '32': 'a-green',
   '33': 'a-amber',
   '36': 'a-cyan',
-  '90': 'a-dim',
+  '90': 'a-d',
 };
 
 export function ansiToHtml(text: string): string {

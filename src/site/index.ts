@@ -1,18 +1,22 @@
 /**
- * The static site: five pages, one shell.
+ * The static site: five pages, one shell, one stylesheet.
  *
  * `/` makes the argument, `/board` is the artifact the argument is about, `/proof` is the
  * measurement, `/heal` is the one real repair, and `/cli` is everything a reader can run for
  * themselves. Every page is a pure function of committed data — captures, transcripts, and the
- * replay harness's own return value — rendered once by `src/cli/site.ts` at build time. There is
- * no client-side JavaScript on any of them and nothing is fetched at runtime.
+ * replay harness's own return value — rendered once by `src/cli/site.ts` at build time with
+ * `react-dom/server`. There is no client-side JavaScript on any of them and nothing is fetched at
+ * runtime.
+ *
+ * React, Tailwind and the shadcn/ui source under `src/site/ui/` are devDependencies and vendored
+ * files: they run during the build and ship nothing. `dependencies` in `package.json` stays empty.
  */
 
 export { ansiToHtml, stripAnsi } from './ansi.js';
 export { escapeHtml, joinBlocks } from './html.js';
-export { renderCli, creditsCallout } from './cli.js';
-export type { CliPageInput, CommandDoc, CommandGroup } from './cli.js';
-export { projectHeal, renderHeal } from './heal.js';
+export { compileStylesheet, STYLESHEET_FILE } from './styles.js';
+export type { Stylesheet } from './styles.js';
+export { projectHeal } from './heal.js';
 export type {
   CaptureFacts,
   CaptureRow,
@@ -21,22 +25,28 @@ export type {
   HealProjectionInput,
   HealView,
 } from './heal.js';
-export { renderLanding } from './landing.js';
-export type { LandingClaims, LandingInput } from './landing.js';
-export { renderProof } from './proof.js';
-export type { ProofBlock, ProofPageInput } from './proof.js';
+export { renderCli } from './pages/cli.js';
+export type { CliPageInput, CommandDoc, CommandGroup } from './pages/cli.js';
+export { renderHeal } from './pages/heal.js';
+export { renderLanding } from './pages/landing.js';
+export type { LandingClaims, LandingInput } from './pages/landing.js';
+export { renderProof } from './pages/proof.js';
+export type { ProofBlock, ProofPageInput, RealCorpusScore } from './pages/proof.js';
+export { BoardGrid, BoardPreview, renderBoardGridMarkup, renderBoardPage, RETAILER_LABELS } from './pages/board.js';
+export type { BoardPageOptions } from './pages/board.js';
 export {
-  banner,
-  callout,
-  card,
-  fileForHref,
-  fraction,
+  Band,
+  Banner,
+  Disclosure,
+  Footnote,
+  Fraction,
   NAV,
   PAGE_FILES,
+  PageHead,
+  Rich,
+  StatStrip,
+  Terminal,
+  fileForHref,
   renderPage,
-  section,
-  statStrip,
-  tableWrap,
-  terminal,
 } from './shell.js';
-export type { FractionOptions, PageId, PageOptions, StatOptions, Verdict } from './shell.js';
+export type { BandProps, FractionProps, PageId, PageOptions, StatOptions, Verdict } from './shell.js';
