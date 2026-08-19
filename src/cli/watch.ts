@@ -20,7 +20,8 @@
  * Exit code is the useful part for a cron line, and the three classes get three codes so a
  * scheduler can route them differently: 1 for an extraction break (heal it), 3 for an implausible
  * value (look at it first), 4 for a capture that repeats the previous one (look at what the URL is
- * serving — there is no template to heal).
+ * serving — there is no template to heal). Where several fire, the sharpest finding sets the code;
+ * every block still prints.
  *
  * `--schema <file>` runs the same comparison over somebody else's collector. It is the only thing
  * needed to point this detector at a domain this repo has never heard of: no TypeScript, no
@@ -609,15 +610,18 @@ async function main(): Promise<void> {
   // line. Nothing needs to parse the output above.
   //
   // Three codes, because the three verdict classes want three responses: 1 says the extraction
-  // broke and a heal is the next step, 4 says the capture repeats the previous one and somebody
-  // should look at what the URL is serving, 3 says the extraction ran and produced a number that
-  // cannot be true, which a human looks at before anything is healed.
+  // broke and a heal is the next step, 3 says the extraction ran and produced a number that cannot
+  // be true, which a human looks at before anything is healed, and 4 says the capture repeats the
+  // previous one and somebody should look at what the URL is serving.
   //
-  // The precedence is the order of what a reader can still trust. A break outranks both — there is
-  // nothing to trust in the values of a broken run. A repeat outranks an implausible value, because
-  // if the whole capture is last night's then any judgement about one of its numbers is a judgement
-  // about last night, and re-reading the page is the first move either way.
-  process.exit(anyBreak ? 1 : anyStale ? 4 : anyImplausible ? 3 : 0);
+  // The precedence is by how specific the finding is, because a cron line only gets one code. A
+  // break outranks everything — there is nothing to trust in the values of a broken run. An
+  // implausible value outranks a repeat, and that ordering is worth stating: the two co-fire
+  // routinely, because a defect nobody healed yesterday returns the same impossible numbers today
+  // and "nothing moved" is exactly what that looks like from here. Of the two, the impossible
+  // number names the defect and the repeat only says the board stood still, so the sharper call
+  // wins. Both are printed in full above either way; only the exit code has to choose.
+  process.exit(anyBreak ? 1 : anyImplausible ? 3 : anyStale ? 4 : 0);
 }
 
 void main();
