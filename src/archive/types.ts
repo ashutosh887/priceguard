@@ -4,47 +4,106 @@
  * Bright Data deletes batch results after **16 days** and real-time after 7. Judging for this
  * hackathon runs into September, and the rolling baseline the drift watcher compares against is
  * only as long as the history we still hold. The local `SnapshotStore` already answers the
- * platform-retention problem; it does not answer the single-machine problem.
+ * platform-retention problem; it does not answer the single-machine problem, and it cannot answer
+ * "what did a normal night look like in July".
  *
  * Deliberately an interface rather than a Mongo class everything imports. The detector, the board
  * and the replay harness must keep working with no archive configured and no driver installed —
  * that is why `mongodb` is an *optional* dependency and why nothing outside `src/archive/` and
- * `src/cli/archive.ts` may import it.
+ * `src/cli/archive.ts` may import it. `dependenciesStayEmpty` and `theDriverIsNotImportedOutsideTheArchive`
+ * in `src/preflight/checks.ts` enforce both halves of that sentence; before them it was prose.
  */
 
-import type { Snapshot } from '../core/types.js';
+import type { ProductRow, Snapshot } from '../core/types.js';
 
 /** One capture as the archive holds it, plus what it takes to find it again. */
-export interface ArchivedSnapshot {
+export interface ArchivedSnapshot<TRow = ProductRow> {
   collectorId: string;
   snapshotId: string;
   capturedAt: string;
-  snapshot: Snapshot;
+  /**
+   * sha256 of the capture's canonical JSON, written with it.
+   *
+   * The point of storing it is `push`: an id that arrives again can be compared for 64
+   * characters instead of being trusted or re-fetched, which is what turns "immutable evidence"
+   * into something the code checks.
+   */
+  digest: string;
+  snapshot: Snapshot<TRow>;
 }
 
-/** How many documents a push actually changed, reported rather than assumed. */
+/**
+ * The same capture id, holding different bytes than the archive already has.
+ *
+ * Reported rather than resolved, and this is the interesting property in the whole module. A
+ * snapshot is evidence: the drift watcher's baseline, the replay's score and the board all read
+ * it, so a capture that changed after the fact means either the capture pipeline rewrote history
+ * or two machines are colliding on one id. Overwriting hides which; skipping silently — what
+ * `$setOnInsert` alone did — hides that it happened at all.
+ */
+export interface ArchiveConflict {
+  collectorId: string;
+  snapshotId: string;
+  /** Digest the archive already holds. */
+  held: string;
+  /** Digest of the capture that just arrived. */
+  arriving: string;
+}
+
+/** How many documents a push actually changed, measured rather than assumed. */
 export interface PushResult {
-  /** Captures the archive did not already hold. */
+  /** Captures the archive did not already hold and that were written. Read off the write result. */
   inserted: number;
   /** Captures already present and byte-identical, so nothing was written. */
   skipped: number;
+  /** Ids already present holding different bytes. Nothing was written for these. */
+  conflicts: ArchiveConflict[];
+  /**
+   * Writes the cluster refused, one message each.
+   *
+   * Separate from `skipped` because they are the opposite of it: `skipped = length - upserted`
+   * counted a rejected write as "already held", which reports the archive holds a capture it does
+   * not hold — the one lie this module must not tell.
+   */
+  failures: string[];
 }
 
-export interface SnapshotArchive {
+/**
+ * Every read is bounded.
+ *
+ * There is no "give me everything" method, by construction. This store is designed to outgrow
+ * platform retention — that is its whole reason to exist — so a call that materialises a
+ * collector's entire history plus rows gets slower every night it works correctly.
+ */
+export interface SnapshotArchive<TRow = ProductRow> {
   /**
    * Sends captures to the archive, keyed on `(collectorId, snapshotId)`.
    *
    * Idempotent on purpose: the nightly script may run twice, and a capture that is already
    * archived must not be duplicated or silently rewritten. A snapshot is immutable evidence —
-   * if the same id ever arrives with different bytes, that is a bug worth surfacing, not a
-   * value to overwrite.
+   * if the same id ever arrives with different bytes, that is a bug worth surfacing, so it comes
+   * back in `conflicts` and nothing is written for it.
    */
-  push(snapshots: readonly Snapshot[]): Promise<PushResult>;
+  push(snapshots: readonly Snapshot<TRow>[]): Promise<PushResult>;
 
-  /** Every archived capture for one collector, oldest first. */
-  pull(collectorId: string): Promise<Snapshot[]>;
+  /** One archived capture, or `null` when the archive does not hold it. */
+  load(collectorId: string, snapshotId: string): Promise<Snapshot<TRow> | null>;
 
-  /** Collector ids the archive holds anything for. */
+  /** The `n` most recent archived captures for one collector, oldest first. */
+  recent(collectorId: string, n: number): Promise<Snapshot<TRow>[]>;
+
+  /**
+   * Archived captures at or after an ISO timestamp, oldest first, at most `limit`.
+   *
+   * The window `recent` cannot express: "the same fortnight last month", for a baseline over
+   * history the platform has already deleted.
+   */
+  since(collectorId: string, iso: string, limit: number): Promise<Snapshot<TRow>[]>;
+
+  /** How many captures are held for one collector. Cheap — it never materialises the rows. */
+  count(collectorId: string): Promise<number>;
+
+  /** Collector ids the archive holds anything for, sorted. */
   collectorIds(): Promise<string[]>;
 
   close(): Promise<void>;

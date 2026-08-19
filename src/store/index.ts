@@ -16,6 +16,8 @@ export {
   structuralSignature,
 } from './fixtures.js';
 export type { FixtureSelectionOptions } from './fixtures.js';
+export { assertSafeId, isSafeId, SAFE_ID } from './ids.js';
+export type { SnapshotReader } from './reader.js';
 export { ALL_RETAILERS, byRetailer, isRetailer } from './retailers.js';
 export { SnapshotStore } from './snapshot-store.js';
 export {

@@ -6,17 +6,36 @@
  * work with it absent, so nothing may import it at module load. A missing driver has to produce
  * a sentence a person can act on, not a resolution error out of Node.
  *
- * One collection, one document per capture, `_id` = `<collectorId>:<snapshotId>`. That makes the
- * archive idempotent for free: the nightly script can run twice and the second run inserts
- * nothing. A snapshot is immutable evidence, so a re-push of the same id is a no-op rather than
- * an update — and an id arriving with genuinely different bytes is a bug to surface, not a value
- * to overwrite.
+ * One collection, one document per capture, `_id` = `<collectorId>:<snapshotId>` — both halves
+ * checked by the same rule the disk store uses, so two captures cannot collide on one document.
+ * That makes the archive idempotent for free: the nightly script can run twice and the second run
+ * inserts nothing. A snapshot is immutable evidence, so a re-push of the same id writes nothing,
+ * and an id arriving with genuinely different bytes is reported as a conflict — compared by stored
+ * digest, not assumed.
+ *
+ * Three properties this file is responsible for, each of which was prose before:
+ *
+ * 1. **Nothing leaves here carrying the connection string.** One redactor, built at open, applied
+ *    to every method. The URI contains the cluster password and the CLI prints `error.message`.
+ * 2. **Nothing leaves here unvalidated.** Reads go through `validateSnapshot`, the same check
+ *    every disk read uses, because a pull can land inside `fixtures/` and therefore inside the
+ *    evidence the deployed site is built from.
+ * 3. **The client is always closed.** A failure between `connect()` and the returned object used
+ *    to escape with the client open and the caller's `finally { archive.close() }` never reached,
+ *    which hangs the process.
  */
 
-import type { Snapshot } from '../core/types.js';
+import type { ProductRow, Snapshot } from '../core/types.js';
+import { MalformedSnapshotError, validateProductRow, validateSnapshot } from '../store/index.js';
+import type { RowValidator } from '../store/index.js';
+import { createRedactor, documentId } from './identity.js';
+import { planPush } from './push.js';
 import type { ArchivedSnapshot, PushResult, SnapshotArchive } from './types.js';
 
 const COLLECTION = 'snapshots';
+
+/** Same shape the disk store keeps: `<collectorId>/<capturedAt>-<snapshotId>`, sorted by capture time. */
+const HISTORY_INDEX = { collectorId: 1, capturedAt: 1 } as const;
 
 export class ArchiveUnavailableError extends Error {
   constructor(message: string, options?: { cause?: unknown }) {
@@ -25,9 +44,24 @@ export class ArchiveUnavailableError extends Error {
   }
 }
 
-/** `<collectorId>:<snapshotId>` — the identity that makes a push idempotent. */
-function documentId(collectorId: string, snapshotId: string): string {
-  return `${collectorId}:${snapshotId}`;
+/**
+ * Databases whose index this process has already ensured.
+ *
+ * `createIndex` on an existing index is a no-op server-side, but it was a round trip on every
+ * single invocation — including `--events` and `--baseline`, which never write. Keyed by database
+ * name, which is all that is needed for a CLI that opens one archive per run.
+ */
+const indexedDatabases = new Set<string>();
+
+export interface MongoArchiveOptions<TRow> {
+  /**
+   * How one row of a pulled capture is checked.
+   *
+   * Present because `SnapshotStore` is generic in the row type and the archive was not, so a store
+   * holding a foreign collector's rows — the `--schema` path — could not be archived at all. Pass
+   * `validateOpaqueRow` for those; omit it and every read gets the full `ProductRow` check.
+   */
+  parseRow?: RowValidator<TRow>;
 }
 
 /**
@@ -35,7 +69,14 @@ function documentId(collectorId: string, snapshotId: string): string {
  *
  * @param uri a MongoDB connection string, from `MONGODB_URI`. Never logged: it carries a password.
  */
-export async function openMongoArchive(uri: string, dbName: string): Promise<SnapshotArchive> {
+export async function openMongoArchive<TRow = ProductRow>(
+  uri: string,
+  dbName: string,
+  options: MongoArchiveOptions<TRow> = {},
+): Promise<SnapshotArchive<TRow>> {
+  const parseRow = options.parseRow ?? (validateProductRow as RowValidator<TRow>);
+  const redact = createRedactor(uri);
+
   let MongoClient: typeof import('mongodb').MongoClient;
   try {
     ({ MongoClient } = await import('mongodb'));
@@ -56,52 +97,229 @@ export async function openMongoArchive(uri: string, dbName: string): Promise<Sna
     throw new ArchiveUnavailableError(
       'could not reach the MongoDB cluster. Check that MONGODB_URI is right and that this ' +
         "machine's IP is on the Atlas access list.",
+      { cause: error },
     );
   }
 
-  const collection = client.db(dbName).collection<ArchivedSnapshot & { _id: string }>(COLLECTION);
-  // Queried on every pull, and the archive is expected to outgrow a collection scan.
-  await collection.createIndex({ collectorId: 1, capturedAt: 1 });
+  const collection = client
+    .db(dbName)
+    .collection<ArchivedSnapshot<TRow> & { _id: string }>(COLLECTION);
+
+  // Everything from here to the returned object runs inside this try: a throw between a
+  // successful `connect()` and the caller receiving something with a `close()` on it leaks the
+  // client, and the process then hangs on an open socket after printing the error.
+  try {
+    if (!indexedDatabases.has(dbName)) {
+      await collection.createIndex(HISTORY_INDEX);
+      indexedDatabases.add(dbName);
+    }
+  } catch (error) {
+    await client.close().catch(() => undefined);
+    // Deliberately fatal rather than a warning. This archive exists to outgrow Bright Data's
+    // 16-day retention, so every read it will ever serve is `(collectorId, capturedAt)` over a
+    // collection that only grows; degrading silently to a collection scan is a decision nobody
+    // would revisit. The usual cause is a database user without index rights.
+    throw new ArchiveUnavailableError(
+      `connected to ${dbName}, but could not create the (collectorId, capturedAt) index the ` +
+        'archive reads through. Usually a database user without index privileges. ' +
+        `Driver said: ${redact(messageOf(error))}`,
+      { cause: error },
+    );
+  }
+
+  /** Every failure that leaves this module has the connection string taken out of it, once. */
+  const guard = async <T>(what: string, operation: () => Promise<T>): Promise<T> => {
+    try {
+      return await operation();
+    } catch (error) {
+      // Our own message, built from our own strings — it never saw the URI, and it names the
+      // document that is corrupt, which is the point of it.
+      if (error instanceof MalformedSnapshotError) throw error;
+      throw new ArchiveUnavailableError(`the archive could not ${what}: ${redact(messageOf(error))}`, {
+        cause: error,
+      });
+    }
+  };
+
+  /** One document back to a validated `Snapshot`, or a named failure. */
+  const read = (document: ArchivedSnapshot<TRow> & { _id: string }): Snapshot<TRow> =>
+    validateSnapshot(document.snapshot, `archive:${dbName}.${COLLECTION}#${document._id}`, parseRow);
 
   return {
-    async push(snapshots: readonly Snapshot[]): Promise<PushResult> {
-      if (snapshots.length === 0) return { inserted: 0, skipped: 0 };
+    async push(snapshots: readonly Snapshot<TRow>[]): Promise<PushResult> {
+      if (snapshots.length === 0) return { inserted: 0, skipped: 0, conflicts: [], failures: [] };
 
-      const operations = snapshots.map((snapshot) => ({
-        updateOne: {
-          filter: { _id: documentId(snapshot.collectorId, snapshot.snapshotId) },
-          // `$setOnInsert` and nothing else: an archived capture is never rewritten.
-          update: {
-            $setOnInsert: {
-              collectorId: snapshot.collectorId,
-              snapshotId: snapshot.snapshotId,
-              capturedAt: snapshot.capturedAt,
-              snapshot,
-            },
+      return guard('write the captures', async () => {
+        // Digests only. Enough to tell held-and-identical from held-and-different without pulling
+        // back the rows of every capture we are about to not write.
+        const ids = snapshots.map((snapshot) => `${snapshot.collectorId}:${snapshot.snapshotId}`);
+        const existing = await collection
+          .find({ _id: { $in: ids } }, { projection: { _id: 1, digest: 1 } })
+          .toArray();
+        const held = new Map<string, string | null>(
+          existing.map((document) => [document._id, document.digest ?? null]),
+        );
+
+        const plan = planPush(snapshots, held);
+        if (plan.toInsert.length === 0) {
+          return { inserted: 0, skipped: plan.skipped, conflicts: plan.conflicts, failures: [] };
+        }
+
+        // `$setOnInsert` even though the ids were just checked: another machine may insert between
+        // the read and the write, and an archived capture is never rewritten.
+        const operations = plan.toInsert.map((document) => ({
+          updateOne: {
+            filter: { _id: document._id },
+            update: { $setOnInsert: document },
+            upsert: true,
           },
-          upsert: true,
-        },
-      }));
+        }));
 
-      const result = await collection.bulkWrite(operations, { ordered: false });
-      const inserted = result.upsertedCount;
-      return { inserted, skipped: snapshots.length - inserted };
+        const written = await bulkWrite(() => collection.bulkWrite(operations, { ordered: false }));
+        return {
+          inserted: written.inserted,
+          // A duplicate-key rejection is a capture another writer inserted first — held, not
+          // failed. Everything else is a write that did not happen and must not be reported as
+          // "already held", which is what `length - upsertedCount` used to do.
+          skipped: plan.skipped + written.duplicates,
+          conflicts: plan.conflicts,
+          failures: written.failures,
+        };
+      });
     },
 
-    async pull(collectorId: string): Promise<Snapshot[]> {
-      const documents = await collection
-        .find({ collectorId }, { sort: { capturedAt: 1 } })
-        .toArray();
-      return documents.map((document) => document.snapshot);
+    async load(collectorId: string, snapshotId: string): Promise<Snapshot<TRow> | null> {
+      const _id = documentId(collectorId, snapshotId);
+      return guard(`read ${_id}`, async () => {
+        const document = await collection.findOne({ _id });
+        return document === null ? null : read(document);
+      });
+    },
+
+    async recent(collectorId: string, n: number): Promise<Snapshot<TRow>[]> {
+      if (n <= 0) return [];
+      return guard(`read the last ${n} captures for ${collectorId}`, async () => {
+        // Newest first with a limit, then reversed: the sort has to run on the indexed direction
+        // for the limit to bound the work rather than just the output.
+        const documents = await collection
+          .find({ collectorId }, { sort: { capturedAt: -1 }, limit: n })
+          .toArray();
+        return documents.reverse().map(read);
+      });
+    },
+
+    async since(collectorId: string, iso: string, limit: number): Promise<Snapshot<TRow>[]> {
+      if (limit <= 0) return [];
+      return guard(`read captures for ${collectorId} since ${iso}`, async () => {
+        const documents = await collection
+          .find({ collectorId, capturedAt: { $gte: iso } }, { sort: { capturedAt: 1 }, limit })
+          .toArray();
+        return documents.map(read);
+      });
+    },
+
+    async count(collectorId: string): Promise<number> {
+      return guard(`count captures for ${collectorId}`, () =>
+        collection.countDocuments({ collectorId }),
+      );
     },
 
     async collectorIds(): Promise<string[]> {
-      const ids = await collection.distinct('collectorId');
-      return [...ids].sort();
+      return guard('list its collectors', async () => {
+        const ids = await collection.distinct('collectorId');
+        return [...ids].sort();
+      });
     },
 
     async close(): Promise<void> {
       await client.close();
     },
   };
+}
+
+interface BulkOutcome {
+  inserted: number;
+  /** Ids a concurrent writer got to first. Held, not failed. */
+  duplicates: number;
+  failures: string[];
+}
+
+/**
+ * A bulk write, with the counts kept whichever way it ends.
+ *
+ * The driver throws `MongoBulkWriteError` when an unordered batch had *any* failure — and the
+ * successful writes in that same batch still happened. Catching it without reading `error.result`
+ * loses them, so a partly-successful push reported zero inserted and, because `skipped` was
+ * inferred by subtraction, reported the failures as captures the archive already held.
+ */
+async function bulkWrite(execute: () => Promise<{ upsertedCount: number }>): Promise<BulkOutcome> {
+  try {
+    const result = await execute();
+    return { inserted: result.upsertedCount, duplicates: 0, failures: [] };
+  } catch (error) {
+    const bulk = asBulkWriteError(error);
+    if (bulk === null) throw error;
+
+    const duplicates = bulk.writeErrors.filter((writeError) => writeError.code === 11000);
+    const failures = bulk.writeErrors.filter((writeError) => writeError.code !== 11000);
+
+    return {
+      inserted: bulk.upsertedCount,
+      duplicates: duplicates.length,
+      failures: failures.map((writeError) => writeError.message),
+    };
+  }
+}
+
+interface BulkWriteFailure {
+  upsertedCount: number;
+  writeErrors: Array<{ code: number | undefined; message: string }>;
+}
+
+/**
+ * `MongoBulkWriteError` read by shape rather than by `instanceof`.
+ *
+ * Importing the class would be a value import of `mongodb` in a module that is only allowed to
+ * touch the driver dynamically — and the error can also arrive from a different copy of the
+ * driver in the tree, where `instanceof` is false anyway.
+ */
+function asBulkWriteError(error: unknown): BulkWriteFailure | null {
+  if (!(error instanceof Error) || error.name !== 'MongoBulkWriteError') return null;
+
+  const candidate = error as unknown as {
+    result?: { upsertedCount?: unknown; nUpserted?: unknown };
+    writeErrors?: unknown;
+  };
+  const result = candidate.result ?? {};
+  const upsertedCount =
+    typeof result.upsertedCount === 'number'
+      ? result.upsertedCount
+      : typeof result.nUpserted === 'number'
+        ? result.nUpserted
+        : 0;
+
+  const raw = Array.isArray(candidate.writeErrors)
+    ? candidate.writeErrors
+    : candidate.writeErrors === undefined
+      ? []
+      : [candidate.writeErrors];
+
+  const writeErrors = raw.map((writeError) => {
+    const shaped = writeError as { code?: unknown; errmsg?: unknown; message?: unknown };
+    return {
+      code: typeof shaped.code === 'number' ? shaped.code : undefined,
+      message:
+        typeof shaped.errmsg === 'string'
+          ? shaped.errmsg
+          : typeof shaped.message === 'string'
+            ? shaped.message
+            : 'the cluster rejected the write without saying why',
+    };
+  });
+
+  return { upsertedCount, writeErrors };
+}
+
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
 }

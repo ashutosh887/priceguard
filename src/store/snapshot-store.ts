@@ -12,15 +12,12 @@ import path from 'node:path';
 
 import type { ProductRow, Snapshot } from '../core/types.js';
 import { sortedByCapturedAt } from './chronology.js';
-import { SnapshotStoreError } from './errors.js';
+import { assertSafeId } from './ids.js';
 import type { RowValidator } from './validate.js';
 import { parseSnapshotFile, validateProductRow } from './validate.js';
 
-/**
- * Ids become path segments, so they are restricted to characters that cannot escape the
- * store root or confuse a shell.
- */
-const SAFE_ID = /^[A-Za-z0-9._-]+$/;
+// The id rule lives in `./ids.js`: ids become path segments here and half of a document `_id`
+// in the MongoDB archive, and one definition is what stops the two sides from drifting apart.
 
 /**
  * Snapshots as JSON files: `<rootDir>/<collectorId>/<capturedAt>-<snapshotId>.json`.
@@ -147,14 +144,6 @@ export class SnapshotStore<TRow = ProductRow> {
  */
 function fileNameFor(snapshot: Snapshot<unknown>): string {
   return `${snapshot.capturedAt.replaceAll(':', '-')}-${snapshot.snapshotId}.json`;
-}
-
-function assertSafeId(kind: string, value: string): void {
-  if (!SAFE_ID.test(value) || value === '.' || value === '..') {
-    throw new SnapshotStoreError(
-      `Unsafe ${kind} ${JSON.stringify(value)}: it becomes a path segment, so only letters, digits, '.', '_' and '-' are allowed.`,
-    );
-  }
 }
 
 function isNotFound(error: unknown): boolean {
