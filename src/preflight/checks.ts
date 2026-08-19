@@ -197,7 +197,11 @@ export function committedEvidenceSurvivesClone(facts: RepoFacts): CheckResult {
  * a judge the build is reproducible and then hands them different output.
  */
 export function cliVersionIsPinnedConsistently(facts: RepoFacts): CheckResult {
-  const reference = /@brightdata\/cli@([0-9][^\s`'"]*)/g;
+  // The capture is a version token, not "everything up to whitespace". The looser form
+  // swallowed trailing markup — `@0.3.5</code>,` inside the site's HTML captured as the version
+  // and compared unequal to `0.3.5`, so the check failed on correctly pinned files and would
+  // equally have missed a real mismatch that happened to sit inside a tag.
+  const reference = /@brightdata\/cli@([0-9][0-9A-Za-z.+-]*)/g;
   const wrong: string[] = [];
   const { files, exempt } = scannable(facts);
   let seen = 0;
