@@ -8,13 +8,15 @@
     "node": ">=20"
   },
   "scripts": {
-    "build": "mkdir -p public && tsx src/cli/board.ts --root fixtures/live --html > public/index.html",
+    "build": "tsx src/cli/site.ts --out public",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
     "preflight": "tsx src/cli/preflight.ts",
     "replay": "tsx src/cli/replay.ts",
     "fixtures:generate": "tsx src/replay/generate-fixtures.ts",
+    "heldout": "tsx src/replay/heldout/report.ts",
+    "heldout:build": "tsx src/replay/heldout/build.ts",
     "watch:once": "tsx src/cli/watch.ts",
     "board": "tsx src/cli/board.ts",
     "seeds": "tsx src/cli/seeds.ts",
