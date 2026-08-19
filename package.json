@@ -20,6 +20,7 @@
     "collectors:create": "tsx src/cli/create-collectors.ts",
     "budget": "npx -p @brightdata/cli@0.3.5 bdata budget",
     "capture": "tsx src/cli/run.ts",
+    "heal": "tsx src/cli/heal.ts",
     "import": "tsx src/cli/import.ts"
   },
   "devDependencies": {
