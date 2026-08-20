@@ -282,7 +282,7 @@ function SiteFooter() {
              * footer as well.
              */}
             <p className="text-muted-foreground mt-2 max-w-[36ch] text-[0.8125rem]">
-              Catches a scraper that reports success and returns nothing.
+              Notices the scraper that reports success and returns nothing.
             </p>
             <a
               href={REPO_URL}

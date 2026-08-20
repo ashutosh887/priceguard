@@ -1,49 +1,54 @@
 # PriceGuard
 
-A category buyer sets tomorrow's laptop prices at 09:00, off three competitor sites scraped overnight.
+Bright Data repairs a broken scraper. Something has to notice it broke.
 
-Last night one of those retailers redesigned a page. The scraper reported success and returned nothing.
-Nothing in the pipeline objected, because a broken scraper and a healthy one look identical from the
-outside. Job status `ready`. Row count on its usual number. Not one error. The prices go live wrong, and
-the buyer hears about it from a margin report a week later.
+> **"You are the detector.** The CLI never decides on its own that a scraper is broken — you
+> inspect the run output and decide."
+>
+> Source: `@brightdata/cli@0.3.5`, `README.md`, the `scraper heal` section. Read it yourself with
+> `npx -p @brightdata/cli@0.3.5 bdata scraper heal --help`.
 
-**PriceGuard is the part that notices.** It reads the extracted rows instead of the job status, and when
-the rows say the collector is broken it repairs the collector in place, same id before and after.
+PriceGuard is the detector. It reads the rows a run came back with, not the job status.
 
-On 396 real archived pages spanning a platform migration nobody here staged, it caught 10 of the 10
-breaks when someone acted on the first alert, and 6 of 10 when nobody did and the broken months became
-the new normal. No false alarms across 9 ordinary months. Job status caught none of the 10, and
-`npm run heldout` reproduces that offline from a fresh clone with every caveat.
+On 396 archived pages spanning a retailer's platform migration nobody here staged, it caught **10 of
+the 10 breaks with 0 false alarms** across the 9 ordinary months in between. Job status, the check
+every scraper already has, caught **0 of 10**. Ten of ten is the score when somebody acts on the
+first alert. It is **6 of 10** when nobody acts, because the broken months then walk into the
+baseline and become the new normal. `npm run heldout` prints both numbers with every caveat, offline,
+from a fresh clone.
+
+`bdata scraper heal` does the repair. PriceGuard notices the break, writes the prompt that describes
+it, and drives that loop through the CLI's approval gate. The collector id is the same before and
+after, which is the property the whole design rests on.
+
+The demo domain is a price board: 21 laptops across three Indian retailers, 63 cells, three
+collectors out of Scraper Studio. It is where the 100x price break turned up. It is not the pitch.
 
 [**Live board**](https://trypriceguard.vercel.app) · [The number](#the-number) · [Quickstart](#quickstart) · [How it works](#the-mechanism) · [What it misses](#what-this-does-not-catch)
 
 ---
 
-## The problem
+## Why nothing notices
 
-Bright Data ships self-healing for scrapers, and it works. What it does not ship is the part that
-notices. Their CLI says so:
+A category buyer sets tomorrow's laptop prices at 09:00, off three competitor sites scraped
+overnight. Last night one of those retailers redesigned a page. The scraper reported success and
+returned nothing. Nothing in the pipeline objected, because a broken scraper and a healthy one look
+identical from the outside. Job status `ready`. Row count on its usual number. Not one error. The
+prices go live wrong, and the buyer hears about it from a margin report a week later.
 
-> **"You are the detector.** The CLI never decides on its own that a scraper is broken — you
-> inspect the run output and decide."
->
-> Source: `@brightdata/cli@0.3.5`, `README.md`, the `scraper heal` section. Check it with
-> `npx -p @brightdata/cli@0.3.5 bdata scraper heal --help`.
-
-Healing is a refactor assistant that runs *after* a human has noticed, and nobody notices a description
-reading *"digits only"* that ate a decimal point, because the run still returns a full row count and no
-nulls.
+Bright Data's healing works, and it runs *after* a human has noticed.
 
 ## The number
 
 ### The real one: a break nobody on this team authored
 
-Croma moved its product pages off inline schema.org microdata onto a JSON-LD block. A collector frozen to
-the **old** template, five selectors read off archived 2016/2017 markup, runs forward across 22 monthly
-buckets of Croma's own pages in the Internet Archive: 396 real archived pages, 18 rows to a bucket. A
-month is post-migration when at least 90% of its pages carry a JSON-LD `Product` block, counted out of
-the archived bytes, and [`load.ts`](src/replay/heldout/load.ts) re-derives that label on every read,
-throwing if the stored one disagrees. Each page's sha256 is committed beside its counts.
+Croma moved its product pages off inline schema.org microdata onto a JSON-LD block. A collector
+frozen to the **old** template, five selectors read off archived 2016/2017 markup, runs forward
+across 22 monthly buckets of Croma's own pages in the Internet Archive: 396 real archived pages, 18
+rows to a bucket. A month is post-migration when at least 90% of its pages carry a JSON-LD `Product`
+block, counted out of the archived bytes, and [`load.ts`](src/replay/heldout/load.ts) re-derives that
+label on every read, throwing if the stored one disagrees. Each page's sha256 is committed beside its
+counts.
 
 | Watcher | Breaks caught · rolling baseline | Breaks caught · quarantine | False alarms |
 |---|---|---|---|
@@ -54,15 +59,15 @@ Ten post-migration buckets are the breaks and twelve pre-migration buckets the o
 them scored; the first three are cold start, because the rolling window needs three priors. Status
 polling catches nothing, because every one of these captures is a page that loaded.
 
-The policies differ because of the shipped code, not the harness. Under `rolling` the broken months walk
-into the baseline behind the detector and redefine normal, so it goes quiet after six. Under
-`quarantine` a capture the watcher fired on never becomes evidence of a healthy day, and it stays on all
-ten. **That gap is what nobody healing anything costs you, measured.**
+The two policies differ because of the shipped code, not the harness. Under `rolling` the broken
+months walk into the baseline behind the detector and redefine normal, so it goes quiet after six.
+Under `quarantine` a capture the watcher fired on never becomes evidence of a healthy day, and it
+stays on all ten. **That gap is what nobody acting on the alert costs you, measured.**
 
 **What this number is not.** `npm run heldout` prints seven caveats beside it: ten breaks and nine
-ordinary days; one retailer, one migration; the null-rate signal only, because row count is fixed at 18
-by construction; the easiest break shape, all five fields null on 18 of 18 rows; months rather than
-nights, with an archive gap from 2018 to 2021; selectors we wrote ourselves, with the raw HTML
+ordinary days; one retailer, one migration; the null-rate signal only, because row count is fixed at
+18 by construction; the easiest break shape, all five fields null on 18 of 18 rows; months rather
+than nights, with an archive gap from 2018 to 2021; selectors we wrote ourselves, with the raw HTML
 uncommitted; and two watchers this corpus cannot exercise.
 
 ### The staged catalogue, and the two blind spots it exposes
@@ -71,9 +76,10 @@ uncommitted; and two watchers this corpus cannot exercise.
 > (`src/replay/synthetic.ts`, collector `SYNTHETIC-DEMO`). **No web page was loaded to produce any
 > of it.** `npm run replay` prints this same banner.
 
-Ten seeded base captures against 13 conditions is 129 trials: 8 conditions are breaks a correct detector
-must catch, 5 are ordinary days it must ignore. Two later blocks add the shapes the first detector is
-blind to, on separate denominators, each declared in writing before the watcher that closes it existed.
+Ten seeded base captures against 13 conditions is 129 trials: 8 conditions are breaks a correct
+detector must catch, 5 are ordinary days it must ignore. Two later blocks add the shapes the first
+detector is blind to, on separate denominators, each declared in writing before the watcher that
+closes it existed.
 
 | Watcher | Breaks caught | False alarms |
 |---|---|---|
@@ -82,8 +88,8 @@ blind to, on separate denominators, each declared in writing before the watcher 
 | `value-plausibility`, where `row-drift` scores **0/20** | **20 / 20** · 100% | **0 / 70** · 0%, incl. a 50–65% clearance and a mis-joined variant |
 | `row-freshness`, where the other three score **0/9** | **9 / 9** · 100% | **0 / 50** · 0% |
 
-This buys breadth, 17 named failure conditions, and a build gate, but no evidence about real pages. Which
-captures become fixtures is decided by a rule in code
+This buys breadth, 17 named failure conditions, and a build gate, but no evidence about real pages.
+Which captures become fixtures is decided by a rule in code
 ([`src/store/fixtures.ts`](src/store/fixtures.ts)), never by eye.
 
 ## Quickstart
@@ -97,7 +103,7 @@ npm install
 npm run heldout                               # the real number, off archived Croma pages
 npm run replay                                # the staged harness, 278 trials
 npm run board -- --root fixtures/live         # the board, from committed captures
-npm run watch:once -- --break rows-halved     # one of 17 breaks; --help lists them
+npm run watch:once -- --break rows-halved     # one of 17 stageable shapes; --help lists them
 npm test                                      # 1000 tests in 24 files
 ```
 
@@ -118,8 +124,8 @@ capture 2026-08-18T19:00:14Z · collector c_msz0s7tt1xi6d8igif · status: ready
 ```
 
 `offers.price` is the string `"139399.00"`, and our description said *"digits only"*. **Three signals
-were available, all correct, all useless**: status `ready`, 19 of 19 rows exactly on baseline, null rate
-0%.
+were available, all correct, all useless**: status `ready`, 19 of 19 rows exactly on baseline, null
+rate 0%.
 
 ```
 19:07  scraper heal c_msz0s7tt1xi6d8igif "<597 chars: observed value, expected value, cause,
@@ -134,15 +140,15 @@ were available, all correct, all useless**: status `ready`, 19 of 19 rows exactl
 ```
 
 Both sides are committed unedited under [`examples/`](examples/), ten minutes and one heal apart. The
-gate is not ceremony: the CLI attaches `preview_result` only while the status is `awaiting_approval`.
+gate is not ceremony. The CLI attaches `preview_result` only while the status is `awaiting_approval`.
 
 ## The mechanism
 
 The detector reads **the extracted rows**: row count overall and per retailer, and per-field null rate
-on `title`, `price`, `currency` and `inStock`, against a rolling baseline of that collector's own recent
-captures. It also covers the case that needs no history. **Zero rows on a `ready` snapshot.** Bright
-Data returns `[]` for *no rows* and for *expired snapshot*, indistinguishably, and neither raises a job
-error.
+on `title`, `price`, `currency` and `inStock`, against a rolling baseline of that collector's own
+recent captures. It also covers the case that needs no history. **Zero rows on a `ready` snapshot.**
+Bright Data returns `[]` for *no rows* and for *expired snapshot*, indistinguishably, and neither
+raises a job error.
 
 - Every threshold lives in [`src/watch/config.ts`](src/watch/config.ts) with its argument beside it.
 - The drift watcher is a strict superset of the status poller, reading `failed`, `expired` and
@@ -171,10 +177,10 @@ for all 20 SKUs: stable, plausible, wrong, null-free. One clause in the collecto
 out, and [`examples/vijay-sales-capture.json`](examples/vijay-sales-capture.json) has 20 rows and 18
 distinct prices. A declared blind spot means you recognise it in minutes, not that it is caught.
 
-## The board
+## The demo domain, and the board
 
-21 laptop SKUs × 3 Indian retailers, 63 cells, each stamped with the time it was last *confirmed*. Four
-are blank because the SKU is absent from that catalogue.
+21 laptop SKUs × 3 Indian retailers, 63 cells, each stamped with the time it was last *confirmed*.
+Four are blank because the SKU is absent from that catalogue.
 
 ```
 SKU                                   Croma        Reliance Digital   Vijay Sales
@@ -183,8 +189,9 @@ MacBook Air 13.6" M5 16GB/1TB       ₹1,72,990         ₹1,72,879        ₹1,
 Lenovo LOQ 15IAX9 i5 16GB/512GB       ₹89,990           ₹74,990          ₹91,999
 ```
 
-₹16,000 between the cheapest and dearest HP OMEN HyperX, one evening, and ₹17,009 across the Lenovo LOQ.
-`npm run board -- --root fixtures/live` reads those three unedited captures with no key and no network.
+₹16,000 between the cheapest and dearest HP OMEN HyperX, one evening, and ₹17,009 across the Lenovo
+LOQ. `npm run board -- --root fixtures/live` reads those three unedited captures with no key and no
+network. A board is where a wrong row is visible by eye, which is how the 100x prices turned up.
 
 ## How Scraper Studio was used
 
@@ -232,9 +239,8 @@ Every script `package.json` defines. [Quickstart](#quickstart) covers the ones w
 Most take `--help`; `fixtures:generate` and `seeds` do not. The three that spend credits refuse without
 `BRIGHTDATA_API_KEY`, a guard added after an audit run spent 39 credits proving it was needed.
 `watch:once` and `board` fall back to committed synthetic fixtures under an unmissable banner when no
-real capture is on disk. `npm run preflight` runs 17 checks over the repository; today two come back
-weak, the unfilled demo video URL and a captured transcript still reporting an older test count, and
-nothing is disqualifying.
+real capture is on disk. `npm run preflight` runs 17 checks over the repository; today one comes back
+weak, the unfilled demo video URL, and nothing is disqualifying.
 
 ## Seeing it live
 
@@ -243,7 +249,7 @@ nothing is disqualifying.
 
 | Page | What is on it |
 |---|---|
-| `/` | The thesis: one collector, ten minutes apart, 100× prices |
+| `/` | The argument, and the run that made it |
 | `/board` | The 21 × 3 grid with last-confirmed stamps |
 | `/try` | **Stage any of the 17 shapes, read all four verdicts.** Runs on `:target` |
 | `/proof` | `heldOutReport()` and `replay()` called during the build |
@@ -265,12 +271,7 @@ retailer page. `GET /api/status` answers 200 in every case, naming which store r
 archive as `ready`, `unavailable` or `unconfigured` with a reason in plain English. `POST /api/refresh`
 returns the recomputed board as data, so the page repaints the price cells, their confirmation lines and
 the counters above them: 21 SKUs, 56 of 63 prices confirmed, 5 moved overnight, out of 6 captures across
-3 collectors. The archive path takes an hour-long MongoDB lock first; the fallback path, reading
-captures bundled with the function, takes no lock, because there is no credit to protect.
-
-The script is 15 kB from our own origin, on the pages that carry the control and nowhere else. It reveals
-the button as soon as it runs, whatever any request then does, and an archive that is not answering is a
-quiet sentence in the panel rather than an error thrown at a visitor.
+3 collectors. The archive path takes an hour-long MongoDB lock first; the fallback path takes none.
 
 **Today the deployed site runs the fallback path.** The Atlas cluster refuses connections from every IP
 we have tried, including a laptop on the owner's own network, with an SSL alert 80 that is Atlas

@@ -360,9 +360,14 @@ function Masthead({
          * means, which is the one thing on this page that needs explaining.
          */}
         <p>
-          This is what {view.retailers.length} Indian shops charge for the same {view.rows.length}{' '}
-          laptops. Under every price is the last time we saw it on that shop's own page, so a number
-          that has gone quiet looks old instead of looking current.
+          This is the artifact the detector protects. {view.retailers.length} Indian retailers,{' '}
+          {view.rows.length} laptops, captured nightly by three Bright Data collectors. A buyer sets
+          tomorrow&rsquo;s prices off it.
+        </p>
+        <p>
+          Under every price is the moment that shop&rsquo;s own page last confirmed it, because the
+          failure this project is about does not leave a blank. It leaves a confident wrong number.
+          An old price is labelled old here instead of passing for current.
         </p>
       </PageHead>
       <div className="mt-8">

@@ -115,4 +115,4 @@ run → inspect → heal (with a specific prompt) → review preview_result → 
 ```
 
 The Collector ID never changes across a heal. That's the thesis of the whole hackathon,
-build it into the product, not just the demo.
+build it into the product. The demo is not where it counts.

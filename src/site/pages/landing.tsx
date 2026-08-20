@@ -99,21 +99,41 @@ function Hero() {
       <p className="text-muted-foreground font-mono text-[0.6875rem] tracking-[0.11em] uppercase">
         Into the Scrape-Verse &middot; Bright Data &times; WeMakeDevs
       </p>
-      <h1 className="text-display mt-5 max-w-[26ch] text-balance">
-        A laptop price board that notices when its own scraper breaks.
+      <h1 className="text-display mt-5 max-w-[28ch] text-balance">
+        Bright Data repairs a broken scraper. Something has to notice it broke.
       </h1>
+      <figure className="border-border mt-6 max-w-[62ch] border-l-2 pl-4">
+        <blockquote className="text-lede">
+          &ldquo;You are the detector. The CLI never decides on its own that a scraper is broken
+          &mdash; you inspect the run output and decide.&rdquo;
+        </blockquote>
+        <figcaption className="text-muted-foreground mt-2 text-xs">
+          Bright Data&rsquo;s own CLI. Verify it:{' '}
+          <code>npx -p @brightdata/cli@0.3.5 bdata scraper heal --help</code>
+        </figcaption>
+      </figure>
       <div className="text-muted-foreground text-lede mt-6 max-w-[60ch] space-y-4">
         <p>
-          Prices from three Indian retailers, scraped nightly. When one redesigns, the scraper{' '}
-          <strong className="text-foreground font-semibold">reports success and returns nothing</strong>
-          : broken and working look identical from outside.
+          PriceGuard is that detector. It reads the rows a run came back with, not the job status,
+          because a scraper that broke overnight still reports{' '}
+          <strong className="text-foreground font-semibold">success</strong> and still returns a
+          normal number of rows.
         </p>
-        <p>PriceGuard reads the rows that came back, not the job status.</p>
+        <p>
+          On 396 archived pages spanning a retailer&rsquo;s platform migration nobody here staged, it
+          caught 10 of 10 breaks and cried wolf on none of the 9 ordinary months in between. The
+          check every scraper already has caught 0 of 10.
+        </p>
       </div>
+      <Footnote>
+        10 of 10 is the score when somebody acts on the first alert. Left alone, the broken pages
+        become the new normal and it catches 6 of 10. <a href="/proof">Both numbers, and the 7
+        things this does not prove</a>.
+      </Footnote>
       <p className="mt-8 flex flex-wrap gap-2.5">
         <ButtonLink href="/board">Open the board</ButtonLink>
         <ButtonLink href="/proof" variant="outline">
-          See the measurement
+          How it was measured
         </ButtonLink>
         <ButtonLink href="/cli" variant="outline">
           Run it yourself
