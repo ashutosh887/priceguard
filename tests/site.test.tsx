@@ -343,7 +343,9 @@ describe('the page shell', () => {
       expect(anchors.length).toBeGreaterThan(0);
       const repo = /^https:\/\/github\.com\/ashutosh887\/priceguard(\/(blob|tree)\/main\/[\w./*-]+)?$/;
       const listing = /^https:\/\/[a-z0-9.-]*(croma|reliancedigital|vijaysales|croma\.example|reliance_digital\.example|vijay_sales\.example)[a-z0-9.-]*\//;
-      for (const [tag, url] of anchors) {
+      for (const match of anchors) {
+        const tag = match[0];
+        const url = match[1] ?? '';
         expect(tag).toContain('rel="noreferrer');
         if (repo.test(url)) continue;
         expect(url).toMatch(listing);
