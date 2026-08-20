@@ -10,12 +10,11 @@
  * One document, one clock, shared by everybody.
  */
 
-import { readArchiveStatus } from '../src/live/status.js';
-
 export const config = { maxDuration: 15 };
 
 export default async function handler(_request: unknown, response: ResponseLike): Promise<void> {
   try {
+    const { readArchiveStatus } = await import('../src/live/status.js');
     const status = await readArchiveStatus();
     response.setHeader('cache-control', 'no-store');
     response.status(200).json(status);

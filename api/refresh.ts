@@ -15,8 +15,6 @@
  * whole budget.
  */
 
-import { refreshFromArchive } from '../src/live/refresh.js';
-
 export const config = { maxDuration: 60 };
 
 export default async function handler(request: RequestLike, response: ResponseLike): Promise<void> {
@@ -26,6 +24,10 @@ export default async function handler(request: RequestLike, response: ResponseLi
   }
 
   try {
+    // Imported inside the handler, not at module scope. A failure to resolve or evaluate anything
+    // in this graph used to take the whole function down with FUNCTION_INVOCATION_FAILED, which
+    // told a visitor nothing; now it comes back as JSON the page can put in a toast.
+    const { refreshFromArchive } = await import('../src/live/refresh.js');
     const result = await refreshFromArchive();
     response.setHeader('cache-control', 'no-store');
     // 429 rather than an error: the caller did nothing wrong, the hour is simply not up.
