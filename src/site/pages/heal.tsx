@@ -43,14 +43,12 @@ export function renderHeal(view: HealView, ledger: LedgerView | null = null): st
     },
     <>
       <PageHead
-        kicker={`One real break · ${view.minutesApart} minutes to repair it · zero rows lost`}
+        kicker={`One real break · repaired in ${view.minutesApart} minutes`}
         title={`Nineteen confident rows, every price 100× too large`}
       >
         <p>
-          <code>offers.price</code> on those pages is the string <code>"139399.00"</code>, and the
-          collector description said <em>digits only</em>, which ate the decimal point along with
-          the currency symbol. One <code>bdata scraper heal</code> fixed the template in place{' '}
-          {view.minutesApart} minutes later. The collector id did not change.
+          The one real break this project hit, and the command that fixed it without changing the
+          collector id.
         </p>
       </PageHead>
 
@@ -60,7 +58,6 @@ export function renderHeal(view: HealView, ledger: LedgerView | null = null): st
         sourceKind="Read from"
         source="the run envelopes, examples/README.md"
         title="How the repair ran"
-        lede="The order is the argument: the CLI stops between the prompt and the approval, and nowhere else will it tell you what it changed."
       >
         <Sequence view={view} />
       </Band>
@@ -79,12 +76,6 @@ export function renderHeal(view: HealView, ledger: LedgerView | null = null): st
             Check it: <code>npx -p @brightdata/cli@0.3.5 bdata scraper heal --help</code>
           </figcaption>
         </figure>
-        <p className="text-muted-foreground mt-4 max-w-[84ch] text-[0.8125rem]">
-          <code>--auto-approve</code> exists and would have been faster. The CLI attaches{' '}
-          <code>preview_result</code> and <code>diff_summary</code> <em>only</em> while the status is{' '}
-          <code>awaiting_approval</code>: there is no auto-approve-but-show-me. Approving by hand is
-          the price of seeing the diff.
-        </p>
       </Band>
 
       {ledger === null ? null : <Ledger ledger={ledger} />}
@@ -98,13 +89,9 @@ export function renderHeal(view: HealView, ledger: LedgerView | null = null): st
           <AlertTitle>20 rows, 13 null titles, and the watcher fires</AlertTitle>
           <AlertDescription>
             <p>
-              Prices came back on all 20; the title selector matched on 7. That is the shape this
-              detector <em>does</em> catch. The null-rate margin for <code>title</code> is 0.20 in{' '}
-              <code><RepoPath path="src/watch/config.ts" /></code> and the observed rate is 13/20. It has not been
-              healed: a heal costs credits and would replace the artifact, so leaving it lets the
-              claim be checked rather than taken on trust.{' '}
-              <a href="/cli">Run npm run watch:once</a> against the committed captures and watch it
-              fire.
+              Prices on all 20, titles on 7. The margin for <code>title</code> is 0.20 in{' '}
+              <code><RepoPath path="src/watch/config.ts" /></code>, observed 13/20. Left unhealed so
+              you can check it. <a href="/cli">Run npm run watch:once</a>.
             </p>
           </AlertDescription>
         </Alert>
@@ -133,7 +120,7 @@ function Switcher({ view }: { view: HealView }) {
       sourceKind="Read from"
       source="examples/reliance-digital-capture*.json"
       title="The same capture, either side of one heal"
-      lede="Every health signal the platform exposes reads the same on both sides. Only the price moved."
+      lede="Flip the switch. Every health signal reads the same; only the price moves."
     >
       <div>
         <input
@@ -161,18 +148,18 @@ function Switcher({ view }: { view: HealView }) {
         </div>
 
         <div className="mt-5">
-          <p className="text-muted-foreground mb-3 font-mono text-[0.6875rem] tracking-[0.11em] uppercase">
+          <span className="text-muted-foreground mb-3 block font-mono text-[0.6875rem] tracking-[0.11em] uppercase">
             Health signals · unchanged by the switch
-          </p>
+          </span>
           <div className="grid gap-4 sm:grid-cols-3">
-            <Signal label="Job status" value="ready" note="The run was a success." />
+            <Signal label="Job status" value="ready" />
             <Signal
               label="Rows returned"
               both={[
                 `${view.before.rowCount} of ${view.before.rowCount}`,
                 `${view.after.rowCount} of ${view.after.rowCount}`,
               ]}
-              note="Exactly on baseline."
+              note="On baseline."
             />
             <Signal
               label="Prices missing"
@@ -186,10 +173,10 @@ function Switcher({ view }: { view: HealView }) {
 
           <div className="mt-6">
             <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-              <p className="text-muted-foreground font-mono text-[0.6875rem] tracking-[0.11em] uppercase">
+              <span className="text-muted-foreground font-mono text-[0.6875rem] tracking-[0.11em] uppercase">
                 All {view.rows.length} rows · joined on the product URL
-              </p>
-              <p className="text-[0.8125rem]">
+              </span>
+              <span className="text-[0.8125rem]">
                 <span data-when={BEFORE}>
                   <Badge variant="broken">
                     every price{' '}
@@ -199,7 +186,7 @@ function Switcher({ view }: { view: HealView }) {
                 <span data-when={AFTER}>
                   <Badge variant="repaired">every price matches the page</Badge>
                 </span>
-              </p>
+              </span>
             </div>
             <DiffTable view={view} limit={4} />
             <Disclosure
@@ -221,14 +208,14 @@ function Switcher({ view }: { view: HealView }) {
 
         <Footnote>
           Both captures committed unedited under <code><RepoPath path="examples" /></code>, ten
-          minutes apart. Row
-          count, null count and currency are identical on both sides.
+          minutes apart.
         </Footnote>
       </div>
     </Band>
   );
 }
 
+/** A label and a reading. Neither is a sentence, so neither is a paragraph. */
 function Signal({
   label,
   value,
@@ -238,12 +225,12 @@ function Signal({
   label: string;
   value?: string;
   both?: [string, string];
-  note: string;
+  note?: string | undefined;
 }) {
   return (
     <Card className="px-4 py-3.5">
-      <p className="text-muted-foreground text-xs">{label}</p>
-      <p className="tnum mt-0.5 font-mono text-[1.375rem] font-semibold tracking-[-0.02em]">
+      <span className="text-muted-foreground block text-xs">{label}</span>
+      <span className="tnum mt-0.5 block font-mono text-[1.375rem] font-semibold tracking-[-0.02em]">
         {both === undefined ? (
           value
         ) : (
@@ -252,9 +239,10 @@ function Signal({
             <span data-when={AFTER}>{both[1]}</span>
           </>
         )}
-      </p>
-      <p className="text-muted-foreground mt-1.5 text-xs">{note}</p>
-
+      </span>
+      {note === undefined ? null : (
+        <span className="text-muted-foreground mt-1.5 block text-xs">{note}</span>
+      )}
     </Card>
   );
 }
@@ -356,22 +344,26 @@ function Sequence({ view }: { view: HealView }) {
     {
       time: clock(view.before.capturedAt),
       title: `Capture · ${view.before.rowCount} rows, status ready`,
-      body: 'Every price 100× too large. No signal available at this point says so.',
+      body: (
+        <>
+          <code>offers.price</code> is the string <code>"139399.00"</code>; the field description
+          said <em>digits only</em>, which ate the decimal point.
+        </>
+      ),
     },
     {
       time: '19:07',
       title: 'scraper heal · 597 characters of evidence',
       body: (
         <>
-          Observed value, expected value, cause, and one instruction:{' '}
-          <em>do not hard-code a divide by 100, some pages carry no decimal part</em>. Status returns{' '}
-          <code>awaiting_approval</code>.
+          Observed, expected, cause, and one instruction:{' '}
+          <em>do not hard-code a divide by 100, some pages carry no decimal part</em>.
         </>
       ),
     },
     {
       time: '19:07',
-      title: 'The gate · the CLI hands back what it proposes',
+      title: 'The gate · what the CLI proposes',
       body: (
         <>
           <code>preview_result</code> <code>{'{"price":172879,"list_price":185900, …}'}</code> and{' '}
@@ -385,8 +377,7 @@ function Sequence({ view }: { view: HealView }) {
       body: (
         <>
           <code>completed_steps</code> ends <code>user_approval</code>,{' '}
-          <code>save_new_template</code>. Without <code>--auto-save</code> the template is not
-          persisted and the verify run measures code you did not heal.
+          <code>save_new_template</code>. Without <code>--auto-save</code> nothing persists.
         </>
       ),
     },
@@ -396,7 +387,7 @@ function Sequence({ view }: { view: HealView }) {
       body: (
         <>
           Low {formatMoney(view.after.lowest, 'INR')}, high {formatMoney(view.after.highest, 'INR')},
-          and ₹1,39,399 matching to the rupee what we recorded off that page by hand.
+          and ₹1,39,399 matching the page to the rupee.
         </>
       ),
     },
@@ -406,11 +397,11 @@ function Sequence({ view }: { view: HealView }) {
     <ol className="space-y-4">
       {steps.map((step) => (
         <li key={`${step.time}-${step.title}`} className="flex gap-4">
-          <p className="tnum text-muted-foreground w-11 flex-none pt-px font-mono text-xs">
+          <span className="tnum text-muted-foreground w-11 flex-none pt-px font-mono text-xs">
             {step.time}
-          </p>
+          </span>
           <div className="min-w-0">
-            <p className="text-[0.8125rem] font-semibold">{step.title}</p>
+            <span className="block text-[0.8125rem] font-semibold">{step.title}</span>
             <p className="text-muted-foreground mt-0.5 max-w-[84ch] text-[0.8125rem]">
               {step.body}
             </p>
@@ -445,25 +436,22 @@ function Ledger({ ledger }: { ledger: LedgerView }) {
       sourceKind="Exported from MongoDB"
       source="fixtures/ledger/events.json"
       title="The collector id, across every heal on record"
-      lede="Bright Data drops batch results after 16 days and judging runs into September, so what was repaired survives on our side or not at all."
     >
       <div className="grid gap-x-10 gap-y-6 sm:grid-cols-3">
         <Figure
           value={String(ledger.idChanged)}
-          label={`heals after which the collector id was different, out of ${ledger.heals} recorded`}
+          label={`heals changed the collector id, of ${ledger.heals} recorded`}
           verdict={ledger.idChanged === 0 ? 'good' : 'bad'}
         />
-        <Figure value={String(ledger.nights)} label="nights watched and scored into the archive" />
+        <Figure value={String(ledger.nights)} label="nights in the archive" />
         <Figure
           value={String(ledger.measuredPageLoads)}
-          label="page loads the recorded heals billed, measured rather than inferred"
+          label="page loads the heals billed, measured not inferred"
         />
       </div>
       <Footnote>
-        Read it yourself with <code>npm run archive -- --events</code>, which needs{' '}
-        <code>MONGODB_URI</code>; every other command in this repository works without one. The page
-        reads a committed export rather than the database, because a disqualifying check fails the
-        build if anything it imports reaches the archive. Exported {ledger.exportedAt}.
+        <code>npm run archive -- --events</code> reads it, and needs <code>MONGODB_URI</code>.
+        Exported {ledger.exportedAt}.
       </Footnote>
     </Band>
   );

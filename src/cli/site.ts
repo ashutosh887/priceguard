@@ -354,11 +354,11 @@ function blockNote(report: ReplayReport): string {
   const high = Math.max(...perRow);
 
   return [
-    `${report.totalTrials} trials over ${report.baseSnapshotIds.length} base captures, seed ${report.seed}.`,
-    `${breaks} of the ${report.byMutation.length} conditions are breaks a correct detector must catch; ${ordinary} are ordinary days it must ignore.`,
+    `${report.totalTrials} trials over ${report.baseSnapshotIds.length} base captures.`,
+    `${breaks} of ${report.byMutation.length} conditions must fire; ${ordinary} must not.`,
     perRow.length === 1
       ? ''
-      : `Denominators are ragged on purpose, a condition that needs a predecessor stages on ${low} bases, not ${high}, so the per-row Trials column is the denominator, not bases × conditions.`,
+      : `Trials is the denominator: a condition needing a predecessor stages on ${low} bases, not ${high}.`,
   ]
     .filter((part) => part !== '')
     .join(' ');
@@ -487,8 +487,7 @@ async function loadCommands(): Promise<{ install: CommandDoc; groups: CommandGro
     command: 'npm install && npm test',
     title: 'Install and run the test suite',
     what: `${tests} tests over the watchers, the store, the replay harness, the heal loop and the
-    board projection. No network, no API key, no Bright Data credit. Every test reads committed
-    fixtures.`,
+    board projection, all against committed fixtures.`,
     transcript: test,
     note: 'captured output, last 20 lines',
   };
@@ -497,39 +496,32 @@ async function loadCommands(): Promise<{ install: CommandDoc; groups: CommandGro
     {
       kicker: 'Runs on a fresh clone',
       title: 'The four commands the argument rests on',
-      lede: `Each one reads captures committed in the repository. Nothing here touches the network or
-      spends a credit, so the numbers on this site can be reproduced before you have an account.`,
+      lede: `Each one reads committed captures. No network, no credits, no account.`,
       commands: [
         {
           command: 'npm run watch:once -- --break rows-halved',
           title: 'Stage a break and watch both detectors read the same rows',
-          what: `The single most useful command in the repository. It stages one failure shape on the
-          newest capture, hands the <em>identical</em> mutated snapshot to all four watchers, and
-          prints their verdicts side by side, status polling <code>quiet</code>, row-drift
-          <code>FIRED</code>, with the evidence each one used underneath. <code>--help</code> lists
-          every mutation id available.`,
+          what: `Stages one failure shape on the newest capture, hands the <em>identical</em> mutated
+          snapshot to all four watchers, and prints their verdicts side by side: status polling
+          <code>quiet</code>, row-drift <code>FIRED</code>.`,
           transcript: watchBreak,
-          note: 'captured output · three collectors, four watchers, one staged break',
-          open: true,
+          note: 'captured output · four watchers, one staged break',
           exits: 'Exit codes: 0 quiet · 1 extraction break, heal it · 2 bad input · 3 implausible value, look first · 4 this capture repeats the last one, check what the URL is serving. Nightly cron uses the exit code.',
         },
         {
           command: 'npm run watch:once -- --help',
           title: 'See every failure shape you can stage',
-          what: `Each id models a shape taken from the real failure surface, from
-          <code>rows-collapsed</code> (zero rows on a <code>ready</code> snapshot) to
-          <code>price-scaled-100x</code>, which is the defect that actually happened here.`,
+          what: `Every mutation id you can stage, from <code>rows-collapsed</code> to
+          <code>price-scaled-100x</code>, the defect that actually happened here.`,
           transcript: watchHelp,
           note: 'the built-in help',
         },
         {
           command: 'npm run replay',
           title: 'Score every watcher over the whole catalogue',
-          what: `Stages the pre-registered catalogue over every base capture, then the two live
-          shapes, then the repeated capture, and prints all three scoreboards with their
-          synthetic-corpus warning. About a second, and it is also a build gate: each block exits
-          non-zero unless its signal beats the watchers that came before it and stays under a 10%
-          false-alarm ceiling. <a href="/proof">The same numbers, as a page</a>.`,
+          what: `Prints all three scoreboards with their synthetic-corpus warning, in about a second.
+          Also a build gate: a block exits non-zero unless its signal beats the watchers before it and
+          stays under a 10% false-alarm ceiling. <a href="/proof">The same numbers, as a page</a>.`,
           transcript: replayOut,
           note: 'captured output · three blocks',
           exits: 'Exit codes: 0 pass · 1 a detector missed its claim or cried wolf · 2 bad input.',
@@ -537,19 +529,17 @@ async function loadCommands(): Promise<{ install: CommandDoc; groups: CommandGro
         {
           command: 'npm run board -- --root fixtures/live',
           title: 'Serve the real board from the committed captures',
-          what: `Reads the three unedited live captures and serves the board on localhost, the same
-          page as <a href="/board">/board</a>, from the same projection. No key, no network, no import
-          step. Add <code>--html</code> to print it to stdout instead.`,
+          what: `Serves <a href="/board">/board</a> on localhost from the three unedited live captures.
+          Add <code>--html</code> to print it to stdout instead.`,
           transcript: boardRun,
           note: 'captured output',
         },
         {
           command: 'npm run preflight',
           title: "Check the repository's own precautions",
-          what: `${ALL_CHECKS.length} checks that encode the mistakes this project already made: no credential tracked
-          by git, the internal <code>docs/</code> folder untracked, the fixtures a measured claim rests
-          on actually present, and, because two internal transcriptions of it were both subtly wrong,
-          the sponsor's quotation diffed byte-for-byte against the shipped package's own README.`,
+          what: `${ALL_CHECKS.length} checks that encode the mistakes this project already made: no credential
+          tracked by git, <code>docs/</code> untracked, the fixtures a measured claim rests on present,
+          and the sponsor's quotation diffed byte-for-byte against the shipped package's README.`,
           transcript: preflight,
           note: 'captured output',
         },
@@ -558,35 +548,32 @@ async function loadCommands(): Promise<{ install: CommandDoc; groups: CommandGro
     {
       kicker: 'Needs an API key',
       title: 'The two commands that can spend credits, and the one that cannot',
-      lede: `Scraper Studio bills per page load. Both credit-spending commands print the plan first and
-      do nothing until you pass <code>--go</code>.`,
+      lede: `Scraper Studio bills per page load.`,
       commands: [
         {
           command: 'npm run capture',
           title: 'Run the collectors and store the envelopes',
           what: `Prints what it would capture and what it would cost, and stops. With <code>--go</code>
           it runs each collector in <code>collectors.json</code> and writes the raw envelope to disk
-          <em>before</em> a byte is parsed, which is why a parser bug on the first live capture cost
-          nothing to fix.`,
+          <em>before</em> a byte is parsed.`,
           transcript: captureHelp,
           note: 'the built-in help',
         },
         {
           command: 'npm run heal -- --collector c_msz0s7tt1xi6d8igif',
           title: 'Detect, prompt, review the diff, approve',
-          what: `The loop this project is about: read the stored evidence, build the heal prompt from it,
-          stop at <code>awaiting_approval</code>, show <code>preview_result</code> and
-          <code>diff_summary</code>, and only then approve with <code>--auto-save</code>. Dry by
-          default, and it refuses to start if the loop could bill more than
-          <code>--max-page-loads</code>. <a href="/heal">The repair that actually ran</a>.`,
+          what: `Read the stored evidence, build the heal prompt, stop at
+          <code>awaiting_approval</code>, show <code>preview_result</code> and
+          <code>diff_summary</code>, then approve with <code>--auto-save</code>.
+          <a href="/heal">The repair that actually ran</a>.`,
           transcript: healHelp,
           note: 'the built-in help',
         },
         {
           command: 'npm run import',
           title: 'Turn run envelopes into a snapshot store',
-          what: `Reads any <code>*.json</code> in a directory of Bright Data run envelopes and writes
-          them into the local store the watchers and the board read. Spends nothing; needs no key.`,
+          what: `Reads any <code>*.json</code> in a directory of Bright Data run envelopes into the local
+          store the watchers and the board read.`,
           transcript: importHelp,
           note: 'the built-in help',
         },
@@ -675,8 +662,7 @@ async function main(): Promise<number> {
             kicker: 'Block 1 · pre-registered',
             title: 'Null-rate drift against status polling',
             lede: `Registered before any of it was measured, and frozen: nothing added after 19
-            August appears here, which is why the value signal below is absent rather than helping
-            this number.`,
+            August appears here.`,
             claim: 'row-drift',
             report: registered,
             note: blockNote(registered),
@@ -685,21 +671,19 @@ async function main(): Promise<number> {
             kicker: 'Block 2 · added 19 August',
             title: 'Value plausibility, on the two shapes seen live',
             lede: `The defects the first live captures produced, with every ordinary day from block 1
-            as a false-alarm control, including a 50–65% clearance and a mis-joined higher-spec
-            variant, which look exactly like the defect and must not fire.`,
+            as a false-alarm control.`,
             claim: 'value-plausibility',
             report: reports.plausibility,
-            note: `Separate denominators on purpose: these are breaks the null-rate detector is structurally blind to, not extra credit for it. ${blockNote(reports.plausibility)}`,
+            note: `Separate denominators: these are breaks the null-rate detector is blind to, not extra credit for it. ${blockNote(reports.plausibility)}`,
           },
           {
             kicker: 'Block 3 · added 20 August',
             title: 'The repeated capture, which a summary of the past cannot see',
-            lede: `A cached template served with HTTP 200 and rows byte-identical to last night. The
-            other three watchers only ever see (snapshot, baseline statistics), so none of them can
-            tell it from a quiet night; this one is handed the previous capture's rows.`,
+            lede: `A cached template served with HTTP 200 and rows byte-identical to last night. This
+            watcher is handed the previous capture's rows; the other three never see them.`,
             claim: 'row-freshness',
             report: reports.staleness,
-            note: `Separate denominators again, and one condition here stages on fewer bases than the rest because a repeat needs something to repeat. ${blockNote(reports.staleness)}`,
+            note: blockNote(reports.staleness),
           },
         ],
       }),

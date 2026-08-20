@@ -30,7 +30,14 @@ export interface CommandDoc {
    * and printing them again underneath said the same sentence twice on the live page.
    */
   exits?: string | undefined;
-  /** Open on load. One command per page at most. */
+  /**
+   * Open on load. Nothing sets it any more.
+   *
+   * `watch:once --break rows-halved` used to open, on the argument that a first-time reader should
+   * see one command running. It is 439 words of output above the rest of the page, and the page is
+   * a list of commands to scan, so every transcript is now closed and the reader opens the one they
+   * came for. Kept because a page with a single command on it would be right to open it.
+   */
   open?: boolean | undefined;
 }
 
@@ -65,9 +72,8 @@ export function renderCli(input: CliPageInput): string {
         title="Run it yourself"
       >
         <p>
-          A pair of numbers that can only be read on a slide is not evidence. Every command below
-          runs on a fresh clone against committed captures. No API key, no network, nothing to
-          spend. The output under each is what it printed here, colour and all.
+          Every command in this repository, with the output it printed when we ran it. Open one to
+          read it.
         </p>
       </PageHead>
 
@@ -75,7 +81,7 @@ export function renderCli(input: CliPageInput): string {
         sourceKind="Captured from"
         source="src/site/transcripts/test.txt"
         title="Clone, install, and check it against its own tests"
-        lede="Node 20 or newer. No API key, no network and no Bright Data credit for anything in this section."
+        lede="Node 20 or newer. No API key, no network, no credits."
       >
         <Command doc={input.install} />
       </Band>
@@ -126,12 +132,10 @@ function CreditsNote() {
       <AlertTitle>Both credit-spending commands are dry by default</AlertTitle>
       <AlertDescription>
         <p>
-          Scraper Studio bills per page load against a free monthly pool.{' '}
-          <code>npm run capture</code> and <code>npm run heal</code> print the plan and what it would
-          cost, and do nothing else until you add <code>--go</code>; both need{' '}
-          <code>BRIGHTDATA_API_KEY</code> in <code>.env</code> first. The transcripts below are their
-          built-in help, because a real capture on this page would mean spending credits to
-          illustrate a web page.
+          <code>npm run capture</code> and <code>npm run heal</code> print the plan and its cost, and
+          do nothing until you add <code>--go</code>. Both need <code>BRIGHTDATA_API_KEY</code> in{' '}
+          <code>.env</code>. The transcripts below are their built-in help, because a real capture
+          here would spend credits to illustrate a web page.
         </p>
       </AlertDescription>
     </Alert>
