@@ -17,6 +17,8 @@ export { escapeHtml, joinBlocks } from './html.js';
 export { compileStylesheet, STYLESHEET_FILE } from './styles.js';
 export type { Stylesheet } from './styles.js';
 export { projectHeal } from './heal.js';
+export { projectLedger } from './ledger.js';
+export type { LedgerEvent, LedgerView } from './ledger.js';
 export type {
   CaptureFacts,
   CaptureRow,

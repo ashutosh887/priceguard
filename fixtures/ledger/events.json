@@ -1,0 +1,206 @@
+{
+  "exportedAt": "2026-08-20T10:51:52.667Z",
+  "events": [
+    {
+      "_id": "heal:c_msz0s7tt1xi6d8igif:2026-08-20T10:50:51.837Z",
+      "collectorId": "c_msz0s7tt1xi6d8igif",
+      "collectorIdAfter": "c_msz0s7tt1xi6d8igif",
+      "collectorIdBefore": "c_msz0s7tt1xi6d8igif",
+      "collectorIdChanged": false,
+      "firstRecordedAt": "2026-08-20T10:50:51.837Z",
+      "gate": "approved",
+      "kind": "heal",
+      "night": "2026-08-20",
+      "outcome": "healed",
+      "pageLoads": 19,
+      "pageLoadsBasis": "measured",
+      "prompt": {
+        "text": "Observed 13939900 where the page shows 139399.00. The field description said digits only, which ate the decimal point along with the currency symbol. Do not hard-code a divide by 100: some pages carry no decimal part.",
+        "length": 217
+      },
+      "recordedAt": "2026-08-20T10:50:51.837Z",
+      "startedAt": "2026-08-20T10:50:51.837Z",
+      "trigger": "value-plausibility"
+    },
+    {
+      "_id": "night:c_msz0s41t1e9x7iko4o:2026-08-18",
+      "baseline": null,
+      "capturedAt": "2026-08-18T18:58:49.000Z",
+      "classification": "quiet",
+      "collectorId": "c_msz0s41t1e9x7iko4o",
+      "firstRecordedAt": "2026-08-20T10:50:29.023Z",
+      "kind": "night",
+      "night": "2026-08-18",
+      "nightly": {
+        "exitCode": 0,
+        "meaning": "quiet"
+      },
+      "recordedAt": "2026-08-20T10:50:29.023Z",
+      "rowCount": 20,
+      "snapshotId": "croma-capture",
+      "status": "ready",
+      "verdicts": [
+        {
+          "watcher": "status-polling",
+          "snapshotId": "croma-capture",
+          "fired": false,
+          "reasons": [],
+          "evidence": {
+            "status": "ready",
+            "errorCode": null,
+            "errorMessage": null
+          },
+          "kind": "extraction-break"
+        },
+        {
+          "watcher": "row-drift",
+          "snapshotId": "croma-capture",
+          "fired": false,
+          "reasons": [],
+          "evidence": {
+            "status": "ready",
+            "errorCode": null,
+            "rowCount": 20,
+            "baseline": "none, not enough history to compare against"
+          },
+          "kind": "extraction-break"
+        },
+        {
+          "watcher": "value-plausibility",
+          "snapshotId": "croma-capture",
+          "fired": false,
+          "reasons": [],
+          "evidence": {
+            "status": "ready",
+            "rowCount": 20,
+            "valuesMeasured": "yes",
+            "pricedRows": 20,
+            "comparableRows": 17,
+            "uncomparableRows": 3
+          },
+          "kind": "value-implausible"
+        }
+      ]
+    },
+    {
+      "_id": "night:c_msz0s665f574kacpo:2026-08-18",
+      "baseline": null,
+      "capturedAt": "2026-08-18T19:00:42.000Z",
+      "classification": "quiet",
+      "collectorId": "c_msz0s665f574kacpo",
+      "firstRecordedAt": "2026-08-20T10:50:29.023Z",
+      "kind": "night",
+      "night": "2026-08-18",
+      "nightly": {
+        "exitCode": 0,
+        "meaning": "quiet"
+      },
+      "recordedAt": "2026-08-20T10:50:29.023Z",
+      "rowCount": 20,
+      "snapshotId": "vijay-sales-capture",
+      "status": "ready",
+      "verdicts": [
+        {
+          "watcher": "status-polling",
+          "snapshotId": "vijay-sales-capture",
+          "fired": false,
+          "reasons": [],
+          "evidence": {
+            "status": "ready",
+            "errorCode": null,
+            "errorMessage": null
+          },
+          "kind": "extraction-break"
+        },
+        {
+          "watcher": "row-drift",
+          "snapshotId": "vijay-sales-capture",
+          "fired": false,
+          "reasons": [],
+          "evidence": {
+            "status": "ready",
+            "errorCode": null,
+            "rowCount": 20,
+            "baseline": "none, not enough history to compare against"
+          },
+          "kind": "extraction-break"
+        },
+        {
+          "watcher": "value-plausibility",
+          "snapshotId": "vijay-sales-capture",
+          "fired": false,
+          "reasons": [],
+          "evidence": {
+            "status": "ready",
+            "rowCount": 20,
+            "valuesMeasured": "yes",
+            "pricedRows": 20,
+            "comparableRows": 17,
+            "uncomparableRows": 3
+          },
+          "kind": "value-implausible"
+        }
+      ]
+    },
+    {
+      "_id": "night:c_msz0s7tt1xi6d8igif:2026-08-18",
+      "baseline": null,
+      "capturedAt": "2026-08-18T19:10:15.000Z",
+      "classification": "quiet",
+      "collectorId": "c_msz0s7tt1xi6d8igif",
+      "firstRecordedAt": "2026-08-20T10:50:29.023Z",
+      "kind": "night",
+      "night": "2026-08-18",
+      "nightly": {
+        "exitCode": 0,
+        "meaning": "quiet"
+      },
+      "recordedAt": "2026-08-20T10:50:29.023Z",
+      "rowCount": 19,
+      "snapshotId": "reliance-digital-capture",
+      "status": "ready",
+      "verdicts": [
+        {
+          "watcher": "status-polling",
+          "snapshotId": "reliance-digital-capture",
+          "fired": false,
+          "reasons": [],
+          "evidence": {
+            "status": "ready",
+            "errorCode": null,
+            "errorMessage": null
+          },
+          "kind": "extraction-break"
+        },
+        {
+          "watcher": "row-drift",
+          "snapshotId": "reliance-digital-capture",
+          "fired": false,
+          "reasons": [],
+          "evidence": {
+            "status": "ready",
+            "errorCode": null,
+            "rowCount": 19,
+            "baseline": "none, not enough history to compare against"
+          },
+          "kind": "extraction-break"
+        },
+        {
+          "watcher": "value-plausibility",
+          "snapshotId": "reliance-digital-capture",
+          "fired": false,
+          "reasons": [],
+          "evidence": {
+            "status": "ready",
+            "rowCount": 19,
+            "valuesMeasured": "yes",
+            "pricedRows": 19,
+            "comparableRows": 17,
+            "uncomparableRows": 2
+          },
+          "kind": "value-implausible"
+        }
+      ]
+    }
+  ]
+}

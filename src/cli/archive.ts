@@ -73,6 +73,11 @@ export const USAGE = `
   --record-heal       write one heal event: the prompt, the gate, the outcome, and whether the
                       collector id survived. That last one is the hackathon's whole thesis.
   --events            print the ledger, newest first.
+  --json <file>       --events: also write the events to a file as JSON, for the build to read.
+                      The site cannot read MongoDB (a disqualifying preflight check walks the
+                      import graph from src/cli/site.ts and fails if it reaches src/archive/), so
+                      an export committed to fixtures/ is how the ledger reaches the page without
+                      putting a database on the request path or in the build.
 
   --root <dir>        local store (default: snapshots, falling back to fixtures/snapshots)
   --collector <id>    limit to one collector; checked against the ids that exist
@@ -119,6 +124,8 @@ export interface Options {
   pageLoads: number | undefined;
   trigger: string;
   collectorAfter: string | undefined;
+  /** `--events --json <file>`: where to write the export the build reads. */
+  json: string | undefined;
 }
 
 export function parseOptions(argv: string[]): Options | 'help' {
@@ -152,6 +159,7 @@ export function parseOptions(argv: string[]): Options | 'help' {
         'page-loads': { type: 'string' },
         trigger: { type: 'string' },
         'collector-after': { type: 'string' },
+        json: { type: 'string' },
         help: { type: 'boolean' },
       },
       strict: true,
@@ -207,6 +215,7 @@ export function parseOptions(argv: string[]): Options | 'help' {
     pageLoads: wholeNumber(values['page-loads'], '--page-loads'),
     trigger: text(values['trigger']) ?? 'unspecified',
     collectorAfter: text(values['collector-after']),
+    json: text(values['json']),
   };
 }
 
@@ -745,6 +754,22 @@ async function printEvents(options: Options, context: Context): Promise<number> 
   }
 
   for (const event of events) out(`  ${describeEvent(event)}\n`);
+
+  // The site cannot import this module: a disqualifying preflight check walks the import graph
+  // from `src/cli/site.ts` and fails if it reaches `src/archive/`. So the ledger reaches the page
+  // the same way every capture does, as bytes committed to the repository, and the export says
+  // when it was taken so nobody reads it as live.
+  if (options.json !== undefined) {
+    const { writeFile, mkdir } = await import('node:fs/promises');
+    const target = path.resolve(options.json);
+    await mkdir(path.dirname(target), { recursive: true });
+    await writeFile(
+      target,
+      `${JSON.stringify({ exportedAt: context.now().toISOString(), events }, null, 2)}\n`,
+      'utf8',
+    );
+    out(`  exported ${events.length} event(s) to ${options.json}\n`);
+  }
 
   const heals = events.filter((event) => event.kind === 'heal');
   const changed = heals.filter((event) => event.kind === 'heal' && event.collectorIdChanged);

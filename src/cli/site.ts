@@ -50,12 +50,13 @@ import {
   renderCli,
   renderHeal,
   renderLanding,
+  projectLedger,
   projectScenarios,
   renderProof,
   renderScenarios,
   STYLESHEET_FILE,
 } from '../site/index.js';
-import type { CaptureRow, CommandDoc, CommandGroup, HealView, Scenario } from '../site/index.js';
+import type { CaptureRow, CommandDoc, CommandGroup, HealView, LedgerView, Scenario } from '../site/index.js';
 import { ALL_CHECKS } from '../preflight/index.js';
 import { repoRoot } from './paths.js';
 
@@ -178,6 +179,23 @@ async function readJoinTable(): Promise<Record<string, JoinEntry>> {
     return JSON.parse(await readFile(file, 'utf8')) as Record<string, JoinEntry>;
   } catch {
     throw new BuildError(`Cannot read the SKU join table at ${file}.`);
+  }
+}
+
+/**
+ * The committed export of the MongoDB ledger, if there is one.
+ *
+ * Read as a file, never as a database. `theBuildNeverReachesTheArchive` walks the import graph from
+ * this module and fails the repo if it lands under `src/archive/`, which is the property that keeps
+ * a database off the build. Absent or malformed, the page simply has no ledger section, because a
+ * missing export is a fact about this clone and not a reason to fail the build.
+ */
+async function loadLedger(): Promise<LedgerView | null> {
+  try {
+    const file = path.join(repoRoot(), 'fixtures', 'ledger', 'events.json');
+    return projectLedger(JSON.parse(await readFile(file, 'utf8')));
+  } catch {
+    return null;
   }
 }
 
@@ -588,7 +606,7 @@ async function main(): Promise<number> {
     return 0;
   }
 
-  const [board, reports, heal, commands, heldOut, scenarios] = await Promise.all([
+  const [board, reports, heal, commands, heldOut, scenarios, ledger] = await Promise.all([
     loadBoardView(parsed.board),
     loadReports(parsed.replay),
     loadHealView(),
@@ -596,6 +614,7 @@ async function main(): Promise<number> {
     // Real archived pages, read off disk. No network, and the same value `npm run heldout` prints.
     heldOutReport(repoRoot()),
     loadScenarios(parsed.replay, parsed.board),
+    loadLedger(),
   ]);
 
   const registered = reports.registered;
@@ -669,7 +688,7 @@ async function main(): Promise<number> {
         ],
       }),
     ],
-    [PAGE_FILES.heal, renderHeal(heal)],
+    [PAGE_FILES.heal, renderHeal(heal, ledger)],
     [
       PAGE_FILES.cli,
       renderCli({
