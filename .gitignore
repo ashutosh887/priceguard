@@ -41,3 +41,8 @@ Thumbs.db
 # Built by `npm run build`, produced by Vercel on deploy
 /public/
 .vercel
+
+# Personal working files for the submission itself. Not part of the project a judge reads, and
+# the feedback answers are candid, so they stay out of the repository.
+Script.md
+Submission.md
