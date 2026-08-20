@@ -15,6 +15,7 @@
 export { ansiToHtml, stripAnsi } from './ansi.js';
 export { escapeHtml, joinBlocks } from './html.js';
 export { compileStylesheet, STYLESHEET_FILE } from './styles.js';
+export { CLIENT_FILE, CLIENT_SOURCE } from './client.js';
 export type { Stylesheet } from './styles.js';
 export { projectHeal } from './heal.js';
 export { projectLedger } from './ledger.js';
@@ -51,6 +52,7 @@ export {
   Rich,
   RepoPath,
   repoHref,
+  LiveControl,
   StatStrip,
   Surface,
   Terminal,

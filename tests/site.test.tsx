@@ -315,6 +315,36 @@ describe('the page shell', () => {
     expect(proof.indexOf('<main')).toBeLessThan(proof.indexOf('not measured evidence'));
   });
 
+  it('carries one same-origin script, and only on the page that asked for it', () => {
+    // The no-script default is worth keeping precisely because one page now breaks it. So: the
+    // board with the live control loads exactly one script, from our own origin, deferred; every
+    // other page still loads none.
+    const withLive = renderBoard(boardView(), { live: true });
+    const tags = withLive.match(/<script[^>]*>/g) ?? [];
+    expect(tags).toHaveLength(1);
+    expect(tags[0]).toBe('<script src="app.js" defer="">');
+
+    expect(renderBoard(boardView())).not.toContain('<script');
+    for (const other of [
+      proofPage(reportFor('SYNTHETIC-DEMO'), REAL_CORPUS),
+      renderHeal(healView()),
+      landingPage(),
+      cliPage(),
+    ]) {
+      expect(other).not.toContain('<script');
+    }
+  });
+
+  it('renders the live control in its correct state with no script at all', () => {
+    // Enhancement, not dependency: with the script blocked the button never appears and the
+    // sentence beside it still says what the page is showing.
+    const html = renderBoard(boardView(), { live: true });
+    expect(html).toContain('data-live');
+    expect(html).toContain('Showing the captures committed in this repository');
+    expect(html).toMatch(/<button[^>]*data-live-trigger[^>]*hidden/);
+    expect(html).toContain('<dialog');
+  });
+
   it('opens with a skip link to the content it skips to', () => {
     expect(page).toContain('href="#main"');
     expect(page).toContain('id="main"');

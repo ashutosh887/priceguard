@@ -56,6 +56,7 @@ import {
   Footnote,
   PageHead,
   renderPage,
+  LiveControl,
   StatStrip,
   Surface,
   type PageOptions,
@@ -175,6 +176,13 @@ export interface BoardPageOptions {
    * Absent from `npm run board`, which has no reason to know about it, and supplied by the build.
    */
   repair?: RepairNote | undefined;
+  /**
+   * Load the live control.
+   *
+   * Off for `npm run board`, which serves from a local store and has no API behind it, and on for
+   * the deployed page, where `/api/status` exists.
+   */
+  live?: boolean | undefined;
 }
 
 export function renderBoardPage(view: BoardView, options: BoardPageOptions = {}): string {
@@ -184,13 +192,14 @@ export function renderBoardPage(view: BoardView, options: BoardPageOptions = {})
     title: view.synthetic ? 'SYNTHETIC · the board' : 'The board',
     description: `Competitor prices for ${view.rows.length} laptop SKUs across ${view.retailers.length} Indian retailers, each price carrying the capture that last confirmed it and the cheapest retailer named in every row.`,
     current: 'board',
+    live: options.live ?? false,
     stylesheet: options.stylesheet,
   };
 
   return renderPage(
     page,
     <>
-      <Masthead view={view} rows={rows} />
+      <Masthead view={view} rows={rows} live={options.live === true} />
       <Band
         title="What changed overnight"
         lede="The row a buyer answers first: one SKU, three competitors, and the one whose price moved since the last run."
@@ -255,7 +264,15 @@ function SyntheticWarning({ view }: { view: BoardView }) {
 }
 
 /** One heading, one status, one time. The only timestamp a buyer needs is the last confirmation. */
-function Masthead({ view, rows }: { view: BoardView; rows: readonly RowComparison[] }) {
+function Masthead({
+  view,
+  rows,
+  live,
+}: {
+  view: BoardView;
+  rows: readonly RowComparison[];
+  live: boolean;
+}) {
   const captured = new Date(view.latestCapturedAt);
   const status = STATUS_LABELS[view.latestStatus] ?? view.latestStatus;
   const actionable = rows.filter((entry) => (entry.gapPct ?? 0) >= MEANINGFUL_GAP_PCT);
@@ -332,6 +349,7 @@ function Masthead({ view, rows }: { view: BoardView; rows: readonly RowCompariso
       <div className="mt-8">
         <StatStrip stats={tiles} label="Board summary" />
       </div>
+      {live ? <LiveControl capturedAt={`${clock(captured)} UTC, ${dateline(captured)}`} /> : null}
     </>
   );
 }

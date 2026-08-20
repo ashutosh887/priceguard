@@ -3,6 +3,9 @@
   "buildCommand": "npm run build",
   "outputDirectory": "public",
   "framework": null,
+  "functions": {
+    "api/*.ts": { "maxDuration": 60 }
+  },
   "cleanUrls": true,
   "headers": [
     {

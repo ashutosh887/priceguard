@@ -50,6 +50,8 @@ import {
   renderCli,
   renderHeal,
   renderLanding,
+  CLIENT_FILE,
+  CLIENT_SOURCE,
   projectLedger,
   projectScenarios,
   renderProof,
@@ -642,10 +644,15 @@ async function main(): Promise<number> {
     [
       PAGE_FILES.board,
       renderBoard(board, {
+        // The deployed page has `/api/status` behind it; `npm run board` does not.
+        live: true,
         // The one repair that really happened, attached to the retailer it happened to.
         repair: {
           retailer: 'reliance_digital',
-          line: `Extraction here returned every price 100× too large on 18 August. One heal fixed the template in place, the collector id never changed, and this number comes from the repaired collector.`,
+          // Named precisely, because "selector repaired" would be a nicer sentence and a false
+          // one. The defect was in the field description, not a selector, and the CLI's own
+          // diff_summary says the template gained one step. That is what is claimed here.
+          line: `Repaired 18 August: the price field description said "digits only", which ate the decimal point, so every price came back 100× too large. One heal added a single template step (the CLI's own diff_summary), it was approved at the gate, and the collector id never changed.`,
         },
       }),
     ],
@@ -720,6 +727,8 @@ async function main(): Promise<number> {
   }
   await writeFile(path.join(out, STYLESHEET_FILE), stylesheet, 'utf8');
   process.stdout.write(`  ${STYLESHEET_FILE.padEnd(12)} ${(stylesheet.length / 1024).toFixed(1)} kB\n`);
+  await writeFile(path.join(out, CLIENT_FILE), CLIENT_SOURCE, 'utf8');
+  process.stdout.write(`  ${CLIENT_FILE.padEnd(12)} ${(CLIENT_SOURCE.length / 1024).toFixed(1)} kB\n`);
   process.stdout.write(`${pages.length} pages + 1 stylesheet → ${out}\n`);
 
   return 0;

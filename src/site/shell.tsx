@@ -23,6 +23,7 @@ import type * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { cn, Icon } from './ui/index.js';
+import { CLIENT_FILE } from './client.js';
 import { STYLESHEET_FILE, type Stylesheet } from './styles.js';
 
 /** The repository, linked from every page. A submission with no route to its own source is worse. */
@@ -108,6 +109,14 @@ export interface PageOptions {
   description: string;
   current: PageId;
   /**
+   * Load the one script this site has.
+   *
+   * Only the pages carrying the live control ask for it, and they render and read completely
+   * without it. The default is off, so a page has to opt in rather than inherit a script it does
+   * not use.
+   */
+  live?: boolean | undefined;
+  /**
    * Where the CSS comes from. A relative file for the deployed pages; the bytes themselves for
    * `npm run board`, which serves one self-contained document and has no directory behind it.
    */
@@ -176,6 +185,7 @@ export function renderPage(options: PageOptions, body: React.ReactNode): string 
           {body}
         </main>
         <SiteFooter />
+        {options.live === true ? <script src={CLIENT_FILE} defer /> : null}
       </body>
     </html>,
   );
@@ -520,6 +530,75 @@ export function StatStrip({ stats, label }: { stats: readonly StatOptions[]; lab
         ))}
       </dl>
     </section>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// The live control
+// ---------------------------------------------------------------------------
+
+/**
+ * "This is what the repository holds. Is there anything newer?"
+ *
+ * The honest framing of a static site with a store behind it. The page renders committed data and
+ * says so; this asks the archive whether a night has landed since the last deploy, and lets somebody
+ * pull it at most once an hour.
+ *
+ * Everything here is server-rendered in its correct no-script state: the button is hidden until the
+ * script confirms the archive answered, and the sentence beside it already says what the page is
+ * showing. Block the script and nothing is broken or empty, which is what makes this an enhancement
+ * rather than a dependency.
+ *
+ * The hour is enforced in MongoDB, not here. A limit a client can decide is not a limit.
+ */
+export function LiveControl({ capturedAt }: { capturedAt: string }) {
+  return (
+    <div data-live className="bg-muted/40 mt-6 rounded-xl px-4 py-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+        <div className="min-w-0">
+          <p className="text-[0.8125rem] font-medium">
+            Showing the captures committed in this repository
+          </p>
+          <p className="text-muted-foreground mt-0.5 text-[0.8125rem]" data-live-since>
+            Newest committed capture {capturedAt}. Checking the archive for anything newer…
+          </p>
+        </div>
+        <button
+          type="button"
+          data-live-trigger
+          hidden
+          className="bg-signal hover:opacity-90 inline-flex h-9 flex-none items-center rounded-lg px-3.5 text-[0.875rem] font-medium text-white disabled:cursor-not-allowed disabled:opacity-55"
+        >
+          Refresh now
+        </button>
+      </div>
+      <p className="text-muted-foreground mt-3 text-[0.8125rem]" data-live-detail hidden />
+
+      <dialog data-live-dialog className="live-dialog">
+        <p className="text-[0.9375rem] font-semibold">Pull the newest captures?</p>
+        <p className="text-muted-foreground mt-2 max-w-[52ch] text-[0.8125rem]">
+          This reads the MongoDB archive and recomputes the board from the freshest captures it
+          holds. It does not run the scraper, so it spends no Bright Data credits. One refresh an
+          hour, shared by everybody who visits.
+        </p>
+        <div className="mt-5 flex flex-wrap justify-end gap-2.5">
+          <button
+            type="button"
+            data-live-cancel
+            className="text-foreground bg-muted/60 hover:bg-muted inline-flex h-9 items-center rounded-lg px-3.5 text-[0.875rem] font-medium"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            data-live-confirm
+            className="bg-signal hover:opacity-90 inline-flex h-9 items-center rounded-lg px-3.5 text-[0.875rem] font-medium text-white"
+          >
+            Refresh
+          </button>
+        </div>
+      </dialog>
+    </div>
   );
 }
 
