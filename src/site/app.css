@@ -441,6 +441,26 @@
   background-image: linear-gradient(hsl(var(--muted) / 0.5), hsl(var(--muted) / 0.5));
 }
 
+/* --- the break explorer -----------------------------------------------------------------------
+ * Seventeen panels, one visible, selected by the URL fragment. `:target` rather than a checked
+ * radio because a shape then has its own address: a judge can be sent to the one that matters and
+ * the back button works, which a click handler would have had to reimplement. Still no JavaScript.
+ * ------------------------------------------------------------------------------------------ */
+.scn > .scn-panel { display: none; }
+.scn > .scn-panel:target { display: block; }
+/* Nothing targeted yet, on first load, so the first break is what a reader lands on. */
+.scn:not(:has(> .scn-panel:target)) > .scn-panel:first-child { display: block; }
+
+.scn-tab {
+  color: hsl(var(--muted-foreground));
+  background: hsl(var(--muted) / 0.55);
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.scn-tab:hover { color: hsl(var(--foreground)); background: hsl(var(--muted)); }
+/* A break and an ordinary day are different jobs, so the two groups are told apart in the list. */
+.scn-tab-break { box-shadow: inset 0 0 0 1px hsl(var(--danger-ink) / 0.28); }
+.scn-tab-ordinary { box-shadow: inset 0 0 0 1px hsl(var(--border)); }
+
 /* --- the board on a phone --------------------------------------------------------------------
  * One DOM, two layouts. Above 768px this is a table with a sticky name column. Below it, every
  * row becomes a card whose three retailer prices sit side by side, the comparison the board

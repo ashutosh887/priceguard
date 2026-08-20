@@ -24,7 +24,7 @@ import { describe, expect, it } from 'vitest';
 import { projectBoard, renderBoard } from '../src/board/index.js';
 import { renderBoardGrid } from '../src/board/render.js';
 import type { ProductRow, Retailer, Snapshot } from '../src/core/types.js';
-import { replay } from '../src/replay/index.js';
+import { applyMutation, MUTATIONS, replay } from '../src/replay/index.js';
 import type { ReplayReport } from '../src/replay/index.js';
 import { computeBaseline } from '../src/store/index.js';
 import { createDriftWatcher, statusWatcher } from '../src/watch/index.js';
@@ -42,6 +42,8 @@ import {
   renderLanding,
   renderPage,
   renderProof,
+  renderScenarios,
+  projectScenarios,
   STYLESHEET_FILE,
   stripAnsi,
 } from '../src/site/index.js';
@@ -763,6 +765,92 @@ describe('the overview page', () => {
 
   it('links every other page', () => {
     for (const item of NAV) expect(html).toContain(`href="${item.href}"`);
+  });
+});
+
+// ===========================================================================================
+// The break explorer
+// ===========================================================================================
+
+describe('the break explorer', () => {
+  const catalogue = [
+    row('LAP-1', 'croma', 84990),
+    row('LAP-1', 'reliance_digital', 82990),
+    row('LAP-1', 'vijay_sales', 83990),
+    row('LAP-2', 'croma', 129990),
+    row('LAP-2', 'reliance_digital', 127990),
+    row('LAP-2', 'vijay_sales', 128990),
+  ];
+  const history = [12, 13, 14, 15, 16].map((day) => night(day, catalogue));
+  const newest = history[history.length - 1]!;
+  const prior = history[history.length - 2]!;
+  const baseline = computeBaseline(history.slice(0, -1));
+
+  const scenarios = projectScenarios({
+    snapshot: newest,
+    prior,
+    baseline,
+    watchers: () => [statusWatcher, createDriftWatcher()],
+  });
+
+  const page = () =>
+    renderScenarios({ scenarios, command: 'npm run watch:once -- --break <id>', source: 'x', synthetic: true });
+
+  it('stages every shape in the catalogue and scores each one with every watcher', () => {
+    expect(scenarios.length).toBeGreaterThan(10);
+    for (const scenario of scenarios) {
+      expect(scenario.verdicts.map((verdict) => verdict.watcher)).toEqual([
+        'status-polling',
+        'row-drift',
+      ]);
+    }
+  });
+
+  it('reads every verdict off the watcher rather than deciding for it', () => {
+    // The page must not be able to disagree with what the shipped watcher returned.
+    const staged = applyMutation(newest, MUTATIONS[0]!, 20260818, prior);
+    const direct = createDriftWatcher().evaluate(staged, baseline);
+    const onPage = scenarios
+      .find((scenario) => scenario.id === MUTATIONS[0]!.id)
+      ?.verdicts.find((verdict) => verdict.watcher === 'row-drift');
+    expect(onPage?.fired).toBe(direct.fired);
+    expect(onPage?.reasons).toEqual(direct.reasons);
+  });
+
+  it('gives every shape its own address, so one panel can be linked to', () => {
+    const html = page();
+    for (const scenario of scenarios) {
+      expect(html).toContain(`id="try-${scenario.id}"`);
+      expect(html).toContain(`href="#try-${scenario.id}"`);
+    }
+  });
+
+  it('runs on the URL fragment, so the page still ships no script', () => {
+    expect(page()).not.toContain('<script');
+  });
+
+  it('says a shape must fire or must stay quiet, from the catalogue and not from the result', () => {
+    const html = page();
+    expect(html).toContain('must fire');
+    expect(html).toContain('must stay quiet');
+  });
+
+  it('drops a prior-relative shape rather than staging it against nothing', () => {
+    const withoutPrior = projectScenarios({
+      snapshot: newest,
+      prior: null,
+      baseline,
+      watchers: () => [createDriftWatcher()],
+    });
+    expect(withoutPrior.some((scenario) => scenario.needsPrior)).toBe(false);
+    expect(scenarios.some((scenario) => scenario.needsPrior)).toBe(true);
+  });
+
+  it('labels the corpus when the captures behind the panels are generated', () => {
+    expect(page()).toContain('the board is not');
+    expect(
+      renderScenarios({ scenarios, command: 'x', source: 'y', synthetic: false }),
+    ).not.toContain('the board is not');
   });
 });
 

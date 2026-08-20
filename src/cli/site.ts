@@ -50,10 +50,12 @@ import {
   renderCli,
   renderHeal,
   renderLanding,
+  projectScenarios,
   renderProof,
+  renderScenarios,
   STYLESHEET_FILE,
 } from '../site/index.js';
-import type { CaptureRow, CommandDoc, CommandGroup, HealView } from '../site/index.js';
+import type { CaptureRow, CommandDoc, CommandGroup, HealView, Scenario } from '../site/index.js';
 import { ALL_CHECKS } from '../preflight/index.js';
 import { repoRoot } from './paths.js';
 
@@ -177,6 +179,75 @@ async function readJoinTable(): Promise<Record<string, JoinEntry>> {
   } catch {
     throw new BuildError(`Cannot read the SKU join table at ${file}.`);
   }
+}
+
+/**
+ * Every failure shape, staged against the real board and scored by all four watchers.
+ *
+ * The store with the deepest history, which today is the synthetic one, and the page says so.
+ *
+ * The first version staged against `fixtures/live/` because a judge can open those captures. It
+ * caught three of nine breaks, and the reason was not the detector: the live store holds one
+ * capture per collector, a baseline needs three, and every null-rate rule is correctly silent
+ * without one. So the page was demonstrating cold start while claiming to demonstrate detection,
+ * which is the kind of quietly-wrong artifact this whole project is about.
+ *
+ * A page about what the watchers do needs history for them to read, so it uses the store that has
+ * some and carries the synthetic warning that goes with it. It converts back to live data by
+ * itself: the store is chosen by depth, so the third real night moves this page onto real captures
+ * with no code change.
+ */
+async function loadScenarios(...roots: string[]): Promise<{ scenarios: Scenario[]; root: string }> {
+  const deepestStore = await pickDeepestStore(roots);
+  return { scenarios: await stageEvery(deepestStore.root, deepestStore.snapshots), root: deepestStore.root };
+}
+
+/** Whichever committed store has the most captures for one collector. Depth is what a baseline is. */
+async function pickDeepestStore(
+  roots: readonly string[],
+): Promise<{ root: string; snapshots: Snapshot[] }> {
+  const { readdir } = await import('node:fs/promises');
+  let best: { root: string; snapshots: Snapshot[] } | null = null;
+
+  for (const root of roots) {
+    let ids: string[];
+    try {
+      ids = (await readdir(root, { withFileTypes: true }))
+        .filter((entry) => entry.isDirectory())
+        .map((entry) => entry.name);
+    } catch {
+      continue;
+    }
+    const store = new SnapshotStore(root);
+    for (const id of ids) {
+      const snapshots = await store.list(id);
+      if (best === null || snapshots.length > best.snapshots.length) best = { root, snapshots };
+    }
+  }
+
+  if (best === null || best.snapshots.length === 0) {
+    throw new BuildError(`No captures under ${roots.join(' or ')} to stage a failure shape against.`);
+  }
+  return best;
+}
+
+async function stageEvery(root: string, snapshots: readonly Snapshot[]): Promise<Scenario[]> {
+  const snapshot = snapshots[snapshots.length - 1];
+  const prior = snapshots.length > 1 ? snapshots[snapshots.length - 2] : null;
+  if (snapshot === undefined) throw new BuildError(`No newest capture under ${root}.`);
+
+  return projectScenarios({
+    snapshot,
+    prior: prior ?? null,
+    baseline: baselineFor(snapshots),
+    // Same four watchers, in the same order, as `npm run watch:once`.
+    watchers: ({ prior: priorCapture }) => [
+      statusWatcher,
+      createDriftWatcher(),
+      createPlausibilityWatcher(),
+      createStalenessWatcher({ prior: priorCapture }),
+    ],
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -517,13 +588,14 @@ async function main(): Promise<number> {
     return 0;
   }
 
-  const [board, reports, heal, commands, heldOut] = await Promise.all([
+  const [board, reports, heal, commands, heldOut, scenarios] = await Promise.all([
     loadBoardView(parsed.board),
     loadReports(parsed.replay),
     loadHealView(),
     loadCommands(),
     // Real archived pages, read off disk. No network, and the same value `npm run heldout` prints.
     heldOutReport(repoRoot()),
+    loadScenarios(parsed.replay, parsed.board),
   ]);
 
   const registered = reports.registered;
@@ -549,6 +621,15 @@ async function main(): Promise<number> {
       }),
     ],
     [PAGE_FILES.board, renderBoard(board)],
+    [
+      PAGE_FILES.try,
+      renderScenarios({
+        scenarios: scenarios.scenarios,
+        command: 'npm run watch:once -- --break <id>',
+        source: `${scenarios.root}, the newest capture of its deepest collector`,
+        synthetic: scenarios.root === parsed.replay,
+      }),
+    ],
     [
       PAGE_FILES.proof,
       renderProof({

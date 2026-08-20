@@ -25,7 +25,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { cn } from './ui/index.js';
 import { STYLESHEET_FILE, type Stylesheet } from './styles.js';
 
-export type PageId = 'overview' | 'board' | 'proof' | 'heal' | 'cli';
+export type PageId = 'overview' | 'board' | 'try' | 'proof' | 'heal' | 'cli';
 
 interface NavItem {
   id: PageId;
@@ -42,6 +42,7 @@ interface NavItem {
 export const NAV: readonly NavItem[] = [
   { id: 'overview', href: '/', label: 'Overview' },
   { id: 'board', href: '/board', label: 'Board' },
+  { id: 'try', href: '/try', label: 'Try a break' },
   { id: 'proof', href: '/proof', label: 'Measurement' },
   { id: 'heal', href: '/heal', label: 'The repair' },
   { id: 'cli', href: '/cli', label: 'Run it' },
@@ -51,6 +52,7 @@ export const NAV: readonly NavItem[] = [
 export const PAGE_FILES: Readonly<Record<PageId, string>> = {
   overview: 'index.html',
   board: 'board.html',
+  try: 'try.html',
   proof: 'proof.html',
   heal: 'heal.html',
   cli: 'cli.html',

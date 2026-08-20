@@ -74,7 +74,8 @@ npm run heldout                               # the real number: archived Croma 
 npm run replay                                # the staged harness: 17 conditions, three watchers
 npm run board -- --root fixtures/live         # the real board, from committed captures
 npm run watch:once -- --break rows-halved     # stage a break, watch one watcher sleep through it
-npm test                                      # 954 tests
+npm run watch:once -- --help                  # all 17 failure shapes you can stage
+npm test                                      # 963 tests
 ```
 
 Run them one at a time. `watch:once --break` exits 1 by design, because a staged break *should*
@@ -391,7 +392,7 @@ defines is below.
 | `npm run collectors:create` | Generates the three Scraper Studio collectors. Dry by default | **yes**, with `--go` |
 | `npm run budget` | `bdata budget`, the account's USD balance straight from the CLI | no |
 | `npm run fixtures:generate` | Regenerates the committed synthetic fixtures from their seed | no |
-| `npm test` · `npm run test:watch` · `npm run typecheck` | 954 tests in 23 files, no network. Strict TypeScript | no |
+| `npm test` · `npm run test:watch` · `npm run typecheck` | 963 tests in 23 files, no network. Strict TypeScript | no |
 
 Most take `--help`. `fixtures:generate` does not. Both credit-spending commands refuse outright
 without `BRIGHTDATA_API_KEY`. That guard exists because an audit run spent 39 credits proving it was
@@ -419,6 +420,7 @@ wrong.
 |---|---|
 | `/` | The thesis, and the same collector ten minutes apart with all three health signals reading identically while every price differs 100× |
 | `/board` | The full 21 × 3 grid, per-cell last-confirmed stamps |
+| `/try` | **Stage any of the 17 failure shapes and read what all four watchers said**, with the reasons and evidence each one used. Every panel is a real `Verdict` computed during the build, and each shape has its own URL. Still no JavaScript: it runs on `:target` |
 | `/proof` | The measurement, **rendered by calling `heldOutReport()` and `replay()` during the build**, so the page cannot disagree with `npm run heldout` or `npm run replay` |
 | `/heal` | All 19 rows before and after the repair, joined on product URL rather than position |
 | `/cli` | Every command with its real captured terminal output, ANSI colour intact |
