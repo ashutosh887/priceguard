@@ -114,11 +114,40 @@ export function renderPage(options: PageOptions, body: React.ReactNode): string 
   return `<!doctype html>\n${html}\n`;
 }
 
+/**
+ * The mark: three rows, and one of them short and in the accent.
+ *
+ * Not an abstract glyph. It is what this product does, drawn: a board of rows where one row came
+ * back wrong and everything else looks fine. Inline SVG because no asset is loaded from another
+ * origin, `currentColor` on the two good rows so it inherits the wordmark, and 14px so it sits on
+ * the cap height of the name beside it.
+ */
+function Mark() {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 14 14"
+      aria-hidden="true"
+      className="mt-px flex-none"
+      focusable="false"
+    >
+      <rect x="0" y="1.5" width="14" height="2.5" rx="1.25" fill="currentColor" />
+      <rect x="0" y="5.75" width="6" height="2.5" rx="1.25" className="fill-signal" />
+      <rect x="0" y="10" width="14" height="2.5" rx="1.25" fill="currentColor" />
+    </svg>
+  );
+}
+
 function Topbar({ current }: { current: PageId }) {
   return (
     <header className="bg-background/95 border-b">
       <div className="mx-auto flex w-full max-w-[68rem] flex-wrap items-baseline gap-x-6 gap-y-1 px-5 py-4 sm:px-8">
-        <a href="/" className="text-[1.0625rem] font-bold tracking-[-0.03em]">
+        <a
+          href="/"
+          className="flex items-center gap-2 text-[1.0625rem] font-bold tracking-[-0.03em]"
+        >
+          <Mark />
           PriceGuard
         </a>
         <p className="text-muted-foreground hidden text-[0.8125rem] sm:block">
@@ -367,6 +396,46 @@ export function StatStrip({ stats, label }: { stats: readonly StatOptions[]; lab
         ))}
       </dl>
     </section>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// The product surface
+// ---------------------------------------------------------------------------
+
+/**
+ * The board, shown as a product rather than as a table in a paragraph.
+ *
+ * A title bar carrying the route and the moment the prices were last confirmed, then the grid, on
+ * its own ground and lifted off the page. The bar is honest: the path is the page this really is
+ * and the time is read off the capture, so the chrome is not a costume.
+ */
+export function Surface({
+  path,
+  meta,
+  children,
+  className,
+}: {
+  /** The route this surface is showing, e.g. `priceguard / board`. */
+  path: string;
+  /** Sits at the right of the bar. The capture time, not a decoration. */
+  meta?: React.ReactNode;
+  children: React.ReactNode;
+  className?: string | undefined;
+}) {
+  return (
+    <div className={cn('surface', className)}>
+      <div className="surface-bar">
+        <span className="surface-dots" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </span>
+        <span className="truncate">{path}</span>
+        {meta === undefined ? null : <span className="ml-auto flex-none">{meta}</span>}
+      </div>
+      {children}
+    </div>
   );
 }
 

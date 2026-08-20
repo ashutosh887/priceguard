@@ -30,7 +30,7 @@ import {
   CardTitle,
   cn,
 } from '../ui/index.js';
-import { Band, Footnote, renderPage } from '../shell.js';
+import { Band, Footnote, Surface, renderPage } from '../shell.js';
 import type { HealView } from '../heal.js';
 import type { RealCorpusInput } from './proof.js';
 
@@ -60,7 +60,9 @@ export function renderLanding(input: LandingInput): string {
       current: 'overview',
     },
     <>
-      <Hero heal={input.heal} />
+      <Hero />
+      <TheBoard input={input} />
+      <TheTrap heal={input.heal} />
       <TheNumber real={input.real} />
       <Band title="The platform says who the detector is">
         <figure className="border-border max-w-[78ch] border-l-2 pl-4">
@@ -73,19 +75,6 @@ export function renderLanding(input: LandingInput): string {
             <code>npx -p @brightdata/cli@0.3.5 bdata scraper heal --help</code>
           </figcaption>
         </figure>
-      </Band>
-      <Band
-        sourceKind="Read from"
-        source="fixtures/live/"
-        title="The board this protects"
-        lede={`${input.board.rows.length} laptop SKUs across three Indian retailers. Every price shows when it was last confirmed, so an old number looks old instead of quietly wrong.`}
-      >
-        {input.board.synthetic ? <SyntheticWarning view={input.board} /> : null}
-        <BoardPreview view={input.board} count={input.previewRows} />
-        <Footnote>
-          {input.previewRows} of {input.board.rows.length} rows, evenly spaced.{' '}
-          <a href="/board">Open the full board</a>.
-        </Footnote>
       </Band>
       <Band title="Three commands that check all of the above">
         <ul className="space-y-2.5">
@@ -115,15 +104,80 @@ export function renderLanding(input: LandingInput): string {
   );
 }
 
+/** The argument, in three sentences, and the two places to go next. */
+function Hero() {
+  return (
+    <header>
+      <p className="text-muted-foreground font-mono text-[0.6875rem] tracking-[0.11em] uppercase">
+        Into the Scrape-Verse &middot; Bright Data &times; WeMakeDevs
+      </p>
+      <h1 className="text-display mt-5 max-w-[24ch] text-balance">
+        A broken scraper and a working one look identical from outside.
+      </h1>
+      <div className="text-muted-foreground text-lede mt-6 max-w-[60ch] space-y-4">
+        <p>
+          A buyer sets tomorrow's laptop prices at 09:00 off three competitor sites. Last night one
+          of those retailers redesigned theirs, and the scraper{' '}
+          <strong className="text-foreground font-semibold">reported success and returned nothing</strong>
+          . Nobody finds out until the prices are already live.
+        </p>
+        <p>
+          Bright Data will repair that scraper once you know it broke. PriceGuard is the part that
+          notices: it reads the rows that came back, not the job status.
+        </p>
+      </div>
+      <p className="mt-8 flex flex-wrap gap-2.5">
+        <ButtonLink href="/board">Open the board</ButtonLink>
+        <ButtonLink href="/proof" variant="outline">
+          How it was measured
+        </ButtonLink>
+        <ButtonLink href="/cli" variant="outline">
+          Run it yourself
+        </ButtonLink>
+      </p>
+    </header>
+  );
+}
+
 /**
- * The signature: two captures, three signals each, all six readings healthy.
+ * The product, shown as a product.
  *
- * The panels are the same shape and the same colour down to the last row, nothing distinguishes
- * them until the price. Only the price line and the verdict carry ink, which is also why the
- * coloured rails that used to run down the two cards are gone: they gave away the answer the
- * panels are supposed to withhold.
+ * The board used to be a bare table in the flow of a text page, four sections down, which is a
+ * strange way to treat the one artifact the whole project exists to protect. It is the first thing
+ * under the headline now, on its own surface, with the route and the confirmation time in the bar.
+ * Nothing in that bar is a costume: the path is the page this really is and the time is read off
+ * the capture behind the rows.
  */
-function Hero({ heal }: { heal: HealView }) {
+function TheBoard({ input }: { input: LandingInput }) {
+  const { board } = input;
+  return (
+    <section className="mt-14">
+      {board.synthetic ? <SyntheticWarning view={board} /> : null}
+      <Surface path="priceguard / board" meta={`${board.totals.cells} committed prices`}>
+        <BoardPreview view={board} count={input.previewRows} />
+      </Surface>
+      <p className="text-muted-foreground mt-4 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 text-[0.8125rem]">
+        <span>
+          {input.previewRows} of {board.rows.length} laptop SKUs, across three Indian retailers.
+          Every price shows when it was last confirmed, so an old number looks old instead of
+          quietly wrong.
+        </span>
+        <a href="/board" className="rich flex-none">
+          Open the full board
+        </a>
+      </p>
+    </section>
+  );
+}
+
+/**
+ * Two captures, three signals each, all six readings healthy.
+ *
+ * The panels are the same shape and the same colour down to the last row. Nothing distinguishes
+ * them until the price, which is the entire argument, so only the price line and the verdict carry
+ * ink.
+ */
+function TheTrap({ heal }: { heal: HealView }) {
   const row = heal.rows.find((entry) => entry.before !== null && entry.after !== null) ?? heal.rows[0];
   const signals: Array<[string, string]> = [
     ['Job status', 'ready'],
@@ -169,60 +223,31 @@ function Hero({ heal }: { heal: HealView }) {
   );
 
   return (
-    <header className="grid items-start gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_26rem]">
-      <div className="min-w-0">
-        <p className="text-muted-foreground font-mono text-[0.6875rem] tracking-[0.11em] uppercase">
-          Into the Scrape-Verse &middot; Bright Data &times; WeMakeDevs
-        </p>
-        <h1 className="text-display mt-5 max-w-[22ch] text-balance">
-          A broken scraper and a working one look identical from outside.
-        </h1>
-        <div className="text-muted-foreground text-lede mt-6 max-w-[52ch] space-y-4">
-          <p>
-            A buyer sets tomorrow's laptop prices at 09:00 off three competitor sites. Last night
-            one of those retailers redesigned theirs, and the scraper{' '}
-            <strong className="text-foreground font-semibold">reported success and returned nothing</strong>
-            . Nobody finds out until the prices are already live.
-          </p>
-          <p>
-            Bright Data will repair that scraper once you know it broke. PriceGuard is the part that
-            notices: it reads the rows that came back, not the job status.
-          </p>
-        </div>
-        <p className="mt-6 flex flex-wrap gap-2.5">
-          <ButtonLink href="/board">Open the board</ButtonLink>
-          <ButtonLink href="/proof" variant="outline">
-            How it was measured
-          </ButtonLink>
-          <ButtonLink href="/cli" variant="outline">
-            Run it yourself
-          </ButtonLink>
-        </p>
+    <Band
+      title="Why nothing catches it"
+      lede={`The same collector, ${heal.minutesApart} minutes apart. Every health signal the platform exposes reads the same on both sides. Only the price moved, by two orders of magnitude.`}
+      sourceKind="Read from"
+      source="examples/reliance-digital-capture*.json"
+    >
+      <div className="grid gap-4 sm:grid-cols-2">
+        {panel(
+          `${clock(heal.before.capturedAt)} UTC`,
+          money(row?.before),
+          `Wrong by ${row?.factor ?? 100}×. Nothing above says so.`,
+          true,
+        )}
+        {panel(
+          `${clock(heal.after.capturedAt)} UTC · after one repair`,
+          money(row?.after),
+          'Correct, and the three signals did not move.',
+          false,
+        )}
       </div>
-      <div>
-        <p className="text-muted-foreground mb-3 font-mono text-[0.6875rem] tracking-[0.11em] uppercase">
-          One collector, {heal.minutesApart} minutes apart
-        </p>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
-          {panel(
-            `${clock(heal.before.capturedAt)} UTC`,
-            money(row?.before),
-            `Wrong by ${row?.factor ?? 100}×. Nothing above says so.`,
-            true,
-          )}
-          {panel(
-            `${clock(heal.after.capturedAt)} UTC · after one repair`,
-            money(row?.after),
-            'Correct, and the three signals did not move.',
-            false,
-          )}
-        </div>
-        <Footnote>
-          Both captures committed unedited under <code>examples/</code>.{' '}
-          <a href="/heal">All {heal.rows.length} rows, and how the repair ran</a>.
-        </Footnote>
-      </div>
-    </header>
+      <Footnote>
+        Both captures committed unedited under <code>examples/</code>.{' '}
+        <a href="/heal">All {heal.rows.length} rows, and how the repair ran</a>.
+      </Footnote>
+    </Band>
   );
 }
 

@@ -55,6 +55,7 @@ import {
   PageHead,
   renderPage,
   StatStrip,
+  Surface,
   type PageOptions,
   type StatOptions,
 } from '../shell.js';
@@ -170,6 +171,7 @@ export interface BoardPageOptions {
 
 export function renderBoardPage(view: BoardView, options: BoardPageOptions = {}): string {
   const rows = view.rows.map(compare);
+  const captured = new Date(view.latestCapturedAt);
   const page: PageOptions = {
     title: view.synthetic ? 'SYNTHETIC · the board' : 'The board',
     description: `Competitor prices for ${view.rows.length} laptop SKUs across ${view.retailers.length} Indian retailers, each price carrying the capture that last confirmed it and the cheapest retailer named in every row.`,
@@ -197,7 +199,12 @@ export function renderBoardPage(view: BoardView, options: BoardPageOptions = {})
         aside={<Legend view={view} />}
       >
         {view.synthetic ? <SyntheticWarning view={view} /> : null}
-        <BoardGrid view={view} rows={rows} />
+        <Surface
+          path="priceguard / board"
+          meta={`confirmed ${clock(captured)} UTC`}
+        >
+          <BoardGrid view={view} rows={rows} />
+        </Surface>
         <Footnote>
           Prices stay current for {view.freshWithinHours}h after the run that confirmed them; all
           times UTC. {view.collectorIds.length === 1 ? 'Collector' : 'Collectors'}{' '}

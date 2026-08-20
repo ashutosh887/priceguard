@@ -14,10 +14,12 @@
  *   green: the repaired side, or the claim being made
  *   amber: a number that is getting old
  *
- * and one accent, `--signal`, a cyan taken from the CLI's own output. It marks the places a
- * reader can act: focus rings, the disclosure that opens a cell's provenance, the capture
- * switch on the repair page, the cheapest price in a row. It is never a verdict, so it can
- * never be confused with one.
+ * and one accent, `--signal`, promoted to the brand colour. It is the cyan the Bright Data CLI
+ * prints its own output in, which is where this project's argument starts, and it was already the
+ * site's "you can act on this" colour: focus rings, the disclosure that opens a cell's provenance,
+ * the capture switch on the repair page. Making it the brand mark and the primary button costs no
+ * new hue and cannot be mistaken for a verdict, because the three verdict inks are the only
+ * colours allowed to touch a number.
  *
  * No web font is fetched. No asset is loaded from another origin. There is no JavaScript.
  */
@@ -95,8 +97,12 @@
   --danger-foreground: 0 0% 100%;
   --warning-ink: 32 90% 32%;
   --ok-ink: 158 72% 26%;
-  --signal: 194 80% 30%;
+  --signal: 199 89% 32%;
   --radius: 0.5rem;
+  /* The product surface: the board shown as the thing it is, lifted off the page. */
+  --surface: 0 0% 100%;
+  --surface-ring: 240 6% 88%;
+  --surface-bar: 240 4.8% 97.5%;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -113,7 +119,10 @@
     --danger-foreground: 0 0% 98%;
     --warning-ink: 43 96% 62%;
     --ok-ink: 152 60% 58%;
-    --signal: 190 90% 60%;
+    --signal: 196 92% 60%;
+    --surface: 240 6% 8.5%;
+    --surface-ring: 240 4% 18%;
+    --surface-bar: 240 5% 12%;
   }
 }
 
@@ -172,6 +181,59 @@
 @utility tnum {
   font-variant-numeric: tabular-nums;
 }
+
+/* ---------------------------------------------------------------------------------------------
+ * The product surface.
+ *
+ * The board is the artifact this whole project protects, and it was being drawn as a bare HTML
+ * table in the flow of a text page. It is shown as a surface now: its own ground, a hairline ring,
+ * a title bar carrying the path and the capture time, and enough elevation to read as a thing
+ * rather than as a section. One device, used on the overview hero and on the board page, so the
+ * page has a subject instead of only a column of prose.
+ * ------------------------------------------------------------------------------------------ */
+.surface {
+  background: hsl(var(--surface));
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 1px hsl(var(--surface-ring)),
+    0 1px 2px -1px hsl(240 8% 10% / 0.06),
+    0 12px 28px -12px hsl(240 8% 10% / 0.16);
+  overflow: hidden;
+}
+@media (prefers-color-scheme: dark) {
+  .surface {
+    box-shadow:
+      0 0 0 1px hsl(var(--surface-ring)),
+      0 14px 34px -14px hsl(0 0% 0% / 0.7);
+  }
+}
+
+.surface-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  background: hsl(var(--surface-bar));
+  padding: 0.5625rem 0.875rem;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  color: hsl(var(--muted-foreground));
+}
+
+/* Three dots, in the page's own greys. Traffic lights would be somebody else's chrome. */
+.surface-dots {
+  display: inline-flex;
+  gap: 0.3125rem;
+  flex: none;
+}
+.surface-dots i {
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border-radius: 50%;
+  background: hsl(var(--muted-foreground) / 0.32);
+}
+
+/* A row of prices sits on the surface ground, not on the page ground. */
+.surface .grid-table tbody tr.sku-row > * { background-color: hsl(var(--row, var(--surface))); }
 
 /* ---------------------------------------------------------------------------------------------
  * Component layer.
@@ -307,9 +369,13 @@
   .rich code { font-size: 0.92em; color: hsl(var(--foreground)); }
   .rich em { font-style: italic; }
   .rich strong { color: hsl(var(--foreground)); font-weight: 600; }
+  /* A link reads as a link. The accent is the one place a fourth colour is allowed, because it
+     marks something a reader can do rather than something a number means. */
   .rich a {
+    color: hsl(var(--signal));
+    font-weight: 500;
     text-decoration: underline;
-    text-decoration-color: hsl(var(--border));
+    text-decoration-color: hsl(var(--signal) / 0.32);
     text-underline-offset: 3px;
   }
   .rich a:hover { text-decoration-color: hsl(var(--signal)); }
@@ -326,7 +392,7 @@
 }
 /* Every other row carries a whisper of fill. That is what a reader tracks across a wide row by,
    now that no row draws a rule. */
-.grid-table tbody tr.sku-row:nth-of-type(even) { --row: 240 4.8% 97.2%; }
+.grid-table tbody tr.sku-row:nth-of-type(even) { --row: 240 4.8% 97.6%; }
 .grid-table tbody tr.sku-row:hover { --row: 240 4.8% 94%; }
 @media (prefers-color-scheme: dark) {
   .grid-table tbody tr.sku-row:nth-of-type(even) { --row: 240 5% 8.5%; }

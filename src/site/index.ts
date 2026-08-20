@@ -44,6 +44,7 @@ export {
   PageHead,
   Rich,
   StatStrip,
+  Surface,
   Terminal,
   fileForHref,
   renderPage,
