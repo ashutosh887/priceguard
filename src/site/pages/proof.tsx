@@ -420,7 +420,7 @@ function Scoreboard({ block }: { block: ProofBlock }) {
   return (
     <Table
       caption={`Each watcher in this block, with breaks caught and false alarms`}
-      className="tnum"
+      className="plain-table tnum"
     >
       <TableHeader>
         <TableRow>
@@ -433,7 +433,7 @@ function Scoreboard({ block }: { block: ProofBlock }) {
           </TableHead>
         </TableRow>
       </TableHeader>
-      <TableBody className="[&>tr:last-child>*]:border-b-0">
+      <TableBody>
         {block.report.watchers.map((score) => {
           const isClaim = score.watcher === block.claim;
           return (
@@ -492,7 +492,7 @@ function ConditionTable({ block }: { block: ProofBlock }) {
   return (
     <Table
       caption="Each staged condition, whether a correct detector must fire on it, and how often each watcher did"
-      className="min-w-[42rem]"
+      className="plain-table min-w-[42rem]"
     >
       <TableHeader>
         <TableRow>
@@ -595,7 +595,7 @@ function TotalsRow({
   last?: boolean;
 }) {
   return (
-    <TableRow className={cn('bg-muted/55', last ? '[&>*]:border-b-0' : '')}>
+    <TableRow className="totals-row">
       <TableRowHeader className="text-[0.8125rem] font-semibold">{label}</TableRowHeader>
       <TableCell />
       <TableCell />

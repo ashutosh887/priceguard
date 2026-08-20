@@ -263,7 +263,7 @@ function DiffTable({ view }: { view: HealView }) {
     <>
       <Table
         caption={`The ${view.rows.length} rows of the capture, showing the price each product returned before and after the heal`}
-        className="tnum min-w-[34rem]"
+        className="plain-table tnum min-w-[34rem]"
       >
         <TableHeader>
           <TableRow>
@@ -279,7 +279,7 @@ function DiffTable({ view }: { view: HealView }) {
             </TableHead>
           </TableRow>
         </TableHeader>
-        <TableBody className="[&>tr:last-child>*]:border-b-0">
+        <TableBody>
           {view.rows.map((row) => (
             <TableRow key={row.name}>
               <TableRowHeader className="text-[0.8125rem] font-medium">{row.name}</TableRowHeader>
@@ -298,7 +298,7 @@ function DiffTable({ view }: { view: HealView }) {
               </TableCell>
             </TableRow>
           ))}
-          <TableRow className="bg-muted/45">
+          <TableRow className="totals-row">
             <TableRowHeader className="text-[0.8125rem] font-medium">
               Lowest price in the capture
             </TableRowHeader>
@@ -307,7 +307,7 @@ function DiffTable({ view }: { view: HealView }) {
             </TableCell>
             <TableCell />
           </TableRow>
-          <TableRow className="bg-muted/45">
+          <TableRow className="totals-row">
             <TableRowHeader className="text-[0.8125rem] font-medium">
               Highest price in the capture
             </TableRowHeader>

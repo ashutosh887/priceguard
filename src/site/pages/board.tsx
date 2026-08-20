@@ -478,7 +478,7 @@ export function BoardGrid({
     >
       <TableHeader>
         <TableRow>
-          <TableHead scope="col" className="col-sku bg-muted/55 sticky left-0 z-3 min-w-[16rem]">
+          <TableHead scope="col" className="col-sku bg-background sticky left-0 z-3 min-w-[16rem]">
             Laptop
             {view.synthetic ? (
               <Badge variant="destructive" className="ml-2">
@@ -508,7 +508,7 @@ export function BoardGrid({
               <th
                 scope="colgroup"
                 colSpan={columns}
-                className="bg-muted/40 text-muted-foreground border-b px-4 py-1.5 text-left font-mono text-[0.6875rem] font-medium tracking-[0.1em] uppercase"
+                className="text-muted-foreground px-4 pt-6 pb-1.5 text-left font-mono text-[0.6875rem] font-medium tracking-[0.1em] uppercase"
               >
                 {group.brand}
                 <span className="text-muted-foreground/70 ml-2 tracking-normal normal-case">

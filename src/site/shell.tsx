@@ -148,7 +148,7 @@ function Topbar({ current }: { current: PageId }) {
 
 function SiteFooter() {
   return (
-    <footer className="bg-muted/30 border-t">
+    <footer className="bg-muted/30 mt-8">
       <div className="text-muted-foreground mx-auto grid w-full max-w-[76rem] gap-x-10 gap-y-3 px-5 py-6 text-xs sm:px-8 md:grid-cols-[13rem_minmax(0,1fr)]">
         <p className="font-mono text-[0.6875rem] tracking-[0.1em] uppercase">Into the Scrape-Verse</p>
         <div className="max-w-[86ch] space-y-1.5">
@@ -353,10 +353,9 @@ export interface StatOptions {
 /**
  * The counter strip: a labelled list, not a decorated `div`.
  *
- * Six tiles used to be drawn as a grid of hairlines, an outer border, a rule above every tile and
- * a rule down its left side, which on a wrapping row came to thirteen lines for six numbers. They
- * are separated by space now, with one vertical hairline between neighbours on a wide screen and
- * none at all once they stack.
+ * Six tiles used to be drawn as a grid of hairlines: an outer border, a rule above every tile and
+ * a rule down its left side, which on a wrapping row came to thirteen lines for six numbers. Space
+ * separates them now. No rules at all, in either direction.
  *
  * Colour means "act on me", so a tile reading zero stays grey. It is a `<dl>` inside a labelled
  * `<section>` because an `aria-label` on a bare `div` is ignored by screen readers.
@@ -365,12 +364,11 @@ export function StatStrip({ stats, label }: { stats: readonly StatOptions[]; lab
   return (
     <section aria-label={label}>
       <dl className="flex flex-wrap gap-y-5">
-        {stats.map((stat, index) => (
+        {stats.map((stat) => (
           <div
             key={stat.label}
             className={cn(
-              'flex-1 basis-[10.5rem] pr-5',
-              index === 0 ? '' : 'sm:border-border sm:border-l sm:pl-5',
+              'flex-1 basis-[10.5rem] pr-6',
             )}
           >
             <dt className="text-muted-foreground text-xs">{stat.label}</dt>
@@ -416,8 +414,8 @@ export function Terminal({
   html: string;
 }) {
   return (
-    <div className="bg-card overflow-hidden rounded-lg border">
-      <div className="bg-muted/50 flex flex-wrap items-baseline justify-between gap-x-5 gap-y-1 border-b px-3.5 py-2.5">
+    <div className="bg-muted/40 overflow-hidden rounded-xl">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-5 gap-y-1 px-3.5 pt-2.5 pb-1">
         <p className="min-w-0">
           <span aria-hidden="true" className="text-muted-foreground mr-1.5 select-none">
             $

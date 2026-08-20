@@ -309,11 +309,34 @@
  * its own paints it with a `background-image`, which layers over the fill rather than replacing it.
  * ------------------------------------------------------------------------------------------ */
 .grid-table tbody tr.sku-row > * {
-  background-color: hsl(var(--row, var(--card)));
+  background-color: hsl(var(--row, var(--background)));
 }
-.grid-table tbody tr.sku-row:hover { --row: 240 4.8% 95.9%; }
+/* Every other row carries a whisper of fill. That is what a reader tracks across a wide row by,
+   now that no row draws a rule. */
+.grid-table tbody tr.sku-row:nth-of-type(even) { --row: 240 4.8% 97.2%; }
+.grid-table tbody tr.sku-row:hover { --row: 240 4.8% 94%; }
 @media (prefers-color-scheme: dark) {
-  .grid-table tbody tr.sku-row:hover { --row: 240 4% 11%; }
+  .grid-table tbody tr.sku-row:nth-of-type(even) { --row: 240 5% 8.5%; }
+  .grid-table tbody tr.sku-row:hover { --row: 240 4% 12%; }
+}
+/* A totals row closes a table. Weight and a hairline above it, because a fill would fight the
+   zebra it sits under. */
+.totals-row > * {
+  border-top: 1px solid hsl(var(--border));
+  padding-top: 0.875rem;
+  background: transparent !important;
+}
+
+/* Same job on the two tables that are not the board grid. */
+.rank-table tbody tr:nth-of-type(even),
+.plain-table tbody tr:nth-of-type(even) {
+  background-color: hsl(240 4.8% 97.2%);
+}
+@media (prefers-color-scheme: dark) {
+  .rank-table tbody tr:nth-of-type(even),
+  .plain-table tbody tr:nth-of-type(even) {
+    background-color: hsl(240 5% 8.5%);
+  }
 }
 /* A stale cell used to carry an amber wash as well as an amber timestamp. On a board whose last
    run is two days old that is every cell, so the wash discriminated nothing and the grid read as
@@ -335,10 +358,7 @@
   .rank-table tr.rank-row {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    border-bottom: 1px solid hsl(var(--border));
   }
-  .rank-table tr.rank-row:last-child { border-bottom: 0; }
-  .rank-table tr.rank-row > * { border-bottom: 0; }
   .rank-table tr.rank-row > th {
     grid-column: 1 / -1;
     padding-bottom: 0.25rem;
@@ -362,9 +382,7 @@
   .grid-table tr.sku-row {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    border-bottom: 1px solid hsl(var(--border));
   }
-  .grid-table tr.sku-row > * { border-bottom: 0; }
   .grid-table tr.sku-row > th.col-sku {
     position: static;
     display: block;
