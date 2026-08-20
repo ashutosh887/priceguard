@@ -2,7 +2,7 @@
   "name": "priceguard",
   "version": "0.1.0",
   "private": true,
-  "description": "Drift detection for scrapers that break silently. Bright Data x WeMakeDevs, Into the Scrape-Verse.",
+  "description": "A scraper reports success and returns wrong rows, and nothing notices. PriceGuard reads the extracted rows instead of the job status, then repairs the collector in place. Bright Data x WeMakeDevs, Into the Scrape-Verse.",
   "type": "module",
   "engines": {
     "node": ">=20"

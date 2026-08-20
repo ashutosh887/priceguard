@@ -1,10 +1,17 @@
 /**
- * Alert — shadcn/ui, copied in, with the rail instead of an icon slot.
+ * Alert — shadcn/ui, copied in, with the icon slot spent on nothing at all.
  *
- * shadcn's Alert reserves a grid column for a lucide icon. Here the leading 2px rule carries the
- * same information with less furniture and one consistent meaning across the whole site, so the
- * icon column is spent on the rail: red for a limit of this project, green for a claim it makes,
- * plain for a note.
+ * There used to be four variants: a red one for a limit of this project, a green one for a claim
+ * it makes, each a tinted background *plus* a coloured 2px rail *plus* a rounded border. Scattered
+ * down a page they read as decoration, and they spent the site's two verdict colours on containers
+ * holding sentences — which left nothing louder for the numbers those sentences are about.
+ *
+ * So there are two now. A **note** is quiet: a soft fill, no border, no ink. It is a paragraph
+ * that wants to be told apart from the paragraph above it, and its first line says in words
+ * whether it is a limit or a finding. And **loud** is the one exception on the whole site — the
+ * synthetic-corpus warning, which is supposed to be impossible to miss.
+ *
+ * Colour belongs to data. A container is not data.
  */
 
 import { cva, type VariantProps } from 'class-variance-authority';
@@ -12,13 +19,11 @@ import type * as React from 'react';
 
 import { cn } from './cn.js';
 
-const alertVariants = cva('rounded-lg border px-4 py-3', {
+const alertVariants = cva('rounded-lg px-4 py-3', {
   variants: {
     variant: {
-      default: 'bg-muted/40 border-border',
-      limit: 'bg-danger-ink/4 border-border rail-danger-ink',
-      claim: 'bg-ok-ink/4 border-border rail-ok-ink',
-      loud: 'bg-destructive text-destructive-foreground border-transparent',
+      default: 'bg-muted/45 [&_[data-slot=alert-description]]:text-muted-foreground',
+      loud: 'bg-destructive text-destructive-foreground',
     },
   },
   defaultVariants: { variant: 'default' },

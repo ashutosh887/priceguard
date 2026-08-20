@@ -54,8 +54,8 @@ export function renderCli(input: CliPageInput): string {
       <PageHead kicker="Zero runtime dependencies · nine commands" title="Run it yourself">
         <p>
           A pair of numbers that can only be read on a slide is not evidence. Every command below
-          runs on a fresh clone against committed captures — no API key, no network, nothing to
-          spend — and the output under each is what it printed here, colour and all.
+          runs on a fresh clone against committed captures. No API key, no network, nothing to
+          spend. The output under each is what it printed here, colour and all.
         </p>
       </PageHead>
 
@@ -105,7 +105,7 @@ function Command({ doc }: { doc: CommandDoc }) {
 /** The precondition worth stating once, rather than under every credit-spending command. */
 function CreditsNote() {
   return (
-    <Alert variant="limit" className="mb-5">
+    <Alert className="mb-5">
       <AlertTitle>Both credit-spending commands are dry by default</AlertTitle>
       <AlertDescription>
         <p>

@@ -315,9 +315,9 @@
 @media (prefers-color-scheme: dark) {
   .grid-table tbody tr.sku-row:hover { --row: 240 4% 11%; }
 }
-.cell-stale {
-  background-image: linear-gradient(hsl(var(--warning-ink) / 0.08), hsl(var(--warning-ink) / 0.08));
-}
+/* A stale cell used to carry an amber wash as well as an amber timestamp. On a board whose last
+   run is two days old that is every cell, so the wash discriminated nothing and the grid read as
+   one tinted block. The timestamp says it, and says it in words. */
 .cell-own {
   background-image: linear-gradient(hsl(var(--muted) / 0.5), hsl(var(--muted) / 0.5));
 }
@@ -373,8 +373,7 @@
     box-shadow: none;
     padding-bottom: 0.25rem;
   }
-  .grid-table tr.sku-row.is-gap > th.col-sku { box-shadow: inset 2px 0 0 0 hsl(var(--signal)); }
-  .grid-table tr.sku-row > td.cell {
+    .grid-table tr.sku-row > td.cell {
     display: block;
     padding: 0.25rem 0.75rem 0.625rem;
     text-align: left;

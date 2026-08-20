@@ -280,12 +280,6 @@ function baselineFor(snapshots: readonly Snapshot[]): Baseline | null {
   }
 }
 
-function scoreFor(report: ReplayReport, watcher: string) {
-  const score = report.watchers.find((entry) => entry.watcher === watcher);
-  if (score === undefined) throw new BuildError(`The replay report has no watcher named ${watcher}.`);
-  return score;
-}
-
 // ---------------------------------------------------------------------------
 // The repair
 // ---------------------------------------------------------------------------
@@ -534,8 +528,6 @@ async function main(): Promise<number> {
   ]);
 
   const registered = reports.registered;
-  const claim = scoreFor(registered, 'row-drift');
-  const baseline = scoreFor(registered, 'status-polling');
 
   // The same value on both pages, so the overview and the measurement cannot disagree about it.
   const realCorpus = {
@@ -553,15 +545,6 @@ async function main(): Promise<number> {
         board,
         previewRows: PREVIEW_ROWS,
         testCount: commands.testCount,
-        claims: {
-          claim,
-          baseline,
-          conditions: registered.mutationCount,
-          bases: registered.baseSnapshotIds.length,
-          trials: registered.totalTrials,
-          synthetic: registered.corpus !== 'real',
-          collectorIds: registered.baseCollectorIds,
-        },
         real: realCorpus,
         heal,
       }),

@@ -37,7 +37,7 @@ export function renderHeal(view: HealView): string {
     {
       title: 'The repair',
       description:
-        'Nineteen rows, status ready, zero nulls, every price 100x too large — and the one bdata scraper heal that fixed it in place without changing the collector id.',
+        'Nineteen rows, status ready, zero nulls, every price 100x too large, and the one bdata scraper heal that fixed it in place without changing the collector id.',
       current: 'heal',
     },
     <>
@@ -51,7 +51,7 @@ export function renderHeal(view: HealView): string {
       >
         <p>
           <code>offers.price</code> on those pages is the string <code>"139399.00"</code>, and the
-          collector description said <em>digits only</em> — which ate the decimal point along with
+          collector description said <em>digits only</em>, which ate the decimal point along with
           the currency symbol. One <code>bdata scraper heal</code> fixed the template in place{' '}
           {view.minutesApart} minutes later. The collector id did not change.
         </p>
@@ -95,12 +95,12 @@ export function renderHeal(view: HealView): string {
         source="examples/vijay-sales-capture.json"
         title="A second break in the same folder is still there"
       >
-        <Alert variant="limit">
+        <Alert>
           <AlertTitle>20 rows, 13 null titles, and the watcher fires</AlertTitle>
           <AlertDescription>
             <p>
               Prices came back on all 20; the title selector matched on 7. That is the shape this
-              detector <em>does</em> catch — the null-rate margin for <code>title</code> is 0.20 in{' '}
+              detector <em>does</em> catch. The null-rate margin for <code>title</code> is 0.20 in{' '}
               <code>src/watch/config.ts</code> and the observed rate is 13/20. It has not been
               healed: a heal costs credits and would replace the artifact, so leaving it lets the
               claim be checked rather than taken on trust.{' '}
@@ -229,7 +229,7 @@ function Signal({
   note: string;
 }) {
   return (
-    <Card className="rail-danger-ink px-4 py-3.5">
+    <Card className="px-4 py-3.5">
       <p className="text-muted-foreground text-xs">{label}</p>
       <p className="tnum mt-0.5 font-mono text-[1.375rem] font-semibold tracking-[-0.02em]">
         {both === undefined ? (
@@ -242,9 +242,7 @@ function Signal({
         )}
       </p>
       <p className="text-muted-foreground mt-1.5 text-xs">{note}</p>
-      <p className="text-danger-ink mt-3 border-t pt-2.5 text-xs font-semibold">
-        Correct, and useless here
-      </p>
+      <p className="text-danger-ink mt-3 text-xs font-semibold">Correct, and useless here</p>
     </Card>
   );
 }
@@ -262,7 +260,7 @@ function DiffTable({ view }: { view: HealView }) {
   );
 
   return (
-    <Card className="overflow-hidden">
+    <>
       <Table
         caption={`The ${view.rows.length} rows of the capture, showing the price each product returned before and after the heal`}
         className="tnum min-w-[34rem]"
@@ -320,7 +318,7 @@ function DiffTable({ view }: { view: HealView }) {
           </TableRow>
         </TableBody>
       </Table>
-    </Card>
+    </>
   );
 }
 
@@ -332,12 +330,12 @@ function Sequence({ view }: { view: HealView }) {
   const steps: Array<{ time: string; title: string; body: React.ReactNode }> = [
     {
       time: clock(view.before.capturedAt),
-      title: `Capture — ${view.before.rowCount} rows, status ready`,
+      title: `Capture · ${view.before.rowCount} rows, status ready`,
       body: 'Every price 100× too large. No signal available at this point says so.',
     },
     {
       time: '19:07',
-      title: 'scraper heal — 597 characters of evidence',
+      title: 'scraper heal · 597 characters of evidence',
       body: (
         <>
           Observed value, expected value, cause, and one instruction:{' '}
@@ -348,7 +346,7 @@ function Sequence({ view }: { view: HealView }) {
     },
     {
       time: '19:07',
-      title: 'The gate — the CLI hands back what it proposes',
+      title: 'The gate · the CLI hands back what it proposes',
       body: (
         <>
           <code>preview_result</code> <code>{'{"price":172879,"list_price":185900, …}'}</code> and{' '}
@@ -369,7 +367,7 @@ function Sequence({ view }: { view: HealView }) {
     },
     {
       time: clock(view.after.capturedAt),
-      title: `Verify — ${view.after.rowCount} rows, none above ₹10,00,000`,
+      title: `Verify · ${view.after.rowCount} rows, none above ₹10,00,000`,
       body: (
         <>
           Low {formatMoney(view.after.lowest, 'INR')}, high {formatMoney(view.after.highest, 'INR')},
@@ -380,26 +378,21 @@ function Sequence({ view }: { view: HealView }) {
   ];
 
   return (
-    <Card className="overflow-hidden">
-      <ol>
-        {steps.map((step, index) => (
-          <li
-            key={`${step.time}-${step.title}`}
-            className={cn('flex gap-4 px-4 py-3', index === 0 ? '' : 'border-t')}
-          >
-            <p className="tnum text-muted-foreground w-11 flex-none pt-px font-mono text-xs">
-              {step.time}
+    <ol className="space-y-4">
+      {steps.map((step) => (
+        <li key={`${step.time}-${step.title}`} className="flex gap-4">
+          <p className="tnum text-muted-foreground w-11 flex-none pt-px font-mono text-xs">
+            {step.time}
+          </p>
+          <div className="min-w-0">
+            <p className="text-[0.8125rem] font-semibold">{step.title}</p>
+            <p className="text-muted-foreground mt-0.5 max-w-[84ch] text-[0.8125rem]">
+              {step.body}
             </p>
-            <div className="min-w-0">
-              <p className="text-[0.8125rem] font-semibold">{step.title}</p>
-              <p className="text-muted-foreground mt-0.5 max-w-[84ch] text-[0.8125rem]">
-                {step.body}
-              </p>
-            </div>
-          </li>
-        ))}
-      </ol>
-    </Card>
+          </div>
+        </li>
+      ))}
+    </ol>
   );
 }
 

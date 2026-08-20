@@ -203,26 +203,10 @@ function cliPage(): string {
 }
 
 function landingPage(): string {
-  const report = reportFor('SYNTHETIC-DEMO');
-  const score = (watcher: string) => {
-    const found = report.watchers.find((entry) => entry.watcher === watcher);
-    if (found === undefined) throw new Error(`no ${watcher}`);
-    return found;
-  };
-
   return renderLanding({
     board: boardView(),
     previewRows: 4,
     testCount: 750,
-    claims: {
-      claim: score('row-drift'),
-      baseline: score('status-polling'),
-      conditions: report.mutationCount,
-      bases: report.baseSnapshotIds.length,
-      trials: report.totalTrials,
-      synthetic: true,
-      collectorIds: report.baseCollectorIds,
-    },
     real: REAL_CORPUS,
     heal: healView(),
   });
@@ -309,6 +293,26 @@ describe('the page shell', () => {
     expect(standalone).not.toContain('<link rel="stylesheet"');
   });
 
+  it('renders nothing above the topbar on any page', () => {
+    // The synthetic warning used to be a page-level slot here, which put "these numbers are not
+    // measured evidence" above a headline it did not describe. There is no such slot now: a
+    // caveat has to be attached to the block it is about.
+    for (const page of [
+      renderBoard(boardView()),
+      proofPage(reportFor('SYNTHETIC-DEMO'), REAL_CORPUS),
+      renderHeal(healView()),
+      landingPage(),
+      cliPage(),
+    ]) {
+      const body = page.slice(page.indexOf('<body>'));
+      expect(body.indexOf('<header')).toBeLessThan(body.indexOf('<main'));
+      expect(body).not.toContain('role="alert"' + '></div><header');
+    }
+    // And the one loud warning that remains sits inside the content, not above it.
+    const proof = proofPage(reportFor('SYNTHETIC-DEMO'), REAL_CORPUS);
+    expect(proof.indexOf('<main')).toBeLessThan(proof.indexOf('not measured evidence'));
+  });
+
   it('opens with a skip link to the content it skips to', () => {
     expect(page).toContain('href="#main"');
     expect(page).toContain('id="main"');
@@ -336,7 +340,7 @@ describe('the page shell', () => {
   });
 
   it('names the site in the title without repeating it', () => {
-    expect(page).toContain('<title>The board — PriceGuard</title>');
+    expect(page).toContain('<title>The board · PriceGuard</title>');
     expect(
       renderPage({ title: 'PriceGuard', description: 'x', current: 'overview' }, null),
     ).toContain('<title>PriceGuard</title>');
@@ -713,27 +717,41 @@ describe('the overview page', () => {
     expect(html).toContain('href="/board"');
   });
 
-  it('labels the staged number as synthetic where it stands', () => {
-    expect(html).toContain('no web page was loaded');
-    expect(html).toContain('not measured evidence');
+  it('keeps the measurement page\'s vocabulary off the page that has to make someone care', () => {
+    // Good names in the code, the CLI and on /proof. Meaningless to a category buyer, so absent here.
+    for (const jargon of [
+      'row-drift',
+      'status-polling',
+      'quarantine',
+      'rolling baseline',
+      'Null rate',
+      'trials',
+      'conditions',
+      'base captures',
+    ]) {
+      expect(html).not.toContain(jargon);
+    }
   });
 
-  it('leads the scoreboard with the real corpus, and never multiplies its way to a trial count', () => {
-    expect(html).toContain('real corpus');
-    expect(html).toContain('archived Croma pages');
-    // `bases × conditions` overstates the total once a condition needs a predecessor.
-    const report = reportFor('SYNTHETIC-DEMO');
-    expect(html).toContain(`Staged: ${report.totalTrials} trials`);
-    expect(html).not.toContain(
-      `${report.baseSnapshotIds.length} captures × ${report.mutationCount}`,
+  it('quotes one number, both halves of it, and both baseline policies in plain words', () => {
+    const acted = REAL_CORPUS.report.policies.quarantine.watchers.find(
+      (entry) => entry.watcher === 'row-drift',
     );
+    const ignored = REAL_CORPUS.report.policies.rolling.watchers.find(
+      (entry) => entry.watcher === 'row-drift',
+    );
+    expect(acted).toBeDefined();
+    expect(ignored).toBeDefined();
+
+    // The better policy alone would describe a setting rather than a detector, so both are here.
+    expect(html).toContain(`${acted?.caught} of ${acted?.totalBreaks}`);
+    expect(html).toContain(`${ignored?.caught} of ${ignored?.totalBreaks}`);
+    // And the catch rate never appears without the false-alarm rate beside it.
+    expect(html).toContain(`${acted?.falseAlarms} of ${acted?.totalOrdinary}`);
+    expect(html).toContain('false alarms');
+    expect(html).toContain('href="/proof"');
   });
 
-  it('shows both watchers with both halves of their score', () => {
-    expect(html).toContain('<code>row-drift</code>');
-    expect(html).toContain('<code>status-polling</code>');
-    expect(html.match(/False alarms on ordinary days/g)).toHaveLength(2);
-  });
 
   it('reads the twin panels out of the two captures', () => {
     // Both panels must show the same three healthy signals: that is the whole point.

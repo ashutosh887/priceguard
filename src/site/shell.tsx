@@ -5,12 +5,12 @@
  * are vendored under `src/site/ui/`, its token names are in `app.css` — and the three ideas that
  * are this site's own are here:
  *
- * - **The rail.** A 2px rule on the leading edge of a card, a row or a column, coloured by
- *   verdict. Red is the broken side or a limit of this project; green is the repaired side or the
- *   claim it makes; cyan is something a reader can act on. It means the same thing on every page.
+ * - **The rail.** A 2px rule on the leading edge of a row, a cell or a column, coloured by
+ *   verdict. Red is the broken side; green is the repaired one; cyan is something a reader can
+ *   act on. It marks a *datum* — this price, this condition, this reading — and never a container
+ *   holding a sentence, which is the one rule that keeps the two verdict colours meaning anything.
  * - **The fraction.** `60/80 75%`, numerator loud, denominator quiet, rate quieter still. Every
- *   claim here is a fraction, and a catch rate printed without its denominator is the number that
- *   should get a submission thrown out — so the component cannot render one without the other.
+ *   claim here is a fraction, and the component cannot render a numerator without its denominator.
  * - **The provenance gutter.** Every band on the site names, in its left margin, the committed
  *   file or the function its numbers came from. It is the project's one claim made visible: the
  *   deployed page and the repository cannot disagree, and the page says where to check.
@@ -70,8 +70,6 @@ export interface PageOptions {
   title: string;
   description: string;
   current: PageId;
-  /** Pinned above the nav, full-bleed. Only ever the synthetic-data warning. */
-  banner?: React.ReactNode;
   /**
    * Where the CSS comes from. A relative file for the deployed pages; the bytes themselves for
    * `npm run board`, which serves one self-contained document and has no directory behind it.
@@ -81,7 +79,7 @@ export interface PageOptions {
 
 export function renderPage(options: PageOptions, body: React.ReactNode): string {
   const sheet: Stylesheet = options.stylesheet ?? { href: STYLESHEET_FILE };
-  const title = options.title === 'PriceGuard' ? 'PriceGuard' : `${options.title} — PriceGuard`;
+  const title = options.title === 'PriceGuard' ? 'PriceGuard' : `${options.title} · PriceGuard`;
 
   const html = renderToStaticMarkup(
     <html lang="en">
@@ -104,7 +102,6 @@ export function renderPage(options: PageOptions, body: React.ReactNode): string 
         >
           Skip to content
         </a>
-        {options.banner}
         <Topbar current={options.current} />
         <main id="main" className="mx-auto w-full max-w-[76rem] px-5 pt-9 pb-20 sm:px-8">
           {body}
@@ -125,7 +122,7 @@ function Topbar({ current }: { current: PageId }) {
           PriceGuard
         </a>
         <p className="text-muted-foreground border-border hidden border-l pl-3 text-xs sm:block">
-          Drift detection for scrapers that break silently
+          Finds the scraper that reported success and returned nothing
         </p>
         <nav className="-mb-3.5 ml-auto flex flex-wrap gap-x-5" aria-label="Pages">
           {NAV.map((item) => (
@@ -170,38 +167,20 @@ function SiteFooter() {
 }
 
 // ---------------------------------------------------------------------------
-// The honesty banner
-// ---------------------------------------------------------------------------
-
-/**
- * Pinned to the top of the viewport rather than scrolled with the page, so there is no scroll
- * position — and no cropped screenshot — where a reader sees a number without the warning in
- * frame. It is the one loud element on the site, and it is loud on purpose.
- */
-export function Banner({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <div
-      role="alert"
-      className="bg-destructive text-destructive-foreground sticky top-0 z-30 border-b border-black/10"
-    >
-      <div className="mx-auto w-full max-w-[76rem] px-5 py-2.5 sm:px-8">
-        <p className="text-[0.8125rem] font-semibold">{title}</p>
-        <div className="rich mt-0.5 max-w-[96ch] text-[0.8125rem] opacity-92">{children}</div>
-      </div>
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
 // The provenance gutter
 // ---------------------------------------------------------------------------
 
 export interface BandProps {
   id?: string | undefined;
-  /** What kind of thing the gutter names: `read from`, `computed by`, `captured`. */
-  sourceKind: string;
+  /**
+   * What kind of thing the gutter names: `read from`, `computed by`, `captured`.
+   *
+   * Optional, with `source`, because four provenance labels down one page stop being a claim and
+   * start being furniture. It belongs on a band whose numbers a reader might want to check.
+   */
+  sourceKind?: string | undefined;
   /** The file or the call. Set in mono; this is the thing a reader can go and check. */
-  source: string;
+  source?: string | undefined;
   title: React.ReactNode;
   /** One sentence. If it restates the table underneath, it does not belong here. */
   lede?: React.ReactNode;
@@ -212,7 +191,11 @@ export interface BandProps {
 }
 
 /**
- * One band of the page: a hairline, a provenance label in the left margin, and the content.
+ * One band of the page: a provenance label in the left margin, and the content.
+ *
+ * There used to be a hairline across the top of every one of these. Six bands meant six rules
+ * before a single table had drawn one, and they were the loudest thing on a page whose argument is
+ * made of numbers. The gutter label and the space above it say "new section" perfectly well.
  *
  * The gutter is the site's structural device and it encodes the one property the whole project
  * rests on. It is not numbering and it is not decoration: every number on screen came out of a
@@ -232,17 +215,21 @@ export function Band({
     <section
       id={id}
       className={cn(
-        'mt-12 grid gap-x-10 gap-y-4 border-t pt-6 md:grid-cols-[13rem_minmax(0,1fr)]',
+        'mt-16 grid gap-x-10 gap-y-4 md:grid-cols-[13rem_minmax(0,1fr)]',
         className,
       )}
     >
       <div className="md:pt-px">
-        <p className="text-muted-foreground font-mono text-[0.6875rem] tracking-[0.11em] uppercase">
-          {sourceKind}
-        </p>
-        <p className="text-muted-foreground/85 mt-0.5 font-mono text-[0.6875rem] break-words">
-          {source}
-        </p>
+        {sourceKind === undefined ? null : (
+          <p className="text-muted-foreground font-mono text-[0.6875rem] tracking-[0.11em] uppercase">
+            {sourceKind}
+          </p>
+        )}
+        {source === undefined ? null : (
+          <p className="text-muted-foreground/85 mt-0.5 font-mono text-[0.6875rem] break-words">
+            {source}
+          </p>
+        )}
       </div>
       <div className="min-w-0">
         <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
@@ -366,22 +353,30 @@ export interface StatOptions {
 /**
  * The counter strip: a labelled list, not a decorated `div`.
  *
+ * Six tiles used to be drawn as a grid of hairlines — an outer border, a rule above every tile and
+ * a rule down its left side, which on a wrapping row came to thirteen lines for six numbers. They
+ * are separated by space now, with one vertical hairline between neighbours on a wide screen and
+ * none at all once they stack.
+ *
  * Colour means "act on me", so a tile reading zero stays grey. It is a `<dl>` inside a labelled
  * `<section>` because an `aria-label` on a bare `div` is ignored by screen readers.
  */
 export function StatStrip({ stats, label }: { stats: readonly StatOptions[]; label: string }) {
   return (
-    <section aria-label={label} className="bg-card overflow-hidden rounded-lg border">
-      <dl className="flex flex-wrap">
-        {stats.map((stat) => (
+    <section aria-label={label}>
+      <dl className="flex flex-wrap gap-y-5">
+        {stats.map((stat, index) => (
           <div
             key={stat.label}
-            className="-mt-px -ml-px flex-1 basis-[10.5rem] border-t border-l px-4 py-3"
+            className={cn(
+              'flex-1 basis-[10.5rem] pr-5',
+              index === 0 ? '' : 'sm:border-border sm:border-l sm:pl-5',
+            )}
           >
             <dt className="text-muted-foreground text-xs">{stat.label}</dt>
             <dd
               className={cn(
-                'tnum mt-0.5 text-[1.25rem] font-semibold tracking-[-0.02em]',
+                'tnum mt-1 text-[1.375rem] font-semibold tracking-[-0.02em]',
                 stat.verdict === undefined ? '' : VERDICT_INK[stat.verdict],
               )}
             >

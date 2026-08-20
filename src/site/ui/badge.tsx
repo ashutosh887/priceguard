@@ -1,9 +1,13 @@
 /**
- * Badge — shadcn/ui, copied in, with the site's three verdict variants added.
+ * Badge — shadcn/ui, copied in, with the fill taken back out.
  *
- * `cva` keeps the variant table in one place; the three added variants are the site's inks and
- * mean what they mean everywhere else: red is the broken side or a limit, green is the repaired
- * side or the claim, amber is a number getting old.
+ * Seven variants used to carry a coloured text, a coloured border *and* a tinted background each.
+ * A badge is a label on a container, so under the site's one colour rule — ink belongs to data —
+ * it has no business holding two of the three verdict colours.
+ *
+ * What is left: one quiet shape, and the verdict variants differing only in the colour of their
+ * text. `destructive` keeps its fill because it is used once, on the synthetic marker, where being
+ * loud is the entire point.
  */
 
 import { cva, type VariantProps } from 'class-variance-authority';
@@ -16,13 +20,13 @@ const badgeVariants = cva(
   {
     variants: {
       variant: {
-        default: 'bg-muted text-muted-foreground border-border',
+        default: 'text-muted-foreground border-border bg-transparent',
         outline: 'text-foreground border-border bg-transparent',
         destructive: 'bg-destructive text-destructive-foreground border-transparent font-semibold',
-        broken: 'text-danger-ink border-danger-ink/35 bg-danger-ink/8',
-        repaired: 'text-ok-ink border-ok-ink/35 bg-ok-ink/8',
-        ageing: 'text-warning-ink border-warning-ink/35 bg-warning-ink/8',
-        signal: 'text-signal border-signal/35 bg-signal/8',
+        broken: 'text-danger-ink border-border bg-transparent',
+        repaired: 'text-ok-ink border-border bg-transparent',
+        ageing: 'text-warning-ink border-border bg-transparent',
+        signal: 'text-signal border-border bg-transparent',
       },
     },
     defaultVariants: { variant: 'default' },
