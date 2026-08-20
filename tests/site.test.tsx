@@ -225,6 +225,16 @@ function allPages(): string {
   ].join('\n');
 }
 
+/**
+ * The same pages with the one live-control script tag removed.
+ *
+ * Two pages carry it now, the board and the overview, so the "no script anywhere" assertion has to
+ * say what it actually means: nothing runs except the one deferred file from our own origin.
+ */
+function allPagesWithoutTheLiveScript(): string {
+  return allPages().replaceAll('<script src="app.js" defer=""></script>', '');
+}
+
 // ===========================================================================================
 // The stylesheet
 // ===========================================================================================
@@ -315,20 +325,23 @@ describe('the page shell', () => {
     expect(proof.indexOf('<main')).toBeLessThan(proof.indexOf('not measured evidence'));
   });
 
-  it('carries one same-origin script, and only on the page that asked for it', () => {
-    // The no-script default is worth keeping precisely because one page now breaks it. So: the
-    // board with the live control loads exactly one script, from our own origin, deferred; every
+  it('carries one same-origin script, and only on the pages that asked for it', () => {
+    // The no-script default is worth keeping precisely because two pages now break it. So: the
+    // board and the overview each load exactly one script, from our own origin, deferred; every
     // other page still loads none.
     const withLive = renderBoard(boardView(), { live: true });
     const tags = withLive.match(/<script[^>]*>/g) ?? [];
     expect(tags).toHaveLength(1);
     expect(tags[0]).toBe('<script src="app.js" defer="">');
 
+    // The overview carries the same control, so a visitor who never clicks through to /board can
+    // still refresh the board it shows them.
+    expect(landingPage().match(/<script[^>]*>/g) ?? []).toEqual(['<script src="app.js" defer="">']);
+
     expect(renderBoard(boardView())).not.toContain('<script');
     for (const other of [
       proofPage(reportFor('SYNTHETIC-DEMO'), REAL_CORPUS),
       renderHeal(healView()),
-      landingPage(),
       cliPage(),
     ]) {
       expect(other).not.toContain('<script');
@@ -351,7 +364,7 @@ describe('the page shell', () => {
   });
 
   it('runs no script and references no other origin', () => {
-    for (const html of [page, allPages()]) {
+    for (const html of [page, allPagesWithoutTheLiveScript()]) {
       // No code: no script element to run one, no handler attribute to trigger one, no fetch.
       expect(html).not.toContain('<script');
       expect(html).not.toContain('fetch(');

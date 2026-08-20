@@ -30,7 +30,7 @@ import {
   CardTitle,
   cn,
 } from '../ui/index.js';
-import { Band, Footnote, RepoPath, Surface, renderPage } from '../shell.js';
+import { Band, Footnote, LiveControl, RepoPath, Surface, renderPage } from '../shell.js';
 import type { HealView } from '../heal.js';
 import type { RealCorpusInput } from './proof.js';
 
@@ -58,25 +58,14 @@ export function renderLanding(input: LandingInput): string {
       description:
         'A scraper that broke and a scraper that is fine look identical from outside. PriceGuard reads the extracted rows instead of the job status, and reports its false alarms beside its catches.',
       current: 'overview',
+      live: true,
     },
     <>
       <Hero />
       <TheBoard input={input} />
       <TheTrap heal={input.heal} />
       <TheNumber real={input.real} />
-      <Band title="The platform says who the detector is">
-        <figure className="border-border max-w-[78ch] border-l-2 pl-4">
-          <blockquote className="text-[1rem] tracking-[-0.01em]">
-            "You are the detector. The CLI never decides on its own that a scraper is broken — you
-            inspect the run output and decide."
-          </blockquote>
-          <figcaption className="text-muted-foreground mt-2 text-xs">
-            Bright Data's own CLI. Verify it:{' '}
-            <code>npx -p @brightdata/cli@0.3.5 bdata scraper heal --help</code>
-          </figcaption>
-        </figure>
-      </Band>
-      <Band title="Three commands that check all of the above">
+      <Band title="Three commands, on a fresh clone, no API key">
         <ul className="space-y-2.5">
           {[
             ['npm test', `${input.testCount} tests. No network, no credits.`],
@@ -96,7 +85,6 @@ export function renderLanding(input: LandingInput): string {
           ))}
         </ul>
         <Footnote>
-          A fresh clone, no API key, no network.{' '}
           <a href="/cli">Every command, with the output it printed</a>.
         </Footnote>
       </Band>
@@ -104,32 +92,28 @@ export function renderLanding(input: LandingInput): string {
   );
 }
 
-/** The argument, in three sentences, and the two places to go next. */
+/** What this is, what goes wrong, and where to go. Three answers, no paragraph to parse. */
 function Hero() {
   return (
     <header>
       <p className="text-muted-foreground font-mono text-[0.6875rem] tracking-[0.11em] uppercase">
         Into the Scrape-Verse &middot; Bright Data &times; WeMakeDevs
       </p>
-      <h1 className="text-display mt-5 max-w-[24ch] text-balance">
-        A broken scraper and a working one look identical from outside.
+      <h1 className="text-display mt-5 max-w-[26ch] text-balance">
+        A laptop price board that notices when its own scraper breaks.
       </h1>
       <div className="text-muted-foreground text-lede mt-6 max-w-[60ch] space-y-4">
         <p>
-          A buyer sets tomorrow's laptop prices at 09:00 off three competitor sites. Last night one
-          of those retailers redesigned theirs, and the scraper{' '}
-          <strong className="text-foreground font-semibold">reported success and returned nothing</strong>
-          . Nobody finds out until the prices are already live.
+          Prices from three Indian retailers, scraped nightly. When one redesigns, the scraper{' '}
+          <strong className="text-foreground font-semibold">reports success and returns nothing</strong>
+          : broken and working look identical from outside.
         </p>
-        <p>
-          Bright Data will repair that scraper once you know it broke. PriceGuard is the part that
-          notices: it reads the rows that came back, not the job status.
-        </p>
+        <p>PriceGuard reads the rows that came back, not the job status.</p>
       </div>
       <p className="mt-8 flex flex-wrap gap-2.5">
         <ButtonLink href="/board">Open the board</ButtonLink>
         <ButtonLink href="/proof" variant="outline">
-          How it was measured
+          See the measurement
         </ButtonLink>
         <ButtonLink href="/cli" variant="outline">
           Run it yourself
@@ -159,16 +143,7 @@ function TheBoard({ input }: { input: LandingInput }) {
       >
         <BoardPreview view={board} count={input.previewRows} />
       </Surface>
-      <p className="text-muted-foreground mt-4 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 text-[0.8125rem]">
-        <span>
-          {input.previewRows} of {board.rows.length} laptop SKUs, across three Indian retailers.
-          Every price shows when it was last confirmed, so an old number looks old instead of
-          quietly wrong.
-        </span>
-        <a href="/board" className="rich flex-none">
-          Open the full board
-        </a>
-      </p>
+      <LiveControl />
     </section>
   );
 }
@@ -204,10 +179,9 @@ function TheTrap({ heal }: { heal: HealView }) {
             </div>
           ))}
         </dl>
-        <p className="text-muted-foreground mt-4 truncate text-xs">{row?.name ?? ''}</p>
         <p
           className={cn(
-            'tnum mt-0.5 font-mono text-[1.625rem] font-semibold tracking-[-0.03em]',
+            'tnum mt-4 font-mono text-[1.625rem] font-semibold tracking-[-0.03em]',
             broken ? 'text-danger-ink' : '',
           )}
         >
@@ -228,26 +202,26 @@ function TheTrap({ heal }: { heal: HealView }) {
   return (
     <Band
       title="Why nothing catches it"
-      lede={`The same collector, ${heal.minutesApart} minutes apart. Every health signal the platform exposes reads the same on both sides. Only the price moved, by two orders of magnitude.`}
+      lede={`The same collector, ${heal.minutesApart} minutes apart. Every health signal reads the same.`}
       sourceKind="Read from"
       source="examples/reliance-digital-capture*.json"
     >
+      <p className="text-muted-foreground mb-3 truncate text-xs">{row?.name ?? ''}</p>
       <div className="grid gap-4 sm:grid-cols-2">
         {panel(
           `${clock(heal.before.capturedAt)} UTC`,
           money(row?.before),
-          `Wrong by ${row?.factor ?? 100}×. Nothing above says so.`,
+          `Wrong by ${row?.factor ?? 100}×`,
           true,
         )}
         {panel(
           `${clock(heal.after.capturedAt)} UTC · after one repair`,
           money(row?.after),
-          'Correct, and the three signals did not move.',
+          'Correct',
           false,
         )}
       </div>
       <Footnote>
-        Both captures committed unedited under <code>examples/</code>.{' '}
         <a href="/heal">All {heal.rows.length} rows, and how the repair ran</a>.
       </Footnote>
     </Band>
@@ -283,21 +257,20 @@ function TheNumber({ real }: { real: RealCorpusInput }) {
       sourceKind="Measured on"
       source={real.source}
       title={`${pages} real archived pages, from a retailer's platform migration nobody here staged`}
-      lede="Ten months of one shop's pages, before and after it rebuilt its site. Not our breaks, not our data."
     >
       <div className="grid gap-x-10 gap-y-7 sm:grid-cols-3">
         {line(
           `${acted?.caught ?? 0} of ${acted?.totalBreaks ?? 0}`,
-          'breaks caught, when someone acts on the first alert',
+          'caught when someone acts on the alert',
           'text-ok-ink',
         )}
         {line(
           `${ignored?.caught ?? 0} of ${ignored?.totalBreaks ?? 0}`,
-          'caught if nobody acts, and the broken pages become the new normal',
+          'caught if nobody acts',
         )}
         {line(
           `${acted?.falseAlarms ?? 0} of ${acted?.totalOrdinary ?? 0}`,
-          'false alarms on the ordinary months in between',
+          'false alarms on ordinary months',
         )}
       </div>
 
@@ -308,10 +281,9 @@ function TheNumber({ real }: { real: RealCorpusInput }) {
         </AlertTitle>
         <AlertDescription>
           <p>
-            Every one of those broken pages came back marked ready, with a normal number of rows.
-            That is why the job status is not a break signal.{' '}
+            All came back marked ready, with normal row counts.{' '}
             <a href="/proof">
-              How this was measured, and the {report.caveats.length} things it does not prove
+              How this was measured, and its {report.caveats.length} caveats
             </a>
             .
           </p>

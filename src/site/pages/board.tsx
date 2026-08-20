@@ -200,17 +200,19 @@ export function renderBoardPage(view: BoardView, options: BoardPageOptions = {})
     page,
     <>
       <Masthead view={view} rows={rows} live={options.live === true} />
-      <Band
-        title="What changed overnight"
-        lede="The row a buyer answers first: one SKU, three competitors, and the one whose price moved since the last run."
-      >
+      {/*
+       * Three ledes went from a sentence each to one or none. Each of them named what the block
+       * under it already shows, and the third repeated the footnote three inches below it word for
+       * word. A lede that restates the table is furniture.
+       */}
+      <Band title="What changed overnight">
         <TheFrame view={view} rows={rows} repair={options.repair} />
       </Band>
       <Band
         sourceKind="Computed from"
         source={`${view.totals.cells} committed prices`}
         title="Where the gaps are"
-        lede="Ranked by the distance between the cheapest and the dearest retailer stocking the SKU. This is the list to work down before the call."
+        lede="Ranked by the distance from the cheapest retailer to the dearest one stocking the SKU."
       >
         <RankedGaps rows={rows} />
       </Band>
@@ -218,18 +220,20 @@ export function renderBoardPage(view: BoardView, options: BoardPageOptions = {})
         sourceKind="Read from"
         source="fixtures/live"
         title={`All ${view.rows.length} SKUs, by brand`}
-        lede="Cheapest retailer marked in every row. Open a price to see the capture behind it."
       >
         {view.synthetic ? <SyntheticWarning view={view} /> : null}
         <Surface
           path={`${view.rows.length} SKUs · ${view.retailers.length} retailers`}
           meta={`confirmed ${clock(captured)} UTC`}
+          // Both halves of this bar are the board's own totals, so a recompute has to be able to
+          // rewrite them. `POST /api/refresh` returns the two strings already formatted.
+          live={options.live === true}
         >
           <BoardGrid view={view} rows={rows} />
         </Surface>
         <Footnote>
-          A price stays current for {view.freshWithinHours}h after the run that confirmed it. All
-          times UTC. Open any price to see the capture behind it.
+          A price stays current for {view.freshWithinHours}h after the run that confirmed it. Open
+          any price for the capture behind it. All times UTC.
         </Footnote>
       </Band>
     </>,
@@ -278,36 +282,44 @@ function Masthead({
   const actionable = rows.filter((entry) => (entry.gapPct ?? 0) >= MEANINGFUL_GAP_PCT);
   const widest = actionable.reduce<number>((most, entry) => Math.max(most, entry.gap ?? 0), 0);
 
+  // `id` is the handle the live control patches the number by. The keys match the ones
+  // `patchOf` in src/live/refresh.ts returns, which is the only pairing that matters here.
   const tiles: StatOptions[] = [
     {
+      id: 'gap-rows',
       label: 'SKUs with a real gap',
       value: `${actionable.length}`,
       unit: `of ${view.rows.length}`,
       verdict: actionable.length > 0 ? 'bad' : undefined,
     },
     {
+      id: 'widest-gap',
       label: 'Widest gap in the grid',
       value: formatMoney(widest === 0 ? null : widest, 'INR'),
       verdict: widest > 0 ? 'bad' : undefined,
     },
     {
+      id: 'confirmed',
       label: 'Confirmed by the last run',
       value: `${view.totals.fresh}`,
       unit: `of ${view.totals.cells} prices`,
     },
     {
+      id: 'stale',
       label: 'Older than the last run',
       value: `${view.totals.stale}`,
       unit: 'prices',
       verdict: view.totals.stale > 0 ? 'quiet' : undefined,
     },
     {
+      id: 'never-priced',
       label: 'Watched, never priced',
       value: `${view.totals.neverConfirmed}`,
       unit: 'pages',
       verdict: view.totals.neverConfirmed > 0 ? 'bad' : undefined,
     },
     {
+      id: 'untracked',
       label: 'Not sold at that shop',
       value: `${view.totals.untracked}`,
       unit: 'gaps',
@@ -341,9 +353,16 @@ function Masthead({
           </div>
         }
       >
+        {/*
+         * The first thing a stranger reads on this page, and until now there wasn't one: somebody
+         * landing on /board from a link got a table and this project's own vocabulary. Two
+         * sentences, no jargon. What the board is, and what the small grey time under every price
+         * means, which is the one thing on this page that needs explaining.
+         */}
         <p>
-          Every price carries the capture that last confirmed it, so an old number is visibly old
-          instead of quietly wrong. Every row names the retailer to beat.
+          This is what {view.retailers.length} Indian shops charge for the same {view.rows.length}{' '}
+          laptops. Under every price is the last time we saw it on that shop's own page, so a number
+          that has gone quiet looks old instead of looking current.
         </p>
       </PageHead>
       <div className="mt-8">
@@ -440,8 +459,8 @@ function TheFrame({
         <AlertTitle>No overnight move to show</AlertTitle>
         <AlertDescription>
           <p>
-            Every price on the board matches the one confirmed before it. That is a fact about last
-            night, not a gap in the board: a move appears here the first time one happens.
+            Every price matches the one confirmed before it. A move appears here the first time one
+            happens.
           </p>
         </AlertDescription>
       </Alert>
@@ -555,7 +574,15 @@ export function BoardGrid({
             </TableHead>
           ) : null}
           {view.retailers.map((retailer) => (
-            <TableHead key={retailer} scope="col" className="text-right">
+            <TableHead
+              key={retailer}
+              scope="col"
+              className="text-right"
+              // The one place a retailer's display name is written. The live control reads it back
+              // off this header when it renames a cheapest column, so there is no second copy of
+              // RETAILER_LABELS in the browser to drift away from this one.
+              data-retailer-head={retailer}
+            >
               {RETAILER_LABELS[retailer]}
             </TableHead>
           ))}
@@ -602,7 +629,7 @@ function Row({
   const worthActing = (entry.gapPct ?? 0) >= MEANINGFUL_GAP_PCT;
 
   return (
-    <TableRow className="sku-row" id={`sku-${row.sku}`}>
+    <TableRow className="sku-row" id={`sku-${row.sku}`} data-sku={row.sku}>
       <TableRowHeader
         className="col-sku sticky left-0 z-2 min-w-[16rem] shadow-[1px_0_0_0_hsl(var(--border))]" 
       >
@@ -641,14 +668,17 @@ function Row({
         />
       ))}
 
-      <TableCell className="col-verdict text-right">
+      <TableCell className="col-verdict text-right" data-verdict>
         {entry.cheapest === null || entry.priced < 2 ? (
-          <span className="text-muted-foreground text-[0.6875rem]">
+          <span className="text-muted-foreground text-[0.6875rem]" data-verdict-note>
             {entry.priced === 1 ? 'only one retailer stocks it' : 'no price anywhere'}
           </span>
         ) : (
           <>
-            <span className="text-ok-ink block text-[0.8125rem] font-medium">
+            <span
+              className="text-ok-ink block text-[0.8125rem] font-medium"
+              data-verdict-cheapest
+            >
               {RETAILER_LABELS[entry.cheapest.retailer]}
             </span>
             <span
@@ -656,6 +686,8 @@ function Row({
                 'tnum mt-0.5 block text-[0.6875rem]',
                 worthActing ? 'text-danger-ink font-medium' : 'text-muted-foreground',
               )}
+              data-verdict-gap
+              data-verdict-acting={worthActing ? 'true' : 'false'}
             >
               {entry.gap === 0
                 ? `level at all ${entry.priced}`
@@ -696,7 +728,13 @@ function Cell({
 
   if (cell.state === 'missing') {
     return (
-      <TableCell className="cell text-right">
+      <TableCell
+        className="cell text-right"
+        data-cell
+        data-retailer={cell.retailer}
+        data-cell-state="missing"
+        data-cell-tracked={cell.tracked ? 'true' : 'false'}
+      >
         {retailerTag}
         {cell.tracked ? (
           <Disclosure
@@ -704,10 +742,11 @@ function Cell({
             summary={
               <>
                 <span className="disc-price text-danger-ink block text-[0.8125rem] font-medium">
-                  no price
+                  <span data-cell-price>no price</span>
                 </span>
-                <span className="text-muted-foreground mt-0.5 block text-[0.6875rem]">
-                  {cell.confirmedLabel} <span className="disc-mark inline-block">⌄</span>
+                <span className="cell-confirmed text-muted-foreground mt-0.5 block text-[0.6875rem]">
+                  <span data-cell-confirmed>{cell.confirmedLabel}</span>{' '}
+                  <span className="disc-mark inline-block">⌄</span>
                 </span>
               </>
             }
@@ -730,7 +769,15 @@ function Cell({
 
   return (
     <TableCell
-      className="cell text-right" 
+      className="cell text-right"
+      // The handles the live control patches. Every one of them names a fact the projection
+      // already decided, so the browser reads state and never computes it.
+      data-cell
+      data-retailer={cell.retailer}
+      data-cell-state={cell.state}
+      data-cell-tracked="true"
+      data-cell-changed={cell.changed ? 'true' : 'false'}
+      data-cheapest={isCheapest ? 'true' : 'false'}
     >
       {retailerTag}
       <Disclosure
@@ -744,16 +791,19 @@ function Cell({
                 isCheapest && !stale ? 'text-ok-ink font-semibold' : '',
               )}
             >
-              {cell.priceLabel}
-              <Delta cell={cell} />
+              <span data-cell-price>{cell.priceLabel}</span>
+              <span data-cell-delta>
+                <Delta cell={cell} />
+              </span>
             </span>
             <span
               className={cn(
-                'mt-0.5 block text-[0.6875rem]',
+                'cell-confirmed mt-0.5 block text-[0.6875rem]',
                 stale ? 'text-warning-ink font-medium' : 'text-muted-foreground',
               )}
             >
-              {cell.confirmedLabel} <span className="disc-mark inline-block">⌄</span>
+              <span data-cell-confirmed>{cell.confirmedLabel}</span>{' '}
+              <span className="disc-mark inline-block">⌄</span>
             </span>
             {stockKnown && cell.inStock === false && isCheapest ? (
               <span className="text-muted-foreground mt-0.5 block text-[0.6875rem]">
@@ -826,7 +876,7 @@ function Provenance({
           : cell.inStock === true
             ? 'reported in stock'
             : 'not reported'
-        : "not trusted; this retailer's in_stock never once came back true",
+        : 'not trusted, in_stock never once came back true',
     ]);
     if (cell.delta !== null && cell.delta.direction !== 'level') {
       facts.push(['Against yours', `${cell.delta.pct}% ${cell.delta.direction}`]);
@@ -845,8 +895,20 @@ function Provenance({
       </dl>
       {cell.url === null ? null : (
         <p className="mt-1.5">
-          <a href={cell.url} rel="noreferrer nofollow" className="underline underline-offset-[3px]">
-            Open this listing at {RETAILER_LABELS[cell.retailer]}
+          {/*
+           * The shop's name, and an arrow. It read "Open this listing at Reliance Digital" until
+           * now, which is seven words repeated once per price: 87 of the 270 words on the overview
+           * page, and far more on this one. The sentence was doing no work the arrow and the
+           * heading above it were not already doing. The full phrasing stays on the anchor for a
+           * screen reader, which can reach this link out of the context that makes it obvious.
+           */}
+          <a
+            href={cell.url}
+            rel="noreferrer nofollow"
+            aria-label={`Open this listing at ${RETAILER_LABELS[cell.retailer]}`}
+            className="underline underline-offset-[3px]"
+          >
+            {RETAILER_LABELS[cell.retailer]}
             <span aria-hidden="true"> ↗</span>
           </a>
         </p>

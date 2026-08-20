@@ -276,9 +276,13 @@ function SiteFooter() {
               <Mark />
               PriceGuard
             </p>
+            {/*
+             * Nine words, down from eighteen, on all six pages. The rest of the sentence, that the
+             * repair keeps the collector id, is the whole of `/heal` and does not need saying in a
+             * footer as well.
+             */}
             <p className="text-muted-foreground mt-2 max-w-[36ch] text-[0.8125rem]">
-              Finds the scraper that reported success and returned nothing, then repairs it without
-              changing the collector id.
+              Catches a scraper that reports success and returns nothing.
             </p>
             <a
               href={REPO_URL}
@@ -310,8 +314,7 @@ function SiteFooter() {
         </div>
 
         <p className="text-muted-foreground/75 mt-10 text-xs">
-          Built for Bright Data &times; WeMakeDevs, Into the Scrape-Verse. Three Scraper Studio
-          collectors; nothing here parses HTML.
+          Bright Data &times; WeMakeDevs, Into the Scrape-Verse.
         </p>
       </div>
     </footer>
@@ -489,6 +492,14 @@ export interface StatOptions {
   value: string;
   unit?: string | undefined;
   verdict?: Verdict | undefined;
+  /**
+   * A stable handle for a tile whose number can change after the page has loaded.
+   *
+   * Only the board's strip sets it. It becomes `data-stat`, which is what the live control looks
+   * the tile up by when a refresh recomputes the totals; without it a counter would keep showing
+   * the number the deploy rendered while the grid below it showed a newer one.
+   */
+  id?: string | undefined;
 }
 
 /**
@@ -511,6 +522,7 @@ export function StatStrip({ stats, label }: { stats: readonly StatOptions[]; lab
             className={cn(
               'flex-1 basis-[10.5rem] pr-6',
             )}
+            {...(stat.id === undefined ? {} : { 'data-stat': stat.id })}
           >
             <dt className="text-muted-foreground text-xs">{stat.label}</dt>
             <dd
@@ -518,10 +530,14 @@ export function StatStrip({ stats, label }: { stats: readonly StatOptions[]; lab
                 'tnum mt-1 text-[1.375rem] font-semibold tracking-[-0.02em]',
                 stat.verdict === undefined ? '' : VERDICT_INK[stat.verdict],
               )}
+              data-stat-verdict={stat.verdict ?? 'none'}
             >
-              {stat.value}
+              <span data-stat-value>{stat.value}</span>
               {stat.unit === undefined ? null : (
-                <span className="text-muted-foreground ml-1 text-xs font-normal tracking-normal">
+                <span
+                  className="text-muted-foreground ml-1 text-xs font-normal tracking-normal"
+                  data-stat-unit
+                >
                   {stat.unit}
                 </span>
               )}
@@ -538,48 +554,88 @@ export function StatStrip({ stats, label }: { stats: readonly StatOptions[]; lab
 // ---------------------------------------------------------------------------
 
 /**
- * "This is what the repository holds. Is there anything newer?"
+ * "This is what the page is showing. Recompute it."
  *
- * The honest framing of a static site with a store behind it. The page renders committed data and
- * says so; this asks the archive whether a night has landed since the last deploy, and lets somebody
- * pull it at most once an hour.
+ * The honest framing of a static site with two stores behind it. Every page here is rendered at
+ * deploy time from the captures committed in the repository, so between deploys it cannot show a
+ * night that landed afterwards and it cannot show a price ageing past its freshness window either.
+ * This control closes both gaps without putting a database on the render path: it recomputes the
+ * board from whichever store answered and repaints the cells on screen.
  *
- * Everything here is server-rendered in its correct no-script state: the button is hidden until the
- * script confirms the archive answered, and the sentence beside it already says what the page is
- * showing. Block the script and nothing is broken or empty, which is what makes this an enhancement
- * rather than a dependency.
+ * Self-contained on purpose. It takes no required props and reads no page state, so any page that
+ * carries a board or a slice of one can drop in `<LiveControl />` and set `live: true` on its
+ * `renderPage` options, and the script finds whatever cells that page happens to have rendered.
  *
- * The hour is enforced in MongoDB, not here. A limit a client can decide is not a limit.
+ * Server-rendered in its correct no-script state, which is now the *visible* state: the button is
+ * there, the sentences say what the page is showing, and the script's only job is to make the button
+ * work and to keep those sentences current. It used to be hidden until `/api/status` answered, and
+ * when the Atlas access list refused the connection the endpoint answered 503, the script took its
+ * failure branch, and every visitor got a hidden control and an error toast about a database they
+ * have never heard of. A control a visitor cannot see is worse than one that reports a limitation.
+ *
+ * The hour-long limit, when there is one, is enforced in MongoDB and not here. A limit a client can
+ * decide is not a limit. There is deliberately no limit on the committed-captures path: it reads
+ * files that ship with the function, loads no retailer page and spends no Bright Data credit, so
+ * there is nothing for a limit to protect.
  */
-export function LiveControl({ capturedAt }: { capturedAt: string }) {
+export function LiveControl({ capturedAt }: { capturedAt?: string | undefined } = {}) {
   return (
     <div data-live className="bg-muted/40 mt-6 rounded-xl px-4 py-3.5">
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
         <div className="min-w-0">
-          <p className="text-[0.8125rem] font-medium">
+          {/*
+           * True as rendered, on every page load, whatever the archive holds: the page was built
+           * from the committed captures. It stops being true the moment a refresh pulls the
+           * archive, so the script rewrites it then and not before.
+           */}
+          <p className="text-[0.8125rem] font-medium" data-live-showing>
             Showing the captures committed in this repository
           </p>
           <p className="text-muted-foreground mt-0.5 text-[0.8125rem]" data-live-since>
-            Newest committed capture {capturedAt}. Checking the archive for anything newer…
+            {capturedAt === undefined
+              ? 'Every price on this page carries the capture that confirmed it.'
+              : `Newest committed capture ${capturedAt}.`}
           </p>
         </div>
+        {/*
+         * Hidden in the markup and revealed by the script the moment it runs, before any request is
+         * made. A button that needs JavaScript to do anything should not be painted on a page that
+         * has none, and revealing it is now unconditional: whether the archive answers has nothing
+         * to do with whether a visitor gets a control.
+         */}
         <button
           type="button"
           data-live-trigger
           hidden
           className="bg-signal hover:opacity-90 inline-flex h-9 flex-none items-center rounded-lg px-3.5 text-[0.875rem] font-medium text-white disabled:cursor-not-allowed disabled:opacity-55"
         >
-          Refresh now
+          Refresh the board
         </button>
       </div>
-      <p className="text-muted-foreground mt-3 text-[0.8125rem]" data-live-detail hidden />
+      {/*
+       * What a refresh reads, and what it costs. Filled in by the script once the endpoint has said
+       * which store is answering; the server-rendered sentence is the one that is true either way,
+       * so a reader with the script blocked is told something correct rather than something hedged.
+       */}
+      <p className="text-muted-foreground mt-2 text-[0.8125rem]" data-live-archive>
+        A refresh re-runs the projection over a store of captures. It never runs the scraper, so it
+        spends no Bright Data credits.
+      </p>
+      <p className="text-muted-foreground mt-2 text-[0.8125rem]" data-live-detail hidden />
 
       <dialog data-live-dialog className="live-dialog">
-        <p className="text-[0.9375rem] font-semibold">Pull the newest captures?</p>
-        <p className="text-muted-foreground mt-2 max-w-[52ch] text-[0.8125rem]">
-          This reads the MongoDB archive and recomputes the board from the freshest captures it
-          holds. It does not run the scraper, so it spends no Bright Data credits. One refresh an
-          hour, shared by everybody who visits.
+        <p className="text-[0.9375rem] font-semibold">Recompute the board?</p>
+        {/*
+         * Two facts, nineteen words. What it reads, and what it costs. The script replaces this
+         * with the version for whichever store answered, which names the store and, on the archive
+         * path, the hour.
+         */}
+        <p
+          className="text-muted-foreground mt-2 max-w-[52ch] text-[0.8125rem]"
+          data-live-dialog-body
+        >
+          Recomputes the board from the store. It never runs the scraper, so it spends no Bright
+          Data credits.
         </p>
         <div className="mt-5 flex flex-wrap justify-end gap-2.5">
           <button
@@ -594,7 +650,7 @@ export function LiveControl({ capturedAt }: { capturedAt: string }) {
             data-live-confirm
             className="bg-signal hover:opacity-90 inline-flex h-9 items-center rounded-lg px-3.5 text-[0.875rem] font-medium text-white"
           >
-            Refresh
+            Recompute
           </button>
         </div>
       </dialog>
@@ -618,6 +674,7 @@ export function Surface({
   meta,
   children,
   className,
+  live,
 }: {
   /** The route this surface is showing, e.g. `priceguard / board`. */
   path: string;
@@ -625,6 +682,15 @@ export function Surface({
   meta?: React.ReactNode;
   children: React.ReactNode;
   className?: string | undefined;
+  /**
+   * Let the live control rewrite this bar after a refresh.
+   *
+   * Off by default, and deliberately opt-in rather than automatic: every surface on the site has
+   * its own sentence in the bar, and a control that overwrote all of them with the board's phrasing
+   * would replace an accurate line with a wrong one. The board's own bar asks for it, because the
+   * two numbers in it are the board's totals and a refresh changes them.
+   */
+  live?: boolean | undefined;
 }) {
   return (
     <div className={cn('surface', className)}>
@@ -634,8 +700,17 @@ export function Surface({
           <i />
           <i />
         </span>
-        <span className="truncate">{path}</span>
-        {meta === undefined ? null : <span className="ml-auto flex-none">{meta}</span>}
+        <span className="truncate" {...(live === true ? { 'data-surface-path': '' } : {})}>
+          {path}
+        </span>
+        {meta === undefined ? null : (
+          <span
+            className="ml-auto flex-none"
+            {...(live === true ? { 'data-surface-meta': '' } : {})}
+          >
+            {meta}
+          </span>
+        )}
       </div>
       {children}
     </div>

@@ -644,3 +644,164 @@
   }
   .cell-retailer { display: block !important; }
 }
+
+/* --- the live control ------------------------------------------------------------------------
+ * One control, on the pages that carry a board, and everything it needs to say what happened.
+ * There is no toast library and no dialog library here: `dependencies` in package.json is empty
+ * and a preflight check keeps it that way, so this is the forty lines those packages are.
+ *
+ * The panel is a quiet ground with no border and no accent rule. It holds sentences, and colour on
+ * this site belongs to data.
+ * ------------------------------------------------------------------------------------------ */
+.live-dialog {
+  max-width: min(30rem, calc(100vw - 2rem));
+  border: 0;
+  border-radius: 0.75rem;
+  padding: 1.25rem 1.25rem 1.125rem;
+  background: hsl(var(--card));
+  color: hsl(var(--foreground));
+  box-shadow:
+    0 0 0 1px hsl(var(--border)),
+    0 24px 48px -12px hsl(240 10% 4% / 0.35);
+}
+.live-dialog::backdrop {
+  background: hsl(240 10% 4% / 0.45);
+}
+
+/* The stack sits above the page and out of the way of the control that fills it. */
+.toasts {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: min(24rem, calc(100vw - 2rem));
+  pointer-events: none;
+}
+.toast {
+  position: relative;
+  pointer-events: auto;
+  padding: 0.75rem 2.25rem 0.8125rem 0.875rem;
+  border-radius: 0.625rem;
+  background: hsl(var(--card));
+  box-shadow:
+    0 0 0 1px hsl(var(--border)),
+    0 14px 32px -14px hsl(240 10% 4% / 0.4);
+  transition: opacity 160ms ease, transform 160ms ease;
+}
+.toast-out {
+  opacity: 0;
+  transform: translateY(0.25rem);
+}
+.toast-title {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+}
+.toast-body {
+  margin: 0.1875rem 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: hsl(var(--muted-foreground));
+}
+/* The only colour on a toast is one hairline, and only when the toast reports a fault. A note
+   that something worked does not need a hue to say so. */
+.toast-error {
+  box-shadow:
+    0 0 0 1px hsl(var(--danger-ink) / 0.4),
+    0 14px 32px -14px hsl(240 10% 4% / 0.4);
+}
+.toast-close {
+  position: absolute;
+  top: 0.3125rem;
+  right: 0.375rem;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 0;
+  border-radius: 0.375rem;
+  background: transparent;
+  color: hsl(var(--muted-foreground));
+  font-size: 0.9375rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.toast-close:hover {
+  background: hsl(var(--muted));
+  color: hsl(var(--foreground));
+}
+
+/* --- a grid cell that can change state in the browser ---------------------------------------
+ * The board is rendered at deploy time and one control can recompute it, so a cell's two lines
+ * are driven from `data-cell-state` rather than from the utility classes the renderer wrote.
+ * That is what lets the page turn a confirmed price into a stale one without shipping a copy of
+ * the design to the browser: the script swaps one attribute and the sheet decides what it looks
+ * like. Every rule below states the same thing the server-rendered classes state, so a page with
+ * the script blocked renders exactly as it did before these rules existed.
+ * ------------------------------------------------------------------------------------------ */
+.cell[data-cell-state] .disc-price {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: hsl(var(--foreground));
+}
+.cell[data-cell-state='stale'] .disc-price {
+  font-weight: 400;
+  color: hsl(var(--muted-foreground));
+}
+.cell[data-cell-state='fresh'][data-cheapest='true'] .disc-price {
+  font-weight: 600;
+  color: hsl(var(--ok-ink));
+}
+.cell[data-cell-state='missing'] .disc-price {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: hsl(var(--danger-ink));
+}
+.cell[data-cell-state] .cell-confirmed {
+  font-weight: 400;
+  color: hsl(var(--muted-foreground));
+}
+.cell[data-cell-state='stale'] .cell-confirmed {
+  font-weight: 500;
+  color: hsl(var(--warning-ink));
+}
+
+/* A value this refresh actually replaced, marked for as long as it takes to notice and no longer.
+   The mark is the underline the cell already uses to say "there is more here", in the same accent,
+   which is one vocabulary rather than a new one. The script removes the attribute after a few
+   seconds. */
+.cell[data-cell-updated] .disc-price {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-decoration-color: hsl(var(--signal));
+  text-underline-offset: 3px;
+}
+/* Direction, on a price that moved since the capture before it. Same two inks and the same two
+   glyphs the overnight panel above the grid uses. */
+.cell-move {
+  margin-left: 0.375rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
+.cell-move[data-direction='down'] { color: hsl(var(--ok-ink)); }
+.cell-move[data-direction='up'] { color: hsl(var(--danger-ink)); }
+
+/* A counter the live control can rewrite has to be able to change verdict with it. Same three
+   inks, stated here so the script never has to know a class name. */
+dd[data-stat-verdict='none'] { color: hsl(var(--foreground)); }
+dd[data-stat-verdict='good'] { color: hsl(var(--ok-ink)); }
+dd[data-stat-verdict='bad'] { color: hsl(var(--danger-ink)); }
+dd[data-stat-verdict='quiet'] { color: hsl(var(--muted-foreground)); }
+
+/* The cheapest-retailer column, for the same reason: its second line switches ink when the gap
+   crosses a full percent, and a recompute can move it either way. */
+[data-verdict-gap][data-verdict-acting='true'] {
+  font-weight: 500;
+  color: hsl(var(--danger-ink));
+}
+[data-verdict-gap][data-verdict-acting='false'] {
+  font-weight: 400;
+  color: hsl(var(--muted-foreground));
+}

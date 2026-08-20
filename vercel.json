@@ -4,7 +4,10 @@
   "outputDirectory": "public",
   "framework": null,
   "functions": {
-    "api/*.ts": { "maxDuration": 60 }
+    "api/*.ts": {
+      "maxDuration": 60,
+      "includeFiles": "fixtures/live/**"
+    }
   },
   "cleanUrls": true,
   "headers": [
