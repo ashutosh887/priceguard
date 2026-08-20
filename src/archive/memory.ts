@@ -19,7 +19,7 @@ import type { RowValidator } from '../store/index.js';
 import { digestOf, documentId } from './identity.js';
 import type { EventLedger, LedgerEvent, LedgerQuery, LedgerWriteResult } from './ledger.js';
 import { planPush } from './push.js';
-import type { ArchivedSnapshot, DurableArchive, PushResult } from './types.js';
+import type { ArchivedSnapshot, DurableArchive, PushResult, RateLimiter } from './types.js';
 
 export interface MemoryArchiveOptions<TRow> {
   /** Captures the archive already holds. Written straight in, digests computed. */
@@ -109,8 +109,23 @@ export function createMemoryArchive<TRow = ProductRow>(
     },
   };
 
+  /** The same contract as the driver's, in a Map. Deterministic, so a test can drive the window. */
+  const taken = new Map<string, string>();
+  const limiter: RateLimiter = {
+    async lastTakenAt(name: string): Promise<string | null> {
+      return taken.get(name) ?? null;
+    },
+    async take(name: string, now: Date, windowMs: number): Promise<boolean> {
+      const last = taken.get(name);
+      if (last !== undefined && Date.parse(last) > now.getTime() - windowMs) return false;
+      taken.set(name, now.toISOString());
+      return true;
+    },
+  };
+
   return {
     ledger,
+    limiter,
 
     get closes() {
       return closes;

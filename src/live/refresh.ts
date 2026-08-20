@@ -44,7 +44,19 @@ export interface RefreshDone {
 }
 
 export async function refreshFromArchive(now: Date = new Date()): Promise<RefreshDone | RefreshDenied> {
-  const lock = await takeRefreshLock(now);
+  const archive = await openArchive();
+  try {
+    return await run(archive, now);
+  } finally {
+    await archive.close();
+  }
+}
+
+async function run(
+  archive: Awaited<ReturnType<typeof openArchive>>,
+  now: Date,
+): Promise<RefreshDone | RefreshDenied> {
+  const lock = await takeRefreshLock(archive, now);
   if (!lock.taken) {
     const minutes = Math.ceil(lock.retryAfterMs / 60000);
     return {
@@ -58,8 +70,7 @@ export async function refreshFromArchive(now: Date = new Date()): Promise<Refres
     };
   }
 
-  const archive = await openArchive();
-  try {
+  {
     const collectors = await archive.collectorIds();
     const snapshots: Snapshot[] = (
       await Promise.all(collectors.map((id) => archive.recent(id, WINDOW)))
@@ -83,8 +94,6 @@ export async function refreshFromArchive(now: Date = new Date()): Promise<Refres
       changedCells: changed,
       nextRefreshAllowedAt: new Date(now.getTime() + REFRESH_INTERVAL_MS).toISOString(),
     };
-  } finally {
-    await archive.close();
   }
 }
 

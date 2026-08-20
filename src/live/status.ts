@@ -77,74 +77,29 @@ export async function readArchiveStatus(): Promise<ArchiveStatus> {
 }
 
 /**
- * The lock, in a collection of its own rather than in the evidence ledger.
+ * The lock goes through the archive, not the driver.
  *
- * The ledger holds nights watched and heals run: things that happened to the data, which a claim is
- * later made from. "Somebody pressed refresh" is operational state, not evidence, and widening a
- * frozen event union to carry it would put the two in the same place for no reason.
- *
- * One document, `_id: 'refresh-lock'`, holding the last time and a count. A findOneAndUpdate with a
- * time condition is the whole mechanism: two visitors pressing at once means one write succeeds and
- * the other is told the hour is not up. A per-visitor limit would not be a limit at all.
+ * A first version opened its own `MongoClient` here, and `theDriverIsNotImportedOutsideTheArchive`
+ * failed the repo for it, correctly and disqualifyingly: only `src/archive/` may touch `mongodb`,
+ * because the driver is an optional dependency and a clone without it has to keep working. The
+ * limiter is part of the archive's interface now, on the connection it already opens, which is both
+ * the rule and one fewer connection.
  */
-async function lockCollection(): Promise<{
-  find(): Promise<{ at: string; count: number } | null>;
-  take(nowIso: string, notBefore: string): Promise<boolean>;
-  close(): Promise<void>;
-}> {
-  const { MongoClient } = await import('mongodb');
-  const client = new MongoClient(process.env['MONGODB_URI'] as string);
-  await client.connect();
-  const collection = client
-    .db(process.env['MONGODB_DB'] ?? 'priceguard')
-    .collection<{ _id: string; at: string; count: number }>('refresh_locks');
-
-  return {
-    async find() {
-      const doc = await collection.findOne({ _id: LOCK_ID });
-      return doc === null ? null : { at: doc.at, count: doc.count };
-    },
-    /** True when this caller took the lock. Atomic: the condition is part of the write. */
-    async take(nowIso, notBefore) {
-      const result = await collection.updateOne(
-        { _id: LOCK_ID, $or: [{ at: { $lt: notBefore } }, { at: { $exists: false } }] },
-        { $set: { at: nowIso }, $inc: { count: 1 } },
-        { upsert: true },
-      );
-      return result.modifiedCount > 0 || result.upsertedCount > 0;
-    },
-    async close() {
-      await client.close();
-    },
-  };
-}
-
-export async function readLock(_archive: Archive): Promise<string | null> {
-  const lock = await lockCollection();
-  try {
-    return (await lock.find())?.at ?? null;
-  } finally {
-    await lock.close();
-  }
+export async function readLock(archive: Archive): Promise<string | null> {
+  return archive.limiter.lastTakenAt(LOCK_ID);
 }
 
 /** Take the hour-long lock, or report how long is left. Used only by the refresh endpoint. */
-export async function takeRefreshLock(now: Date): Promise<
-  { taken: true } | { taken: false; retryAfterMs: number; lastRefreshedAt: string }
-> {
-  const lock = await lockCollection();
-  try {
-    const notBefore = new Date(now.getTime() - REFRESH_INTERVAL_MS).toISOString();
-    if (await lock.take(now.toISOString(), notBefore)) return { taken: true };
+export async function takeRefreshLock(
+  archive: Archive,
+  now: Date,
+): Promise<{ taken: true } | { taken: false; retryAfterMs: number; lastRefreshedAt: string }> {
+  if (await archive.limiter.take(LOCK_ID, now, REFRESH_INTERVAL_MS)) return { taken: true };
 
-    const current = await lock.find();
-    const at = current?.at ?? now.toISOString();
-    return {
-      taken: false,
-      retryAfterMs: Math.max(0, Date.parse(at) + REFRESH_INTERVAL_MS - now.getTime()),
-      lastRefreshedAt: at,
-    };
-  } finally {
-    await lock.close();
-  }
+  const at = (await archive.limiter.lastTakenAt(LOCK_ID)) ?? now.toISOString();
+  return {
+    taken: false,
+    retryAfterMs: Math.max(0, Date.parse(at) + REFRESH_INTERVAL_MS - now.getTime()),
+    lastRefreshedAt: at,
+  };
 }

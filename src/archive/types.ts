@@ -120,4 +120,28 @@ export interface SnapshotArchive<TRow = ProductRow> {
  */
 export interface DurableArchive<TRow = ProductRow> extends SnapshotArchive<TRow> {
   readonly ledger: EventLedger;
+  /**
+   * The rate limit behind the site's one live control, on the same connection.
+   *
+   * It lives here for the reason every other driver call does: only `src/archive/` is allowed to
+   * touch `mongodb`, enforced by a disqualifying preflight check, because the driver is an optional
+   * dependency and a clone without it has to keep working. It is a separate collection from the
+   * ledger, though. The ledger holds nights watched and heals run, which claims are made from;
+   * "somebody pressed refresh" is operational state and does not belong in the evidence.
+   */
+  readonly limiter: RateLimiter;
+}
+
+/**
+ * One named limit, shared by every caller, enforced in the database.
+ *
+ * A limit a client can decide is not a limit, and a serverless function has no memory between
+ * calls, so the window has to be a document. `take` puts the time condition inside the write, which
+ * is what makes two simultaneous callers resolve to one winner rather than two.
+ */
+export interface RateLimiter {
+  /** When the limit was last taken, or `null` if never. */
+  lastTakenAt(name: string): Promise<string | null>;
+  /** True when this caller took it. False means the window has not elapsed. */
+  take(name: string, now: Date, windowMs: number): Promise<boolean>;
 }

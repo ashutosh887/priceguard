@@ -1190,3 +1190,44 @@ describe('npm run archive -- --baseline', () => {
     expect(await run(['--baseline', '--collector', 'c_typo'], seeded.options)).toBe(2);
   });
 });
+
+// ===========================================================================================
+// The rate limiter behind the site's one live control
+// ===========================================================================================
+
+describe('the rate limiter', () => {
+  const WINDOW = 60 * 60 * 1000;
+  const at = (iso: string): Date => new Date(iso);
+
+  it('lets the first caller through and reports when it was taken', async () => {
+    const archive = createMemoryArchive();
+    expect(await archive.limiter.lastTakenAt('refresh-lock')).toBeNull();
+
+    expect(await archive.limiter.take('refresh-lock', at('2026-08-20T10:00:00Z'), WINDOW)).toBe(true);
+    expect(await archive.limiter.lastTakenAt('refresh-lock')).toBe('2026-08-20T10:00:00.000Z');
+  });
+
+  it('refuses a second caller inside the window, whoever they are', async () => {
+    const archive = createMemoryArchive();
+    await archive.limiter.take('refresh-lock', at('2026-08-20T10:00:00Z'), WINDOW);
+
+    // The point of a shared limit: the second caller is a different visitor and is still refused.
+    expect(await archive.limiter.take('refresh-lock', at('2026-08-20T10:00:01Z'), WINDOW)).toBe(false);
+    expect(await archive.limiter.take('refresh-lock', at('2026-08-20T10:59:59Z'), WINDOW)).toBe(false);
+    // And the refusal did not move the clock forward, or a stream of callers would hold it open.
+    expect(await archive.limiter.lastTakenAt('refresh-lock')).toBe('2026-08-20T10:00:00.000Z');
+  });
+
+  it('lets the next caller through once the window has elapsed', async () => {
+    const archive = createMemoryArchive();
+    await archive.limiter.take('refresh-lock', at('2026-08-20T10:00:00Z'), WINDOW);
+    expect(await archive.limiter.take('refresh-lock', at('2026-08-20T11:00:01Z'), WINDOW)).toBe(true);
+    expect(await archive.limiter.lastTakenAt('refresh-lock')).toBe('2026-08-20T11:00:01.000Z');
+  });
+
+  it('keeps separate names separate', async () => {
+    const archive = createMemoryArchive();
+    await archive.limiter.take('refresh-lock', at('2026-08-20T10:00:00Z'), WINDOW);
+    expect(await archive.limiter.take('something-else', at('2026-08-20T10:00:00Z'), WINDOW)).toBe(true);
+  });
+});

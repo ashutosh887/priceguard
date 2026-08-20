@@ -31,9 +31,10 @@ import type { RowValidator } from '../store/index.js';
 import { createRedactor, documentId } from './identity.js';
 import type { EventLedger, LedgerEvent, LedgerQuery, LedgerWriteResult } from './ledger.js';
 import { planPush } from './push.js';
-import type { ArchivedSnapshot, DurableArchive, PushResult } from './types.js';
+import type { ArchivedSnapshot, DurableArchive, PushResult, RateLimiter } from './types.js';
 
 const COLLECTION = 'snapshots';
+const LIMITS = 'rate_limits';
 const EVENTS = 'events';
 
 /** Same shape the disk store keeps: `<collectorId>/<capturedAt>-<snapshotId>`, sorted by capture time. */
@@ -109,6 +110,7 @@ export async function openMongoArchive<TRow = ProductRow>(
   const database = client.db(dbName);
   const collection = database.collection<ArchivedSnapshot<TRow> & { _id: string }>(COLLECTION);
   const events = database.collection<LedgerEvent>(EVENTS);
+  const limits = database.collection<{ _id: string; at: string; count: number }>(LIMITS);
 
   // Everything from here to the returned object runs inside this try: a throw between a
   // successful `connect()` and the caller receiving something with a `close()` on it leaks the
@@ -223,8 +225,36 @@ export async function openMongoArchive<TRow = ProductRow>(
     },
   };
 
+  /**
+   * The window is the condition, not a read followed by a write.
+   *
+   * `updateOne` with `at` older than the cutoff means the database decides who wins. Reading first
+   * and then writing would let two callers both pass the check before either wrote.
+   */
+  const limiter: RateLimiter = {
+    async lastTakenAt(name: string): Promise<string | null> {
+      return guard(`read the ${name} limit`, async () => {
+        const doc = await limits.findOne({ _id: name });
+        return doc?.at ?? null;
+      });
+    },
+
+    async take(name: string, now: Date, windowMs: number): Promise<boolean> {
+      return guard(`take the ${name} limit`, async () => {
+        const cutoff = new Date(now.getTime() - windowMs).toISOString();
+        const result = await limits.updateOne(
+          { _id: name, $or: [{ at: { $lt: cutoff } }, { at: { $exists: false } }] },
+          { $set: { at: now.toISOString() }, $inc: { count: 1 } },
+          { upsert: true },
+        );
+        return result.modifiedCount > 0 || result.upsertedCount > 0;
+      });
+    },
+  };
+
   return {
     ledger,
+    limiter,
 
     async push(snapshots: readonly Snapshot<TRow>[]): Promise<PushResult> {
       if (snapshots.length === 0) return { inserted: 0, skipped: 0, conflicts: [], failures: [] };
