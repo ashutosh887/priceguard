@@ -184,10 +184,10 @@ function Panel({ scenario, command }: { scenario: Scenario; command: string }) {
       <p className="text-muted-foreground mt-2 max-w-[74ch] text-[0.9375rem]">
         {scenario.description}
       </p>
-      <p className="text-muted-foreground/80 mt-3 font-mono text-[0.6875rem]">
-        staged on {scenario.snapshotId} &middot; collector {scenario.collectorId} &middot;{' '}
-        {scenario.rowsAfter} rows, {scenario.nullPricesAfter} without a price
-        {scenario.needsPrior ? ' · needs the previous capture to stage at all' : ''}
+      <p className="text-muted-foreground mt-3 text-[0.8125rem]">
+        After staging: {scenario.rowsAfter} rows, {scenario.nullPricesAfter} of them without a price
+        {scenario.needsPrior ? ', and this shape needs last night\u2019s capture to stage at all' : ''}
+        .
       </p>
 
       <div className="mt-6 grid gap-4 md:grid-cols-2">

@@ -208,9 +208,8 @@ export function renderBoardPage(view: BoardView, options: BoardPageOptions = {})
           <BoardGrid view={view} rows={rows} />
         </Surface>
         <Footnote>
-          Prices stay current for {view.freshWithinHours}h after the run that confirmed them; all
-          times UTC. {view.collectorIds.length === 1 ? 'Collector' : 'Collectors'}{' '}
-          <code>{view.collectorIds.join(' · ')}</code>.
+          A price stays current for {view.freshWithinHours}h after the run that confirmed it. All
+          times UTC. Open any price to see the capture behind it.
         </Footnote>
       </Band>
       <Band

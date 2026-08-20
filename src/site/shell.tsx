@@ -22,7 +22,7 @@
 import type * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { cn } from './ui/index.js';
+import { cn, Icon } from './ui/index.js';
 import { STYLESHEET_FILE, type Stylesheet } from './styles.js';
 
 /** The repository, linked from every page. A submission with no route to its own source is worse. */
@@ -206,9 +206,10 @@ function Topbar({ current }: { current: PageId }) {
           <a
             href={REPO_URL}
             rel="noreferrer"
-            className="text-muted-foreground hover:text-foreground hover:border-foreground/30 border-border rounded-lg border px-2.5 py-1 text-[0.8125rem]"
+            aria-label="This project on GitHub"
+            className="text-muted-foreground hover:text-foreground text-[1.0625rem]"
           >
-            Source
+            <Icon name="github" />
           </a>
         </nav>
       </div>
@@ -240,8 +241,9 @@ function SiteFooter() {
             <a
               href={REPO_URL}
               rel="noreferrer"
-              className="text-signal mt-4 inline-block text-[0.8125rem] font-medium"
+              className="text-signal mt-4 inline-flex items-center gap-1.5 text-[0.8125rem] font-medium"
             >
+              <Icon name="github" />
               Source on GitHub
             </a>
           </div>

@@ -645,11 +645,20 @@ describe('the repair projection', () => {
 describe('the repair page', () => {
   const html = renderHeal(healView());
 
-  it('shows the three signals that were correct and useless', () => {
-    expect(html.match(/Correct, and useless here/g)).toHaveLength(3);
+  it('shows the three signals that were correct and useless, and says so once', () => {
+    // The verdict used to be stamped under each of the three cards. Three copies of one sentence
+    // is one fact written three times, which is the verbosity the owner kept calling out.
+    expect(html.match(/correct/gi) ?? []).toHaveLength(1);
+    expect(html).toContain('All three correct. All three useless here.');
     expect(html).toContain('Job status');
     expect(html).toContain('Rows returned');
-    expect(html).toContain('Null rate on price');
+    expect(html).toContain('Prices missing');
+  });
+
+  it('keeps machine ids off the page a person reads', () => {
+    // Arena's own frame spec: no collector ids, no drift charts, no heal log visible. A reader has
+    // nothing to do with `c_msz0s7tt1xi6d8igif`, and the claim it served is a number now.
+    expect(html).not.toMatch(/c_[a-z0-9]{12,}/);
   });
 
   it('holds both captures in the page and switches between them with CSS alone', () => {

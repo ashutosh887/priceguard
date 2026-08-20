@@ -29,8 +29,8 @@ import {
   TableRowHeader,
   cn,
 } from '../ui/index.js';
-import { Band, Footnote, PageHead, renderPage } from '../shell.js';
-import type { CaptureFacts, HealView } from '../heal.js';
+import { Band, Disclosure, Footnote, PageHead, renderPage } from '../shell.js';
+import type { HealView } from '../heal.js';
 import type { LedgerView } from '../ledger.js';
 
 export function renderHeal(view: HealView, ledger: LedgerView | null = null): string {
@@ -43,11 +43,7 @@ export function renderHeal(view: HealView, ledger: LedgerView | null = null): st
     },
     <>
       <PageHead
-        kicker={
-          <>
-            18 August 2026 &middot; collector <code>{view.collectorId}</code>
-          </>
-        }
+        kicker={`One real break · ${view.minutesApart} minutes to repair it · zero rows lost`}
         title={`Nineteen confident rows, every price 100× too large`}
       >
         <p>
@@ -137,7 +133,7 @@ function Switcher({ view }: { view: HealView }) {
       sourceKind="Read from"
       source="examples/reliance-digital-capture*.json"
       title="The same capture, either side of one heal"
-      lede="Switch between the two. Every health signal the platform exposes reads the same on both sides; every price differs by two orders of magnitude."
+      lede="Every health signal the platform exposes reads the same on both sides. Only the price moved."
     >
       <div>
         <input
@@ -169,25 +165,24 @@ function Switcher({ view }: { view: HealView }) {
             Health signals · unchanged by the switch
           </p>
           <div className="grid gap-4 sm:grid-cols-3">
-            <Signal
-              label="Job status"
-              value="ready"
-              note="The platform reported the run a success, because it was one."
-            />
+            <Signal label="Job status" value="ready" note="The run was a success." />
             <Signal
               label="Rows returned"
               both={[
                 `${view.before.rowCount} of ${view.before.rowCount}`,
                 `${view.after.rowCount} of ${view.after.rowCount}`,
               ]}
-              note="Exactly on baseline. Nothing dropped out."
+              note="Exactly on baseline."
             />
             <Signal
-              label="Null rate on price"
-              both={[nullRate(view.before), nullRate(view.after)]}
-              note={`${view.before.nullPrices} of ${view.before.rowCount} prices missing. Nothing for a null-rate rule to see.`}
+              label="Prices missing"
+              both={[String(view.before.nullPrices), String(view.after.nullPrices)]}
+              note={`Of ${view.before.rowCount}.`}
             />
           </div>
+          <p className="text-danger-ink mt-3 text-[0.8125rem] font-medium">
+            All three correct. All three useless here.
+          </p>
 
           <div className="mt-6">
             <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
@@ -206,14 +201,27 @@ function Switcher({ view }: { view: HealView }) {
                 </span>
               </p>
             </div>
-            <DiffTable view={view} />
+            <DiffTable view={view} limit={4} />
+            <Disclosure
+              className="mt-3"
+              label={`The other ${view.rows.length - 4} rows, before and after the heal`}
+              summary={
+                <span className="disc-price text-muted-foreground text-[0.8125rem]">
+                  The other {view.rows.length - 4} rows, all the same shape{' '}
+                  <span className="disc-mark inline-block">⌄</span>
+                </span>
+              }
+            >
+              <div className="font-sans">
+                <DiffTable view={view} skip={4} />
+              </div>
+            </Disclosure>
           </div>
         </div>
 
         <Footnote>
-          Before: <code>{view.before.file}</code>, captured {view.before.capturedAt}. After:{' '}
-          <code>{view.after.file}</code>, captured {view.after.capturedAt}. Same collector id in
-          both; row count, null count and currency identical on both sides.
+          Both captures committed unedited under <code>examples/</code>, ten minutes apart. Row
+          count, null count and currency are identical on both sides.
         </Footnote>
       </div>
     </Band>
@@ -245,12 +253,21 @@ function Signal({
         )}
       </p>
       <p className="text-muted-foreground mt-1.5 text-xs">{note}</p>
-      <p className="text-danger-ink mt-3 text-xs font-semibold">Correct, and useless here</p>
+
     </Card>
   );
 }
 
-function DiffTable({ view }: { view: HealView }) {
+/**
+ * The rows, before and after.
+ *
+ * Nineteen rows every one of which reads "100x too large" is one fact written nineteen times. Four
+ * of them plus the two extremes make the point on the page; `skip` renders the rest inside a
+ * disclosure so the evidence is still all there, without nineteen lines of the same sentence.
+ */
+function DiffTable({ view, limit, skip = 0 }: { view: HealView; limit?: number; skip?: number }) {
+  const rows = view.rows.slice(skip, limit === undefined ? undefined : skip + limit);
+  const showExtremes = skip === 0;
   const priceCell = (before: number | null, after: number | null) => (
     <>
       <span data-when={BEFORE} className="text-danger-ink font-medium">
@@ -283,7 +300,7 @@ function DiffTable({ view }: { view: HealView }) {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {view.rows.map((row) => (
+          {rows.map((row) => (
             <TableRow key={row.name}>
               <TableRowHeader className="text-[0.8125rem] font-medium">{row.name}</TableRowHeader>
               <TableCell
@@ -301,6 +318,8 @@ function DiffTable({ view }: { view: HealView }) {
               </TableCell>
             </TableRow>
           ))}
+          {!showExtremes ? null : (
+          <>
           <TableRow className="totals-row">
             <TableRowHeader className="text-[0.8125rem] font-medium">
               Lowest price in the capture
@@ -319,6 +338,8 @@ function DiffTable({ view }: { view: HealView }) {
             </TableCell>
             <TableCell />
           </TableRow>
+          </>
+          )}
         </TableBody>
       </Table>
     </>
@@ -397,10 +418,6 @@ function Sequence({ view }: { view: HealView }) {
       ))}
     </ol>
   );
-}
-
-function nullRate(facts: CaptureFacts): string {
-  return `${Math.round((facts.nullPrices / Math.max(facts.rowCount, 1)) * 100)}%`;
 }
 
 function clock(iso: string): string {

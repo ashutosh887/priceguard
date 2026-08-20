@@ -2,7 +2,7 @@
 [1mpreflight[0m [2m. Would this repo survive being handed to a judge right now?[0m
 
   [32mpass[0m  No credential is tracked by git
-        [2mscanned 222 tracked text files[0m
+        [2mscanned 223 tracked text files[0m
         [2mexempt as declared counterexamples: tests/preflight.test.ts[0m
   [32mpass[0m  The internal docs/ folder is not tracked
         [2m0 tracked paths under docs/[0m
@@ -22,7 +22,7 @@
         [2mevery reference outside the archive is type-only or dynamically loaded[0m
         [2mexempt as declared counterexamples: tests/preflight.test.ts[0m
   [32mpass[0m  Nothing reachable from `npm run build` imports the archive
-        [2m76 modules reachable from src/cli/site.ts, none under src/archive/[0m
+        [2m77 modules reachable from src/cli/site.ts, none under src/archive/[0m
   [32mpass[0m  Every `npm run` command in the README exists in package.json
         [2m17 commands named, all present[0m
   [32mpass[0m  Every reference pins @brightdata/cli@0.3.5
@@ -39,9 +39,9 @@
         [2m<!-- DEMO_VIDEO_URL --> is still unfilled[0m
         [1m→[0m Fill it or delete the sentence around it. CLAUDE.md makes this a submission gate: it must return nothing before you submit.
   [32mpass[0m  The test count in the README matches the suite
-        [2mREADME says 965 tests, and so does `npm test`[0m
+        [2mREADME says 967 tests, and so does `npm test`[0m
   [32mpass[0m  Committed transcripts still say what the commands say
-        [2mevery transcript count agrees with the 965-test suite[0m
+        [2mevery transcript count agrees with the 967-test suite[0m
 
 [33m[1m1 weak[0m, nothing disqualifying. Fix before submitting, not before committing.
 

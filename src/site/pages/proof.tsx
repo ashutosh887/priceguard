@@ -296,6 +296,19 @@ function RealBlock({ real }: { real: RealCorpusInput }) {
   );
 }
 
+const MONTHS = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+] as const;
+
+/** `wayback-2022-01` is a snapshot id. A reader wants "January 2022". */
+function monthName(snapshotId: string | null | undefined): string {
+  if (snapshotId === null || snapshotId === undefined) return 'never';
+  const match = /(\d{4})-(\d{2})$/.exec(snapshotId);
+  if (match === null) return snapshotId;
+  return `${MONTHS[Number(match[2]) - 1] ?? match[2]} ${match[1]}`;
+}
+
 /** The month the ground truth first says break: where the rule is drawn. */
 function firstBreakMonth(real: RealCorpusInput): string {
   const step = real.report.policies.rolling.steps.find((entry) => entry.expectBreak);
@@ -402,8 +415,8 @@ function Policy({
           </ScoreLine>
         )}
       </CardContent>
-      <CardFooter className="font-mono text-[0.6875rem]">
-        first detection {result.firstDetection[claimName] ?? 'never'}
+      <CardFooter className="text-[0.6875rem]">
+        first caught {monthName(result.firstDetection[claimName])}
       </CardFooter>
     </Card>
   );
