@@ -23,8 +23,15 @@ export interface CommandDoc {
   transcript: string;
   /** What the transcript is, "captured output" or "the built-in help". */
   note: string;
-  /** Exit-code contract, where the command has one worth knowing. */
+  /**
+   * Exit-code contract, where the command has one worth knowing.
+   *
+   * Omitted for the three `--help` transcripts: their own output already ends with the exit codes,
+   * and printing them again underneath said the same sentence twice on the live page.
+   */
   exits?: string | undefined;
+  /** Open on load. One command per page at most. */
+  open?: boolean | undefined;
 }
 
 export interface CommandGroup {
@@ -51,7 +58,12 @@ export function renderCli(input: CliPageInput): string {
       current: 'cli',
     },
     <>
-      <PageHead kicker="Zero runtime dependencies · nine commands" title="Run it yourself">
+      <PageHead
+        kicker={`Zero runtime dependencies · ${
+          1 + input.groups.reduce((sum, group) => sum + group.commands.length, 0)
+        } commands`}
+        title="Run it yourself"
+      >
         <p>
           A pair of numbers that can only be read on a slide is not evidence. Every command below
           runs on a fresh clone against committed captures. No API key, no network, nothing to
@@ -96,7 +108,12 @@ function Command({ doc }: { doc: CommandDoc }) {
         html={doc.what}
         className="text-muted-foreground mt-1 mb-3 max-w-[86ch] text-[0.8125rem]"
       />
-      <Terminal command={doc.command} note={doc.note} html={ansiToHtml(doc.transcript)} />
+      <Terminal
+        command={doc.command}
+        note={doc.note}
+        html={ansiToHtml(doc.transcript)}
+        open={doc.open}
+      />
       {doc.exits === undefined ? null : <Footnote>{doc.exits}</Footnote>}
     </article>
   );

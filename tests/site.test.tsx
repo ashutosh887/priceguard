@@ -783,8 +783,14 @@ describe('the run-it page', () => {
     expect(html).toContain('<span class="a-b a-red">FIRED</span>');
   });
 
-  it('makes long output scroll inside its own box, reachable by keyboard', () => {
-    expect(html).toContain('tabindex="0"');
+  it('never puts a vertical scroller inside a transcript', () => {
+    // Ten commands used to mean ten fixed-height boxes with ten scrollbars, and a reader had to
+    // fight each one to reach the output they came for. Each is a disclosure now: the page grows.
+    expect(html).not.toMatch(/max-h-\[[^\]]+\][^"]*overflow-auto/);
+    expect(html).not.toContain('overflow-auto');
+    expect(html).toContain('<details class="tx surface"');
+    // Wide output still scrolls in its own <pre>, or the whole document would scroll sideways.
+    expect(html).toContain('overflow-x-auto');
   });
 
   it('carries the group precondition and the exit codes', () => {

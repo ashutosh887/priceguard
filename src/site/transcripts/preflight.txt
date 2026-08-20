@@ -1,5 +1,5 @@
 
-[1mpreflight[0m [2m— would this repo survive being handed to a judge right now?[0m
+[1mpreflight[0m [2m. Would this repo survive being handed to a judge right now?[0m
 
   [32mpass[0m  No credential is tracked by git
         [2mscanned 217 tracked text files[0m
@@ -26,7 +26,7 @@
   [32mpass[0m  Every `npm run` command in the README exists in package.json
         [2m17 commands named, all present[0m
   [32mpass[0m  Every reference pins @brightdata/cli@0.3.5
-        [2m15 references, all @0.3.5[0m
+        [2m14 references, all @0.3.5[0m
         [2mexempt as declared counterexamples: tests/preflight.test.ts[0m
   [32mpass[0m  No code path uses --legacy-output
         [2m0 occurrences under src/[0m
@@ -38,9 +38,8 @@
   [33mwarn[0m  No unfilled placeholder is left in the README
         [2m<!-- DEMO_VIDEO_URL --> is still unfilled[0m
         [1m→[0m Fill it or delete the sentence around it. CLAUDE.md makes this a submission gate: it must return nothing before you submit.
-  [33mwarn[0m  The test count in the README matches the suite
-        [2mREADME says 870 tests; `npm test` runs 954[0m
-        [1m→[0m Say 954. It is the easiest number in the document for a judge to check.
+  [32mpass[0m  The test count in the README matches the suite
+        [2mREADME says 954 tests, and so does `npm test`[0m
 
-[33m[1m2 weak[0m — nothing disqualifying. Fix before submitting, not before committing.
+[33m[1m1 weak[0m, nothing disqualifying. Fix before submitting, not before committing.
 

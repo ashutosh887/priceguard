@@ -755,6 +755,43 @@ export function theReadmeTestCountMatchesTheSuite(facts: RepoFacts): CheckResult
         `Say ${facts.testCount}. It is the easiest number in the document for a judge to check.`);
 }
 
+/**
+ * A committed transcript still says what the command says.
+ *
+ * These are hand-captured `.txt` files rendered verbatim on `/cli`, which means they are the one
+ * artifact on the site that can silently stop being true. On 20 Aug the committed preflight
+ * transcript was still telling every visitor that the README claimed 870 tests against a suite of
+ * 954, so the deployed page reported a failure the repository had already fixed, in a section whose
+ * whole purpose is to prove the numbers reproduce.
+ *
+ * That is exactly the defect this project exists to catch, in this project. So it is a check:
+ * anything in a transcript that looks like a test count has to match the suite, and
+ * `scripts/capture-transcripts.sh` is how you make it match again.
+ */
+export function transcriptsMatchTheSuite(facts: RepoFacts): CheckResult {
+  const id = 'transcripts';
+  const title = 'Committed transcripts still say what the commands say';
+  const shape = /\b(\d{2,5})\s+(?:tests?|passed)\b|\btests?\s+(\d{2,5})\s+passed\b/gi;
+  const stale: string[] = [];
+
+  for (const [file, text] of facts.trackedText) {
+    if (!file.startsWith('src/site/transcripts/')) continue;
+    for (const match of text.matchAll(shape)) {
+      const found = Number(match[1] ?? match[2]);
+      if (Number.isNaN(found) || found === facts.testCount) continue;
+      stale.push(`${file} reports ${found} tests; \`npm test\` runs ${facts.testCount}`);
+    }
+  }
+
+  if (facts.testCount === 0) {
+    return pass(id, title, 'weak', ['no test count available to compare against']);
+  }
+  return stale.length === 0
+    ? pass(id, title, 'weak', [`every transcript count agrees with the ${facts.testCount}-test suite`])
+    : fail(id, title, 'weak', [...new Set(stale)],
+        'Run `./scripts/capture-transcripts.sh` and commit the .txt files. A transcript is the one thing on the site that can quietly stop being true.');
+}
+
 /** Every check, in the order the runner reports them: disqualifying concerns first. */
 export const ALL_CHECKS = [
   noSecretIsTracked,
@@ -773,6 +810,7 @@ export const ALL_CHECKS = [
   headlineNumberIsReproducible,
   noReadmePlaceholderIsUnfilled,
   theReadmeTestCountMatchesTheSuite,
+  transcriptsMatchTheSuite,
 ] as const satisfies ReadonlyArray<(facts: RepoFacts) => CheckResult>;
 
 export function runPreflight(facts: RepoFacts): PreflightReport {

@@ -9,7 +9,7 @@ Usage: npm run heal -- [options]
                          (still capped at 1000 chars)
   --max-page-loads <n>   refuse to start if the loop could bill more than this
   --timeout <n>          polling timeout in seconds; a heal runs into the minutes
-  --force                heal even though the watcher is quiet — you are paying to
+  --force                heal even though the watcher is quiet, you are paying to
                          repair something nothing has reported as broken
   --auto-approve         skip the gate. Costs you the diff entirely: the platform
                          attaches preview_result only to an awaiting_approval envelope

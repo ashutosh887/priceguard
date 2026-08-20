@@ -446,37 +446,60 @@ export function Surface({
 /**
  * One command, and the bytes it actually printed.
  *
- * The transcripts are captured output, escape codes and all, see `src/site/ansi.ts`. The `$`
- * sits in its own element and is unselectable, so a reader can drag the line and paste it
- * without editing out a prompt they never typed. Long output scrolls inside the box, and the box
- * is focusable so it scrolls from the keyboard too.
+ * The transcripts are captured output, escape codes and all, by
+ * `scripts/capture-transcripts.sh`. See `src/site/ansi.ts`.
+ *
+ * **Nothing scrolls inside this.** Every block used to be a fixed-height box with its own
+ * scrollbar, so a page of ten commands was ten independent scrollers and a reader had to fight
+ * each one to see the output they came for. It is a `<details>` now: ten command lines you can
+ * scan, and the one you care about opens in flow and takes whatever height it needs. The most
+ * useful command on the page is open to begin with; the rest are one click.
+ *
+ * The `$` sits in its own element and is unselectable, so a reader can drag the line and paste it
+ * without editing out a prompt they never typed.
  */
 export function Terminal({
   command,
   note,
   html,
+  open,
 }: {
   command: string;
   note: string;
   html: string;
+  /** Open on load. Reserved for the one command a first-time reader should see running. */
+  open?: boolean | undefined;
 }) {
+  const lines = html.split('\n').length;
   return (
-    <div className="bg-muted/40 overflow-hidden rounded-xl">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-5 gap-y-1 px-3.5 pt-2.5 pb-1">
-        <p className="min-w-0">
+    <details className="tx surface" open={open}>
+      <summary className="surface-bar">
+        <span className="surface-dots" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </span>
+        <code className="truncate text-[0.75rem] font-semibold">
           <span aria-hidden="true" className="text-muted-foreground mr-1.5 select-none">
             $
           </span>
-          <code className="text-[0.78125rem] font-semibold break-words">{command}</code>
-        </p>
-        <span className="text-muted-foreground text-[0.6875rem]">{note}</span>
-      </div>
+          {command}
+        </code>
+        <span className="ml-auto flex flex-none items-center gap-2">
+          <span className="hidden sm:inline">{note}</span>
+          <span className="tx-mark" aria-hidden="true">
+            ⌄
+          </span>
+          <span className="sr-only">
+            {lines} lines of output
+          </span>
+        </span>
+      </summary>
       <pre
-        tabIndex={0}
-        className="m-0 max-h-[26rem] overflow-auto p-3.5 text-[0.71875rem] leading-[1.55]"
+        className="m-0 overflow-x-auto p-4 text-[0.71875rem] leading-[1.55]"
         dangerouslySetInnerHTML={{ __html: html }}
       />
-    </div>
+    </details>
   );
 }
 

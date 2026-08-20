@@ -54,6 +54,7 @@ import {
   STYLESHEET_FILE,
 } from '../site/index.js';
 import type { CaptureRow, CommandDoc, CommandGroup, HealView } from '../site/index.js';
+import { ALL_CHECKS } from '../preflight/index.js';
 import { repoRoot } from './paths.js';
 
 const USAGE = `
@@ -418,6 +419,7 @@ async function loadCommands(): Promise<{ install: CommandDoc; groups: CommandGro
           every mutation id available.`,
           transcript: watchBreak,
           note: 'captured output · three collectors, four watchers, one staged break',
+          open: true,
           exits: 'Exit codes: 0 quiet · 1 extraction break, heal it · 2 bad input · 3 implausible value, look first · 4 this capture repeats the last one, check what the URL is serving. Nightly cron uses the exit code.',
         },
         {
@@ -453,7 +455,7 @@ async function loadCommands(): Promise<{ install: CommandDoc; groups: CommandGro
         {
           command: 'npm run preflight',
           title: "Check the repository's own precautions",
-          what: `Nine checks that encode the mistakes this project already made: no credential tracked
+          what: `${ALL_CHECKS.length} checks that encode the mistakes this project already made: no credential tracked
           by git, the internal <code>docs/</code> folder untracked, the fixtures a measured claim rests
           on actually present, and, because two internal transcriptions of it were both subtly wrong,
           the sponsor's quotation diffed byte-for-byte against the shipped package's own README.`,
@@ -477,7 +479,6 @@ async function loadCommands(): Promise<{ install: CommandDoc; groups: CommandGro
           nothing to fix.`,
           transcript: captureHelp,
           note: 'the built-in help',
-          exits: 'Exit codes: 0 ok · 1 nothing matched --only · 2 no API key configured.',
         },
         {
           command: 'npm run heal -- --collector c_msz0s7tt1xi6d8igif',
@@ -489,7 +490,6 @@ async function loadCommands(): Promise<{ install: CommandDoc; groups: CommandGro
           <code>--max-page-loads</code>. <a href="/heal">The repair that actually ran</a>.`,
           transcript: healHelp,
           note: 'the built-in help',
-          exits: 'Exit codes: 0 planned or healed · 1 rejected, not fixed, or failed · 2 bad input or refused.',
         },
         {
           command: 'npm run import',
@@ -498,7 +498,6 @@ async function loadCommands(): Promise<{ install: CommandDoc; groups: CommandGro
           them into the local store the watchers and the board read. Spends nothing; needs no key.`,
           transcript: importHelp,
           note: 'the built-in help',
-          exits: 'Exit codes: 0 ok · 2 bad input.',
         },
       ],
     },

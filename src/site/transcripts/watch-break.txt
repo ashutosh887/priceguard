@@ -1,23 +1,22 @@
 
-[33m  staged break: [1mrows-halved[0m[33m — one retailer's rows disappear entirely[0m
+[33m  staged break: [1mrows-halved[0m[33m, one retailer's rows disappear entirely[0m
 [2m  Applied to the newest capture before either watcher reads it. Both see the same rows.[0m
 
 [1m  c_msz0s41t1e9x7iko4o[0m
   [2msnapshot run-2026-08-18T18-58-49-643Z~rows-halved · captured 2026-08-18T18:58:49.643Z · status ready · 0 rows · no baseline yet[0m
-  [2mbaseline no nights from this disk — nothing to compare tonight against[0m
+  [2mbaseline no nights from this disk, nothing to compare tonight against[0m
 
   [1mstatus-polling[0m                            [1mrow-drift[0m
   ──────────────────────────────────────    ──────────────────────────────────────
   [32mquiet[0m                                     [31m[1mFIRED[0m
                                             
-  [2mstatus: ready[0m                             zero rows on a ready snapshot — the
-  [2merrorCode: —[0m                              run reported success and returned
-  [2merrorMessage: —[0m                           nothing
-                                            
+  [2mstatus: ready[0m                             zero rows on a ready snapshot. The run
+  [2merrorCode: —[0m                              reported success and returned nothing
+  [2merrorMessage: —[0m                           
                                             [2mstatus: ready[0m
                                             [2merrorCode: —[0m
                                             [2mrowCount: 0[0m
-                                            [2mbaseline: none — not enough history to[0m
+                                            [2mbaseline: none, not enough history to[0m
                                             [2mcompare against[0m
 
   [31m[1mThe job reported healthy. The extraction did not.[0m This is the case status polling cannot see.
@@ -33,25 +32,24 @@
   ────────────────────────────────────────────────────────────────────────────
   [32mfresh[0m
 
-  [2mstatus: ready  ·  rowCount: 0  ·  priorCapture: none — nothing was captured[0m
+  [2mstatus: ready  ·  rowCount: 0  ·  priorCapture: none. Nothing was captured[0m
   [2mbefore this[0m
 
 [1m  c_msz0s665f574kacpo[0m
   [2msnapshot run-2026-08-18T19-00-42-066Z~rows-halved · captured 2026-08-18T19:00:42.066Z · status ready · 0 rows · no baseline yet[0m
-  [2mbaseline no nights from this disk — nothing to compare tonight against[0m
+  [2mbaseline no nights from this disk, nothing to compare tonight against[0m
 
   [1mstatus-polling[0m                            [1mrow-drift[0m
   ──────────────────────────────────────    ──────────────────────────────────────
   [32mquiet[0m                                     [31m[1mFIRED[0m
                                             
-  [2mstatus: ready[0m                             zero rows on a ready snapshot — the
-  [2merrorCode: —[0m                              run reported success and returned
-  [2merrorMessage: —[0m                           nothing
-                                            
+  [2mstatus: ready[0m                             zero rows on a ready snapshot. The run
+  [2merrorCode: —[0m                              reported success and returned nothing
+  [2merrorMessage: —[0m                           
                                             [2mstatus: ready[0m
                                             [2merrorCode: —[0m
                                             [2mrowCount: 0[0m
-                                            [2mbaseline: none — not enough history to[0m
+                                            [2mbaseline: none, not enough history to[0m
                                             [2mcompare against[0m
 
   [31m[1mThe job reported healthy. The extraction did not.[0m This is the case status polling cannot see.
@@ -67,7 +65,7 @@
   ────────────────────────────────────────────────────────────────────────────
   [32mfresh[0m
 
-  [2mstatus: ready  ·  rowCount: 0  ·  priorCapture: none — nothing was captured[0m
+  [2mstatus: ready  ·  rowCount: 0  ·  priorCapture: none. Nothing was captured[0m
   [2mbefore this[0m
 
 [1m  c_msz0s7tt1xi6d8igif[0m
@@ -78,10 +76,9 @@
   ──────────────────────────────────────    ──────────────────────────────────────
   [32mquiet[0m                                     [31m[1mFIRED[0m
                                             
-  [2mstatus: ready[0m                             zero rows on a ready snapshot — the
-  [2merrorCode: —[0m                              run reported success and returned
-  [2merrorMessage: —[0m                           nothing
-                                            
+  [2mstatus: ready[0m                             zero rows on a ready snapshot. The run
+  [2merrorCode: —[0m                              reported success and returned nothing
+  [2merrorMessage: —[0m                           
                                             [2mstatus: ready[0m
                                             [2merrorCode: —[0m
                                             [2mrowCount: 0[0m
@@ -105,5 +102,5 @@
 
   [2mstatus: ready  ·  rowCount: 0  ·  priorCapture: run-2026-08-18T19-00-14-545Z[0m
   [2m·  priorCapturedAt: 2026-08-18T19:00:14.545Z  ·  hoursSincePrior: 0.2  · [0m
-  [2mrowsCompared: no — 0 rows < 8[0m
+  [2mrowsCompared: no, 0 rows < 8[0m
 

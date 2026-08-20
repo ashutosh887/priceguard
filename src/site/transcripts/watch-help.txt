@@ -4,7 +4,7 @@ Usage: npm run watch:once -- [options]
                           Every watcher gets the identical mutated snapshot, and the id is
                           named on screen so nobody mistakes it for something the site did.
   --schema <file>         measure a domain declared in a JSON schema file instead of this
-                          price board — see schemas/README.md. Rows are then read as opaque
+                          price board, see schemas/README.md. Rows are then read as opaque
                           JSON and the schema's paths are the only claim about their shape,
                           so this also works on a collector this repo has never seen.
   --archive               compute the baseline from the MongoDB archive instead of this
