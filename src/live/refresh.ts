@@ -13,7 +13,11 @@
  * were taken.
  */
 
-import { projectBoard } from '../board/index.js';
+// Straight from the projection, not through `../board/index.js`. The barrel re-exports
+// `renderBoard`, which imports the site's page components, which pulled the entire static-site
+// renderer into a serverless function and failed to resolve there. An endpoint should import the
+// one function it calls.
+import { projectBoard } from '../board/project.js';
 import type { BoardView } from '../board/types.js';
 import type { Snapshot } from '../core/types.js';
 import { openArchive, readLock, REFRESH_INTERVAL_MS, takeRefreshLock } from './status.js';
