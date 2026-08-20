@@ -30,7 +30,7 @@ import {
   CardTitle,
   cn,
 } from '../ui/index.js';
-import { Band, Footnote, Surface, renderPage } from '../shell.js';
+import { Band, Footnote, RepoPath, Surface, renderPage } from '../shell.js';
 import type { HealView } from '../heal.js';
 import type { RealCorpusInput } from './proof.js';
 
@@ -153,7 +153,10 @@ function TheBoard({ input }: { input: LandingInput }) {
   return (
     <section className="mt-14">
       {board.synthetic ? <SyntheticWarning view={board} /> : null}
-      <Surface path="priceguard / board" meta={`${board.totals.cells} committed prices`}>
+      <Surface
+        path={`${board.rows.length} laptop SKUs · three Indian retailers`}
+        meta={`${board.totals.fresh} of ${board.totals.cells} prices confirmed by the last run`}
+      >
         <BoardPreview view={board} count={input.previewRows} />
       </Surface>
       <p className="text-muted-foreground mt-4 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 text-[0.8125rem]">

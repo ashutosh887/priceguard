@@ -1,0 +1,213 @@
+{
+  "snapshotId": "run-2026-08-20T13-04-05-562Z",
+  "collectorId": "c_msz0s665f574kacpo",
+  "capturedAt": "2026-08-20T13:04:05.562Z",
+  "status": "ready",
+  "rows": [
+    {
+      "sku": "apple-macbook-air-m5-13-16gb-512gb-midnight",
+      "retailer": "vijay_sales",
+      "url": "https://www.vijaysales.com/p/P258888/258887/apple-macbook-air-m5-chip-16gb-ram-512gb-ssd-13-liquid-retina-display-10-core-cpu-and-8-core-gpu-midnight-mdhe4hn-a",
+      "title": "Apple MacBook Air M5 Chip (16GB RAM/ 512GB SSD/ 13\" Liquid Retina Display/ 10 core CPU and 8 core GPU/ Midnight) - MDHE4HN/A",
+      "price": 142490,
+      "listPrice": 149900,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "hp-victus-15-fa2508tx",
+      "retailer": "vijay_sales",
+      "url": "https://www.vijaysales.com/p/257086/hp-victus-gaming-laptop-intel-core-5-24gb-ram-512gb-ssd-15-6-inch-39-62-cm-fhd-display-6gb-nvidia-geforce-rtx-4050-graphics-windows-11-ms-office-15-fa2508tx",
+      "title": null,
+      "price": 112999,
+      "listPrice": 173698,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "hp-omen-16-am0241tx",
+      "retailer": "vijay_sales",
+      "url": "https://www.vijaysales.com/p/243964/hp-omen-gaming-laptop-14th-gen-intel-core-i7-24gb-ram-1tb-ssd-16-inch-40-6-cm-diagonal-display-8gb-nvidia-geforce-rtx-5050-graphics-windows-11-ms-office-16-am0241tx",
+      "title": null,
+      "price": 144999,
+      "listPrice": 162900,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "apple-macbook-air-m5-13-16gb-1tb-midnight",
+      "retailer": "vijay_sales",
+      "url": "https://www.vijaysales.com/p/P258892/258891/apple-macbook-air-m5-chip-16gb-ram-1tb-ssd-13-liquid-retina-display-10-core-cpu-and-10-core-gpu-midnight-mdhf4hn-a",
+      "title": "Apple MacBook Air M5 Chip (16GB RAM/ 1TB SSD/ 13\" Liquid Retina Display/ 10 core CPU and 10 core GPU/ Midnight) - MDHF4HN/A",
+      "price": 185900,
+      "listPrice": 185900,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "hp-victus-15-fa2316tx",
+      "retailer": "vijay_sales",
+      "url": "https://www.vijaysales.com/p/251010/hp-victus-gaming-laptop-14th-gen-intel-core-i5-24gb-ram-512gb-ssd-15-6-inch-39-62-cm-fhd-display-6gb-nvidia-geforce-rtx-3050-graphics-windows-11-ms-office-15-fa2316tx",
+      "title": null,
+      "price": 106499,
+      "listPrice": 106499,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "hp-omnibook-x-flip-14-fm0119tu",
+      "retailer": "vijay_sales",
+      "url": "https://www.vijaysales.com/p/258494/hp-omnibook-x-flip-2-in-1-laptop-intel-core-ultra-5-16gb-ram-512gb-ssd-14-inch-35-56-cm-2k-oled-display-with-touchscreen-intel-arc-130v-graphics-windows-11-ms-office-14-fm0119tu",
+      "title": null,
+      "price": 117999,
+      "listPrice": 182000,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "apple-macbook-pro-m5-14-16gb-1tb-silver",
+      "retailer": "vijay_sales",
+      "url": "https://www.vijaysales.com/p/258918/apple-macbook-pro-m5-chip-16gb-ram-1tb-ssd-14-35-56-cm-liquid-retina-xdr-display-10-core-cpu-10-core-gpu-macos-silver-mde54hn-a",
+      "title": null,
+      "price": 239900,
+      "listPrice": 239900,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "apple-macbook-air-m5-13-16gb-512gb-silver",
+      "retailer": "vijay_sales",
+      "url": "https://www.vijaysales.com/p/P258888/258885/apple-macbook-air-m5-chip-16gb-ram-512gb-ssd-13-inch-liquid-retina-display-10-core-cpu-and-8-core-gpu-macos-silver-mdh74hn-a",
+      "title": "Apple MacBook Air M5 Chip (16GB RAM/ 512GB SSD/ 13 Inch Liquid Retina Display/ 10-core CPU and 8-core GPU/ macOS/ Silver) - MDH74HN/A",
+      "price": 142490,
+      "listPrice": 149900,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "lenovo-yoga-7-14iml9",
+      "retailer": "vijay_sales",
+      "url": "https://www.vijaysales.com/p/240679/lenovo-yoga-7-2-in-1-14iml9-laptop-intel-core-ultra-5-125h-16gb-lpddr5x-ram-512gb-ssd-14-inch-35-56-cm-oled-10-point-multi-touch-display-intel-arc-graphics-windows-11-ms-office-83dj00ftin",
+      "title": null,
+      "price": 99999,
+      "listPrice": 125890,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "apple-macbook-air-m5-15-16gb-512gb-midnight",
+      "retailer": "vijay_sales",
+      "url": "https://www.vijaysales.com/p/P258900/258899/apple-macbook-air-m5-chip-16gb-ram-512gb-ssd-15-liquid-retina-display-10-core-cpu-and-10-core-gpu-midnight-mdvh4hn-a",
+      "title": "Apple MacBook Air M5 Chip (16GB RAM/ 512GB SSD/ 15\" Liquid Retina Display/ 10 core CPU and 10 core GPU/ Midnight) - MDVH4HN/A",
+      "price": 167390,
+      "listPrice": 179900,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "hp-omen-hyperx-15-ga0005tx",
+      "retailer": "vijay_sales",
+      "url": "https://www.vijaysales.com/p/258691/hp-hyperx-omen-gaming-laptop-14th-gen-intel-core-i7-24gb-ram-1tb-ssd-15-3-inch-38-86-cm-diagonal-2-5k-display-8gb-nvidia-geforce-rtx-5060-graphics-windows-11-15-ga0005tx",
+      "title": null,
+      "price": 175990,
+      "listPrice": 272381,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "hp-victus-15-fb3124ax",
+      "retailer": "vijay_sales",
+      "url": "https://www.vijaysales.com/p/251009/hp-victus-gaming-laptop-amd-ryzen-7-16gb-ram-512gb-ssd-15-6-inch-39-62-cm-fhd-display-6gb-nvidia-geforce-rtx-4050-graphics-windows-11-15-fb3124ax",
+      "title": null,
+      "price": 85999,
+      "listPrice": 100019,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "apple-macbook-pro-m5-14-16gb-1tb-space-black",
+      "retailer": "vijay_sales",
+      "url": "https://www.vijaysales.com/p/P258917/258917/apple-macbook-pro-m5-chip-16gb-ram-1tb-ssd-14-inch-35-56-cm-liquid-retina-xdr-display-10-core-cpu-10-core-gpu-space-black-mde14hn-a",
+      "title": "Apple MacBook Pro M5 Chip (16GB RAM/ 1TB SSD/ 14 inch (35.56 cm) Liquid Retina XDR Display/ 10-core CPU/ 10-core GPU/ Space Black) - MDE14HN/A",
+      "price": 223500,
+      "listPrice": 239900,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "apple-macbook-air-m5-13-16gb-512gb-sky-blue",
+      "retailer": "vijay_sales",
+      "url": "https://www.vijaysales.com/p/P258888/258888/apple-macbook-air-m5-chip-16gb-ram-512gb-ssd-13-liquid-retina-display-10-core-cpu-and-8-core-gpu-sky-blue-mdhh4hn-a",
+      "title": "Apple MacBook Air M5 Chip (16GB RAM/ 512GB SSD/ 13\" Liquid Retina Display/ 10 core CPU and 8 core GPU/ Sky Blue) - MDHH4HN/A",
+      "price": 142490,
+      "listPrice": 149900,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "asus-vivobook-s14-s5406sa-qd098ws",
+      "retailer": "vijay_sales",
+      "url": "https://www.vijaysales.com/p/255573/asus-vivobook-s-14-oled-laptop-intel-core-ultra-5-16-gb-ram-512gb-ssd-14-inch-35-56-cm-fhd-display-intel-arc-graphics-windows-11-ms-office-copilot-pc-s5406sa-qd098ws",
+      "title": null,
+      "price": 81990,
+      "listPrice": 128990,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "asus-vivobook-14-m1407ka-ly131ws",
+      "retailer": "vijay_sales",
+      "url": "https://www.vijaysales.com/p/255388/asus-vivobook-14-laptop-amd-ryzen-ai-5-16gb-ram-512gb-ssd-14-inch-35-56-cm-fhd-display-amd-radeon-graphics-windows-11-ms-office-m1407ka-ly131ws",
+      "title": null,
+      "price": 72990,
+      "listPrice": 81990,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "lenovo-loq-15iax9-i5-16gb-512gb",
+      "retailer": "vijay_sales",
+      "url": "https://www.vijaysales.com/p/236786/lenovo-loq-15iax9-gaming-laptop-12th-gen-core-i5-16gb-ram-512gb-ssd-15-6-inch-39-62-cm-6gb-rtxtm-3050-graphics-win-11-ms-office-83gs003qin",
+      "title": null,
+      "price": 91999,
+      "listPrice": 106000,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "hp-victus-15-fa2309tx",
+      "retailer": "vijay_sales",
+      "url": "https://www.vijaysales.com/p/243615/hp-victus-gaming-laptop-13th-gen-intel-core-i7-24gb-ram-1tb-ssd-15-6-inch-39-62-cm-fhd-display-8gb-nvidia-geforce-rtx-5050-graphics-windows-11-ms-office-15-fa2309tx",
+      "title": null,
+      "price": 119990,
+      "listPrice": 124000,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "apple-macbook-air-m5-15-16gb-512gb-silver",
+      "retailer": "vijay_sales",
+      "url": "https://www.vijaysales.com/p/P258900/258897/apple-macbook-air-m5-chip-16gb-ram-512gb-ssd-15-inch-liquid-retina-display-10-core-cpu-and-10-core-gpu-macos-silver-mdv94hn-a",
+      "title": "Apple MacBook Air M5 Chip (16GB RAM/ 512GB SSD/ 15 Inch Liquid Retina Display/ 10-core CPU and 10-core GPU/ macOS/ Silver) - MDV94HN/A",
+      "price": 167990,
+      "listPrice": 179900,
+      "currency": "INR",
+      "inStock": false
+    },
+    {
+      "sku": "hp-victus-15-fa2192tx",
+      "retailer": "vijay_sales",
+      "url": "https://www.vijaysales.com/p/240675/hp-victus-gaming-laptop-13th-gen-intel-core-i5-16gb-ddr4-ram-512gb-ssd-15-6-inch-39-6-cm-fhd-ips-display-4gb-nvidia-geforce-rtx-3050-graphics-windows-11-ms-office-15-fa2192tx",
+      "title": null,
+      "price": 75499,
+      "listPrice": 95000,
+      "currency": "INR",
+      "inStock": false
+    }
+  ],
+  "job": {
+    "pageLoads": null,
+    "errorCode": null,
+    "errorMessage": null
+  }
+}

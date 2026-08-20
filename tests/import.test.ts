@@ -274,32 +274,48 @@ describe('importCaptures from examples/', () => {
 describe('fixtures/live', () => {
   const LIVE = path.join(REPO_ROOT, 'fixtures/live');
 
-  it('holds the three real captures, committed because Bright Data expires results', async () => {
+  it('holds every real capture, committed because Bright Data expires results', async () => {
     const store = new SnapshotStore(LIVE);
 
-    const expected: Array<[string, number]> = [
+    // Row count per collector is fixed by the seed list and does not move between nights. The
+    // number of nights does move, and must: a baseline needs three of them, and the board cannot
+    // show an overnight price move until there are two. So this asserts the shape, not the count.
+    const rowsPerCollector: Array<[string, number]> = [
       [COLLECTORS.croma, 20],
       [COLLECTORS.reliance_digital, 19],
       [COLLECTORS.vijay_sales, 20],
     ];
 
-    for (const [collectorId, rows] of expected) {
+    for (const [collectorId, rows] of rowsPerCollector) {
       const snapshots = await store.list(collectorId);
-      expect(snapshots).toHaveLength(1);
-      expect(snapshots[0]?.collectorId).toBe(collectorId);
-      expect(snapshots[0]?.rows).toHaveLength(rows);
-      expect(snapshots[0]?.provenance).toBeUndefined(); // not generated, not mutated
+      expect(snapshots.length).toBeGreaterThanOrEqual(1);
+      for (const snapshot of snapshots) {
+        expect(snapshot.collectorId).toBe(collectorId);
+        expect(snapshot.rows).toHaveLength(rows);
+        expect(snapshot.provenance).toBeUndefined(); // not generated, not mutated
+      }
     }
   });
 
-  it('carries 59 real prices, the README headline, from the clone', async () => {
+  it('is in chronological order per collector, so a prior capture really is prior', async () => {
+    const store = new SnapshotStore(LIVE);
+    for (const collectorId of Object.values(COLLECTORS)) {
+      const times = (await store.list(collectorId)).map((s) => Date.parse(s.capturedAt));
+      expect(times).toEqual([...times].sort((a, b) => a - b));
+    }
+  });
+
+  it('carries a real price on the large majority of rows, from the clone', async () => {
     const store = new SnapshotStore(LIVE);
     const snapshots = (
       await Promise.all(Object.values(COLLECTORS).map((id) => store.list(id)))
     ).flat();
 
-    const priced = snapshots.flatMap((s) => s.rows).filter((r) => r.price !== null);
-    expect(priced).toHaveLength(59);
+    const rows = snapshots.flatMap((snapshot) => snapshot.rows);
+    const priced = rows.filter((row) => row.price !== null);
+    // Not an exact figure: a retailer that drops a price on a given night is an ordinary night,
+    // and pinning the total would make every capture a code change.
+    expect(priced.length / rows.length).toBeGreaterThan(0.9);
   });
 
   it('matches what the importer produces from examples/, byte for byte in the fields that matter', async () => {

@@ -335,12 +335,19 @@ describe('the page shell', () => {
       expect(html).not.toMatch(/<link[^>]+rel="stylesheet"[^>]+href="\s*(https?:)?\/\//i);
       expect(html).not.toContain('@import');
 
-      // Off-origin anchors are allowed and audited: only the repository, and never in a way that
-      // leaks where the reader came from.
+      // Off-origin anchors are allowed and audited. Two kinds only, and both are the point of
+      // their surface: this repository, so a printed provenance path can be opened, and the
+      // retailer listing a price was read off, so a buyer can go and look at it. Every one is
+      // `noreferrer`, and an outbound retailer link is `nofollow` as well.
       const anchors = [...html.matchAll(/<a\b[^>]*href="(https?:\/\/[^"]+)"[^>]*>/gi)];
+      expect(anchors.length).toBeGreaterThan(0);
+      const repo = /^https:\/\/github\.com\/ashutosh887\/priceguard(\/(blob|tree)\/main\/[\w./*-]+)?$/;
+      const listing = /^https:\/\/[a-z0-9.-]*(croma|reliancedigital|vijaysales|croma\.example|reliance_digital\.example|vijay_sales\.example)[a-z0-9.-]*\//;
       for (const [tag, url] of anchors) {
-        expect(url).toBe('https://github.com/ashutosh887/priceguard');
-        expect(tag).toContain('rel="noreferrer"');
+        expect(tag).toContain('rel="noreferrer');
+        if (repo.test(url)) continue;
+        expect(url).toMatch(listing);
+        expect(tag).toContain('nofollow');
       }
     }
   });

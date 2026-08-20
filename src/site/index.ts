@@ -39,7 +39,7 @@ export type { Scenario, ScenarioInput, ScenarioVerdict } from './scenarios.js';
 export { renderProof } from './pages/proof.js';
 export type { ProofBlock, ProofPageInput, RealCorpusInput } from './pages/proof.js';
 export { BoardGrid, BoardPreview, renderBoardGridMarkup, renderBoardPage, RETAILER_LABELS } from './pages/board.js';
-export type { BoardPageOptions } from './pages/board.js';
+export type { BoardPageOptions, RepairNote } from './pages/board.js';
 export {
   Band,
   Disclosure,
@@ -49,6 +49,8 @@ export {
   PAGE_FILES,
   PageHead,
   Rich,
+  RepoPath,
+  repoHref,
   StatStrip,
   Surface,
   Terminal,

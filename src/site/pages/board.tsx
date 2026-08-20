@@ -169,6 +169,12 @@ function byBrand(rows: readonly RowComparison[]): Array<{ brand: string; rows: R
 export interface BoardPageOptions {
   /** `npm run board` inlines the sheet; the deployed pages link it. */
   stylesheet?: Stylesheet | undefined;
+  /**
+   * The one real repair, attached to the retailer it happened to.
+   *
+   * Absent from `npm run board`, which has no reason to know about it, and supplied by the build.
+   */
+  repair?: RepairNote | undefined;
 }
 
 export function renderBoardPage(view: BoardView, options: BoardPageOptions = {}): string {
@@ -186,6 +192,12 @@ export function renderBoardPage(view: BoardView, options: BoardPageOptions = {})
     <>
       <Masthead view={view} rows={rows} />
       <Band
+        title="What changed overnight"
+        lede="The row a buyer answers first: one SKU, three competitors, and the one whose price moved since the last run."
+      >
+        <TheFrame view={view} rows={rows} repair={options.repair} />
+      </Band>
+      <Band
         sourceKind="Computed from"
         source={`${view.totals.cells} committed prices`}
         title="Where the gaps are"
@@ -195,14 +207,13 @@ export function renderBoardPage(view: BoardView, options: BoardPageOptions = {})
       </Band>
       <Band
         sourceKind="Read from"
-        source={`fixtures/live/${view.collectorIds.length} collectors`}
+        source="fixtures/live"
         title={`All ${view.rows.length} SKUs, by brand`}
         lede="Cheapest retailer marked in every row. Open a price to see the capture behind it."
-        aside={<Legend view={view} />}
       >
         {view.synthetic ? <SyntheticWarning view={view} /> : null}
         <Surface
-          path="priceguard / board"
+          path={`${view.rows.length} SKUs · ${view.retailers.length} retailers`}
           meta={`confirmed ${clock(captured)} UTC`}
         >
           <BoardGrid view={view} rows={rows} />
@@ -211,22 +222,6 @@ export function renderBoardPage(view: BoardView, options: BoardPageOptions = {})
           A price stays current for {view.freshWithinHours}h after the run that confirmed it. All
           times UTC. Open any price to see the capture behind it.
         </Footnote>
-      </Band>
-      <Band
-        sourceKind="Why"
-        source="every price carries a time"
-        title="A capture can fail with every health signal saying it worked"
-      >
-        <Alert>
-          <AlertTitle>Status ready, row count on baseline, null rate 0%</AlertTitle>
-          <AlertDescription>
-            <p>
-              And every price wrong by two orders of magnitude. That happened to this board on 18
-              August. <a href="/heal">See the repair</a>, or{' '}
-              <a href="/proof">how the detector was measured</a>.
-            </p>
-          </AlertDescription>
-        </Alert>
       </Band>
     </>,
   );
@@ -381,29 +376,124 @@ function toBar(entry: RowComparison): GapBar {
   };
 }
 
-function Legend({ view }: { view: BoardView }) {
+// ---------------------------------------------------------------------------
+// The frame
+// ---------------------------------------------------------------------------
+
+/**
+ * One SKU, its three competitor prices, and the one that moved overnight.
+ *
+ * This is the frame the whole submission was designed around and the last thing built. Every other
+ * screen here argues that the detector works; this is the thing a buyer actually reads at 09:00,
+ * and the repair shows up as one line explaining why a number is trustworthy rather than as a page
+ * of its own.
+ *
+ * It needed two captures of the same collector to exist at all. Until 20 August there was one per
+ * collector, so `changed` was false on all sixty-three cells and the honest version of this
+ * component was an empty state. It lights up on its own now, and it picks the row rather than
+ * having one chosen for it: the largest overnight drop, because a competitor going down is what a
+ * buyer has to answer today, falling back to the largest move in either direction.
+ */
+function TheFrame({
+  view,
+  rows,
+  repair,
+}: {
+  view: BoardView;
+  rows: readonly RowComparison[];
+  repair: RepairNote | undefined;
+}) {
+  const moved = rows
+    .flatMap((entry) =>
+      entry.row.cells
+        .filter((cell) => cell.changed && cell.price !== null && cell.previousPrice !== null)
+        .map((cell) => ({ entry, cell, delta: (cell.price ?? 0) - (cell.previousPrice ?? 0) })),
+    )
+    .sort((a, b) => {
+      const drop = Number(a.delta < 0) - Number(b.delta < 0);
+      if (drop !== 0) return -drop;
+      return Math.abs(b.delta) - Math.abs(a.delta);
+    });
+
+  const headline = moved[0];
+  if (headline === undefined) {
+    return (
+      <Alert>
+        <AlertTitle>No overnight move to show</AlertTitle>
+        <AlertDescription>
+          <p>
+            Every price on the board matches the one confirmed before it. That is a fact about last
+            night, not a gap in the board: a move appears here the first time one happens.
+          </p>
+        </AlertDescription>
+      </Alert>
+    );
+  }
+
+  const { entry, cell, delta } = headline;
+  const pct = Math.abs(Math.round((delta / (cell.previousPrice ?? 1)) * 100));
+
   return (
-    <ul className="text-muted-foreground flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[0.6875rem]">
-      <li className="flex items-baseline gap-1.5">
-        <Badge variant="repaired">cheapest</Badge>
-        <span>lowest price in the row</span>
-      </li>
-      <li className="flex items-baseline gap-1.5">
-        <span className="text-warning-ink font-medium">confirmed Sat 15 Aug</span>
-        <span>amber: nothing since has confirmed it</span>
-      </li>
-      <li className="flex items-baseline gap-1.5">
-        <span className="border-border inline-block h-3 w-6 translate-y-0.5 rounded-sm border border-dashed" />
-        <span>blank: not sold there</span>
-      </li>
-      {view.ownPriceSource === 'none' ? null : (
-        <li className="flex items-baseline gap-1.5">
-          <span className="text-danger-ink font-semibold">▼6%</span>
-          <span>below your price</span>
-        </li>
+    <div>
+      <p className="text-[0.9375rem] font-semibold">{entry.model}</p>
+      {entry.variant === null ? null : (
+        <p className="text-muted-foreground font-mono text-[0.75rem]">{entry.variant}</p>
       )}
-    </ul>
+
+      <div className="mt-5 grid gap-x-8 gap-y-5 sm:grid-cols-3">
+        {entry.row.cells.map((each) => {
+          const isMover = each === cell;
+          const untracked = each.price === null;
+          return (
+            <div key={each.retailer}>
+              <p className="text-muted-foreground text-[0.8125rem]">
+                {RETAILER_LABELS[each.retailer]}
+              </p>
+              <p
+                className={cn(
+                  'tnum mt-1 text-[1.5rem] leading-none font-semibold tracking-[-0.03em]',
+                  untracked ? 'text-muted-foreground/60' : '',
+                )}
+              >
+                {each.priceLabel}
+                {isMover ? (
+                  <span
+                    className={cn(
+                      'ml-2 text-[0.9375rem] font-semibold',
+                      delta < 0 ? 'text-ok-ink' : 'text-danger-ink',
+                    )}
+                  >
+                    {delta < 0 ? '▼' : '▲'}
+                    {pct}%
+                  </span>
+                ) : null}
+              </p>
+              <p className="text-muted-foreground mt-1.5 text-[0.6875rem]">
+                {untracked ? 'not sold here' : each.confirmedLabel}
+              </p>
+              {isMover ? (
+                <p className="mt-1.5 text-[0.8125rem]">
+                  {delta < 0 ? 'Down' : 'Up'} {formatMoney(Math.abs(delta), 'INR')} from{' '}
+                  {formatMoney(each.previousPrice, 'INR')} overnight.
+                </p>
+              ) : null}
+              {repair !== undefined && repair.retailer === each.retailer && !untracked ? (
+                <p className="text-muted-foreground mt-1.5 max-w-[34ch] text-[0.75rem]">
+                  {repair.line}
+                </p>
+              ) : null}
+            </div>
+          );
+        })}
+      </div>
+    </div>
   );
+}
+
+/** The one repair that really happened, attached to the retailer it happened to. */
+export interface RepairNote {
+  retailer: Retailer;
+  line: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -494,7 +584,7 @@ function Row({
   const worthActing = (entry.gapPct ?? 0) >= MEANINGFUL_GAP_PCT;
 
   return (
-    <TableRow className="sku-row">
+    <TableRow className="sku-row" id={`sku-${row.sku}`}>
       <TableRowHeader
         className="col-sku sticky left-0 z-2 min-w-[16rem] shadow-[1px_0_0_0_hsl(var(--border))]" 
       >
@@ -726,14 +816,24 @@ function Provenance({
   }
 
   return (
-    <dl>
-      {facts.map(([term, value]) => (
-        <div key={term}>
-          <dt>{term}</dt>
-          <dd>{value}</dd>
-        </div>
-      ))}
-    </dl>
+    <>
+      <dl>
+        {facts.map(([term, value]) => (
+          <div key={term}>
+            <dt>{term}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {cell.url === null ? null : (
+        <p className="mt-1.5">
+          <a href={cell.url} rel="noreferrer nofollow" className="underline underline-offset-[3px]">
+            Open this listing at {RETAILER_LABELS[cell.retailer]}
+            <span aria-hidden="true"> ↗</span>
+          </a>
+        </p>
+      )}
+    </>
   );
 }
 

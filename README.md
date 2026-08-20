@@ -75,7 +75,7 @@ npm run replay                                # the staged harness: 17 condition
 npm run board -- --root fixtures/live         # the real board, from committed captures
 npm run watch:once -- --break rows-halved     # stage a break, watch one watcher sleep through it
 npm run watch:once -- --help                  # all 17 failure shapes you can stage
-npm test                                      # 967 tests
+npm test                                      # 968 tests
 ```
 
 Run them one at a time. `watch:once --break` exits 1 by design, because a staged break *should*
@@ -104,7 +104,7 @@ every one wrong by two orders of magnitude, heading for a board someone prices a
 
 ## The board
 
-21 laptop SKUs × 3 Indian retailers, 59 real prices from three Scraper Studio collectors, every
+21 laptop SKUs × 3 Indian retailers from three Scraper Studio collectors, every
 cell carrying the time it was last *confirmed*, so a stale price is visibly stale rather than
 silently wrong. Four cells are blank because the SKU genuinely is not in that catalogue, and the
 board says that differently from "we tried and got nothing".
@@ -392,7 +392,7 @@ defines is below.
 | `npm run collectors:create` | Generates the three Scraper Studio collectors. Dry by default | **yes**, with `--go` |
 | `npm run budget` | `bdata budget`, the account's USD balance straight from the CLI | no |
 | `npm run fixtures:generate` | Regenerates the committed synthetic fixtures from their seed | no |
-| `npm test` · `npm run test:watch` · `npm run typecheck` | 967 tests in 23 files, no network. Strict TypeScript | no |
+| `npm test` · `npm run test:watch` · `npm run typecheck` | 968 tests in 23 files, no network. Strict TypeScript | no |
 
 Most take `--help`. `fixtures:generate` does not. Both credit-spending commands refuse outright
 without `BRIGHTDATA_API_KEY`. That guard exists because an audit run spent 39 credits proving it was

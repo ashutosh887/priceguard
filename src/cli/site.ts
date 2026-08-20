@@ -639,13 +639,22 @@ async function main(): Promise<number> {
         heal,
       }),
     ],
-    [PAGE_FILES.board, renderBoard(board)],
+    [
+      PAGE_FILES.board,
+      renderBoard(board, {
+        // The one repair that really happened, attached to the retailer it happened to.
+        repair: {
+          retailer: 'reliance_digital',
+          line: `Extraction here returned every price 100× too large on 18 August. One heal fixed the template in place, the collector id never changed, and this number comes from the repaired collector.`,
+        },
+      }),
+    ],
     [
       PAGE_FILES.try,
       renderScenarios({
         scenarios: scenarios.scenarios,
         command: 'npm run watch:once -- --break <id>',
-        source: `${scenarios.root}, the newest capture of its deepest collector`,
+        source: scenarios.root,
         synthetic: scenarios.root === parsed.replay,
       }),
     ],

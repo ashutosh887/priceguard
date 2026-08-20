@@ -29,7 +29,7 @@ import {
   TableRowHeader,
   cn,
 } from '../ui/index.js';
-import { Band, Disclosure, Footnote, PageHead, renderPage } from '../shell.js';
+import { Band, Disclosure, Footnote, PageHead, RepoPath, renderPage } from '../shell.js';
 import type { HealView } from '../heal.js';
 import type { LedgerView } from '../ledger.js';
 
@@ -100,7 +100,7 @@ export function renderHeal(view: HealView, ledger: LedgerView | null = null): st
             <p>
               Prices came back on all 20; the title selector matched on 7. That is the shape this
               detector <em>does</em> catch. The null-rate margin for <code>title</code> is 0.20 in{' '}
-              <code>src/watch/config.ts</code> and the observed rate is 13/20. It has not been
+              <code><RepoPath path="src/watch/config.ts" /></code> and the observed rate is 13/20. It has not been
               healed: a heal costs credits and would replace the artifact, so leaving it lets the
               claim be checked rather than taken on trust.{' '}
               <a href="/cli">Run npm run watch:once</a> against the committed captures and watch it
@@ -220,7 +220,8 @@ function Switcher({ view }: { view: HealView }) {
         </div>
 
         <Footnote>
-          Both captures committed unedited under <code>examples/</code>, ten minutes apart. Row
+          Both captures committed unedited under <code><RepoPath path="examples" /></code>, ten
+          minutes apart. Row
           count, null count and currency are identical on both sides.
         </Footnote>
       </div>

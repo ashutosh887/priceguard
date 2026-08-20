@@ -51,6 +51,38 @@ export const NAV: readonly NavItem[] = [
   { id: 'cli', href: '/cli', label: 'Run it' },
 ];
 
+/**
+ * A path in this repository, as a link to it.
+ *
+ * The provenance line's whole claim is that a reader can go and check the file. It was printing
+ * `fixtures/heldout/WAYBACK-CROMA` as inert grey text, which asks for trust and offers no way to
+ * verify, which is the opposite of the point. A glob or a directory links to the directory, because
+ * GitHub cannot resolve a wildcard.
+ */
+export function repoHref(path: string): string {
+  const clean = path.replace(/\/+$/, '');
+  const glob = clean.indexOf('*');
+  const target = glob === -1 ? clean : clean.slice(0, clean.lastIndexOf('/', glob));
+  const kind = glob === -1 && /\.[a-z]+$/.test(clean) ? 'blob' : 'tree';
+  return `${REPO_URL}/${kind}/main/${target}`;
+}
+
+/** A linked path, set in mono. `↗` because it leaves the site. */
+export function RepoPath({ path, className }: { path: string; className?: string | undefined }) {
+  return (
+    <a
+      href={repoHref(path)}
+      rel="noreferrer"
+      className={cn('hover:text-foreground decoration-border underline underline-offset-[3px] hover:decoration-current', className)}
+    >
+      {path}
+      <span aria-hidden="true" className="ml-0.5 opacity-60">
+        ↗
+      </span>
+    </a>
+  );
+}
+
 /** The file each page is written to, keyed by the id the nav uses. */
 export const PAGE_FILES: Readonly<Record<PageId, string>> = {
   overview: 'index.html',
@@ -336,12 +368,23 @@ export function Band({
       <div className="mt-7">{children}</div>
       {sourceKind === undefined && source === undefined ? null : (
         <p className="text-muted-foreground/80 mt-4 font-mono text-[0.6875rem]">
-          {sourceKind === undefined ? null : <span className="uppercase tracking-[0.09em]">{sourceKind} </span>}
-          {source}
+          {sourceKind === undefined ? null : (
+            <span className="uppercase tracking-[0.09em]">{sourceKind} </span>
+          )}
+          {source === undefined ? null : looksLikeRepoPath(source) ? (
+            <RepoPath path={source} />
+          ) : (
+            source
+          )}
         </p>
       )}
     </section>
   );
+}
+
+/** A bare repository path, as opposed to a sentence like "a fresh clone, no API key". */
+function looksLikeRepoPath(source: string): boolean {
+  return /^(fixtures|examples|src|schemas|seeds|tests|scripts|public)\/[A-Za-z0-9_./*-]+$/.test(source);
 }
 
 export function PageHead({
