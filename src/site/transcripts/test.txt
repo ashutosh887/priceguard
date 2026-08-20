@@ -1,32 +1,37 @@
 
 [1m[7m[36m RUN [39m[27m[22m [36mv2.1.9 [39m[90m/Users/ashutosh887/Desktop/ashutosh887/priceguard[39m
 
- [32m✓[39m tests/preflight.test.ts [2m([22m[2m68 tests[22m[2m)[22m[90m 7[2mms[22m[39m
- [32m✓[39m tests/brightdata.test.ts [2m([22m[2m40 tests[22m[2m)[22m[90m 19[2mms[22m[39m
- [32m✓[39m tests/watch.test.ts [2m([22m[2m58 tests[22m[2m)[22m[90m 6[2mms[22m[39m
- [32m✓[39m tests/store.test.ts [2m([22m[2m45 tests[22m[2m)[22m[90m 49[2mms[22m[39m
- [32m✓[39m tests/plausibility.test.ts [2m([22m[2m59 tests[22m[2m)[22m[90m 18[2mms[22m[39m
- [32m✓[39m tests/heal.test.ts [2m([22m[2m45 tests[22m[2m)[22m[90m 65[2mms[22m[39m
- [32m✓[39m tests/replay.test.ts [2m([22m[2m75 tests[22m[2m)[22m[90m 17[2mms[22m[39m
- [32m✓[39m tests/archive.test.ts [2m([22m[2m94 tests[22m[2m)[22m[90m 179[2mms[22m[39m
- [32m✓[39m tests/board.test.ts [2m([22m[2m52 tests[22m[2m)[22m[90m 11[2mms[22m[39m
- [32m✓[39m tests/heldout.test.ts [2m([22m[2m29 tests[22m[2m)[22m[90m 114[2mms[22m[39m
- [32m✓[39m tests/staleness.test.ts [2m([22m[2m28 tests[22m[2m)[22m[90m 21[2mms[22m[39m
- [32m✓[39m tests/schema-file.test.ts [2m([22m[2m36 tests[22m[2m)[22m[90m 36[2mms[22m[39m
- [32m✓[39m tests/seeds.test.ts [2m([22m[2m20 tests[22m[2m)[22m[90m 14[2mms[22m[39m
+ [32m✓[39m tests/preflight.test.ts [2m([22m[2m68 tests[22m[2m)[22m[90m 12[2mms[22m[39m
+ [32m✓[39m tests/brightdata.test.ts [2m([22m[2m40 tests[22m[2m)[22m[90m 33[2mms[22m[39m
+ [32m✓[39m tests/watch.test.ts [2m([22m[2m58 tests[22m[2m)[22m[90m 11[2mms[22m[39m
+ [32m✓[39m tests/store.test.ts [2m([22m[2m45 tests[22m[2m)[22m[90m 122[2mms[22m[39m
+ [32m✓[39m tests/plausibility.test.ts [2m([22m[2m59 tests[22m[2m)[22m[90m 28[2mms[22m[39m
+ [32m✓[39m tests/heal.test.ts [2m([22m[2m45 tests[22m[2m)[22m[90m 73[2mms[22m[39m
+ [32m✓[39m tests/archive.test.ts [2m([22m[2m94 tests[22m[2m)[22m[33m 301[2mms[22m[39m
+ [32m✓[39m tests/replay.test.ts [2m([22m[2m75 tests[22m[2m)[22m[90m 51[2mms[22m[39m
+ [32m✓[39m tests/heldout.test.ts [2m([22m[2m29 tests[22m[2m)[22m[33m 304[2mms[22m[39m
+ [32m✓[39m tests/board.test.ts [2m([22m[2m52 tests[22m[2m)[22m[90m 30[2mms[22m[39m
+ [32m✓[39m tests/schema-file.test.ts [2m([22m[2m36 tests[22m[2m)[22m[90m 75[2mms[22m[39m
+ [32m✓[39m tests/staleness.test.ts [2m([22m[2m28 tests[22m[2m)[22m[90m 224[2mms[22m[39m
+ [32m✓[39m tests/seeds.test.ts [2m([22m[2m20 tests[22m[2m)[22m[90m 24[2mms[22m[39m
+ [32m✓[39m tests/watcher-sets.test.ts [2m([22m[2m131 tests[22m[2m)[22m[90m 30[2mms[22m[39m
+ [32m✓[39m tests/import.test.ts [2m([22m[2m25 tests[22m[2m)[22m[90m 171[2mms[22m[39m
  [32m✓[39m tests/collector-create.test.ts [2m([22m[2m16 tests[22m[2m)[22m[90m 5[2mms[22m[39m
- [32m✓[39m tests/watcher-sets.test.ts [2m([22m[2m131 tests[22m[2m)[22m[90m 13[2mms[22m[39m
- [32m✓[39m tests/pluggable.test.ts [2m([22m[2m6 tests[22m[2m)[22m[90m 7[2mms[22m[39m
- [32m✓[39m tests/join.test.ts [2m([22m[2m9 tests[22m[2m)[22m[90m 2[2mms[22m[39m
- [32m✓[39m tests/import.test.ts [2m([22m[2m25 tests[22m[2m)[22m[90m 146[2mms[22m[39m
- [32m✓[39m tests/collectors.test.ts [2m([22m[2m15 tests[22m[2m)[22m[90m 3[2mms[22m[39m
+ [32m✓[39m tests/pluggable.test.ts [2m([22m[2m6 tests[22m[2m)[22m[90m 8[2mms[22m[39m
+ [32m✓[39m tests/join.test.ts [2m([22m[2m9 tests[22m[2m)[22m[90m 6[2mms[22m[39m
+ [32m✓[39m tests/collectors.test.ts [2m([22m[2m15 tests[22m[2m)[22m[90m 4[2mms[22m[39m
  [32m✓[39m tests/real-payload.test.ts [2m([22m[2m7 tests[22m[2m)[22m[90m 4[2mms[22m[39m
- [32m✓[39m tests/site.test.tsx [2m([22m[2m71 tests[22m[2m)[22m[90m 135[2mms[22m[39m
- [32m✓[39m tests/heal-cli.test.ts [2m([22m[2m13 tests[22m[2m)[22m[33m 356[2mms[22m[39m
- [32m✓[39m tests/archive-seam.test.ts [2m([22m[2m35 tests[22m[2m)[22m[33m 703[2mms[22m[39m
+ [32m✓[39m tests/site.test.tsx [2m([22m[2m71 tests[22m[2m)[22m[33m 407[2mms[22m[39m
+ [32m✓[39m tests/archive-seam.test.ts [2m([22m[2m35 tests[22m[2m)[22m[33m 1329[2mms[22m[39m
+   [33m[2m✓[22m[39m --archive with no archive[2m > [22mrefuses in watch:once with a sentence, and exits on bad input [33m319[2mms[22m[39m
+   [33m[2m✓[22m[39m --archive with no archive[2m > [22mcatches the flag npm swallowed, which would have run the wrong history quietly [33m340[2mms[22m[39m
+ [32m✓[39m tests/heal-cli.test.ts [2m([22m[2m13 tests[22m[2m)[22m[33m 733[2mms[22m[39m
+   [33m[2m✓[22m[39m the command, run without --go[2m > [22mplans a loop on a fresh clone with no API key, and bills nothing [33m376[2mms[22m[39m
+ [32m✓[39m tests/live.test.ts [2m([22m[2m23 tests[22m[2m)[22m[33m 3740[2mms[22m[39m
+   [33m[2m✓[22m[39m GET /api/status with no archive configured[2m > [22mreports a cluster it cannot reach as a field, never as a thrown error [33m3503[2mms[22m[39m
 
-[2m Test Files [22m [1m[32m23 passed[39m[22m[90m (23)[39m
-[2m      Tests [22m [1m[32m977 passed[39m[22m[90m (977)[39m
-[2m   Start at [22m 18:53:33
-[2m   Duration [22m 1.04s[2m (transform 993ms, setup 0ms, collect 2.57s, tests 1.93s, environment 2ms, prepare 648ms)[22m
+[2m Test Files [22m [1m[32m24 passed[39m[22m[90m (24)[39m
+[2m      Tests [22m [1m[32m1000 passed[39m[22m[90m (1000)[39m
+[2m   Start at [22m 23:26:11
+[2m   Duration [22m 5.03s[2m (transform 2.20s, setup 0ms, collect 5.40s, tests 7.73s, environment 3ms, prepare 1.70s)[22m
 
