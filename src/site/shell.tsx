@@ -15,8 +15,9 @@
  *   file or the function its numbers came from. It is the project's one claim made visible: the
  *   deployed page and the repository cannot disagree, and the page says where to check.
  *
- * There is no JavaScript. The two interactions, the capture switch on `/heal`, the per-cell
- * provenance on `/board`. Are a `:checked` radio and a `<details>`, styled in `app.css`.
+ * There is one script, on the pages that carry the live control, and a page renders and reads
+ * completely with it blocked. The zero-script interactions, the capture switch on `/heal`, the
+ * per-cell provenance on `/board`, are a `:checked` radio and a `<details>`, styled in `app.css`.
  */
 
 import type * as React from 'react';

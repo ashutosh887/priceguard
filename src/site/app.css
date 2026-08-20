@@ -21,7 +21,8 @@
  * new hue and cannot be mistaken for a verdict, because the three verdict inks are the only
  * colours allowed to touch a number.
  *
- * No web font is fetched. No asset is loaded from another origin. There is no JavaScript.
+ * No web font is fetched. No asset is loaded from another origin. One script ships, and only to
+ * the pages that asked for it.
  */
 
 @import "tailwindcss" source(none);
@@ -159,6 +160,15 @@
 
   ::selection { background: hsl(var(--signal) / 0.2); }
 
+  /* Every control answers the pointer in the same two ways: its own colour change, and a press
+     that moves it half a pixel into the page. Feedback, not decoration; the reduced-motion block
+     below flattens the transition for anyone who asked for that. */
+  button, .scn-tab {
+    transition: background-color 120ms ease, color 120ms ease, opacity 120ms ease,
+      box-shadow 120ms ease, transform 80ms ease;
+  }
+  button:active { transform: translateY(0.5px); }
+
   /* The disclosure marker is ours; the browser's triangle is not part of the vocabulary. */
   summary { cursor: pointer; list-style: none; }
   summary::-webkit-details-marker { display: none; }
@@ -271,12 +281,14 @@
     .topbar { background: hsl(var(--background)); }
   }
 
-  /* The current page is marked under the word, not by a rule spanning the bar. */
+  /* The current page is marked under the word, not by a rule spanning the bar. Every other link
+     grows the same mark out of its own left edge on hover, so a pointer can find what it is
+     standing on before it commits to the click. */
   .nav-link {
     position: relative;
     padding-block: 0.25rem;
   }
-  .nav-link[aria-current='page']::after {
+  .nav-link::after {
     content: '';
     position: absolute;
     left: 0;
@@ -285,6 +297,14 @@
     height: 2px;
     border-radius: 1px;
     background: hsl(var(--signal));
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 160ms ease;
+  }
+  .nav-link:hover::after { transform: scaleX(1); }
+  .nav-link[aria-current='page']::after {
+    transform: none;
+    transition: none;
   }
 
   /* --- the capture switch ------------------------------------------------------------------
@@ -378,6 +398,7 @@
     color: hsl(var(--muted-foreground));
     text-align: left;
     white-space: normal;
+    animation: panel-in 160ms ease;
   }
   .disclosure-panel dt {
     color: hsl(var(--muted-foreground) / 0.75);
@@ -387,6 +408,14 @@
   }
   .disclosure-panel dd { margin: 0 0 0.375rem; color: hsl(var(--foreground)); }
   .disclosure-panel dd:last-child { margin-bottom: 0; }
+
+  /* Panels that appear on interaction arrive with a two-pixel settle rather than popping in.
+     One animation, shared by the three things that reveal content: a cell's provenance, an
+     opened transcript, the break explorer switching shape. */
+  @keyframes panel-in {
+    from { opacity: 0; transform: translateY(-2px); }
+  }
+  .tx[open] > pre { animation: panel-in 160ms ease; }
 
   /* --- the transcript block -----------------------------------------------------------------
    * A `<details>` on the product surface. No inner scroller in the vertical direction: a long
@@ -441,6 +470,7 @@
  * ------------------------------------------------------------------------------------------ */
 .grid-table tbody tr.sku-row > * {
   background-color: hsl(var(--row, var(--background)));
+  transition: background-color 120ms ease;
 }
 /* Every other row carries a whisper of fill. That is what a reader tracks across a wide row by,
    now that no row draws a rule. */
@@ -551,7 +581,10 @@
 }
 .chart-swatch.chart-cold { background: hsl(var(--muted-foreground) / 0.08); }
 
-/* The gap bars. One measure, one hue, a rounded data-end anchored to the baseline. */
+/* The gap bars. One measure, one hue, a rounded data-end anchored to the baseline. On load each
+   bar grows out of its baseline, staggered down the ranking, because the shape of the finding is
+   the argument and motion draws the eye along it. The reduced-motion block above flattens this
+   to nothing for anyone who asked. */
 .chart-track {
   height: 0.5rem;
   border-radius: 4px;
@@ -562,6 +595,15 @@
   height: 100%;
   border-radius: 4px;
   background: hsl(var(--signal));
+  transform-origin: left center;
+  animation: bar-grow 700ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.rank-table tr.rank-row:nth-of-type(2) .chart-bar { animation-delay: 70ms; }
+.rank-table tr.rank-row:nth-of-type(3) .chart-bar { animation-delay: 140ms; }
+.rank-table tr.rank-row:nth-of-type(4) .chart-bar { animation-delay: 210ms; }
+.rank-table tr.rank-row:nth-of-type(5) .chart-bar { animation-delay: 280ms; }
+@keyframes bar-grow {
+  from { transform: scaleX(0); }
 }
 
 /* --- the break explorer -----------------------------------------------------------------------
@@ -570,7 +612,7 @@
  * the back button works, which a click handler would have had to reimplement. Still no JavaScript.
  * ------------------------------------------------------------------------------------------ */
 .scn > .scn-panel { display: none; }
-.scn > .scn-panel:target { display: block; }
+.scn > .scn-panel:target { display: block; animation: panel-in 200ms ease; }
 /* Nothing targeted yet, on first load, so the first break is what a reader lands on. */
 .scn:not(:has(> .scn-panel:target)) > .scn-panel:first-child { display: block; }
 
