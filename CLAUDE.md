@@ -34,9 +34,18 @@ the product.
 
 `npm run build` renders the board to `public/index.html`, a pure function of the captures
 committed under `fixtures/live/`, so there is nothing to serve dynamically and the runtime
-dependency count stays at zero. `vercel.json` is committed; Vercel auto-deploys `main` on push.
-The live page can only ever show captures that are in the repository, which is the property that
-keeps the URL and the committed evidence from disagreeing.
+dependency count stays at zero. The live page can only ever show captures that are in the
+repository, which is the property that keeps the URL and the committed evidence from disagreeing.
+
+**A push is not a deploy. Run `./scripts/deploy.sh`.** Vercel's Git integration does build every
+push to `main`, but it publishes that build under a generated hostname and leaves
+`trypriceguard.vercel.app` pointing at the previous deployment. The canonical alias only moves when
+the script moves it. The script also runs typecheck, the suite and preflight before publishing,
+removes the aliases Vercel regenerates, re-asserts the GitHub homepage Vercel overwrites, and then
+fetches the live URL to check a visitor actually gets the board. It is idempotent.
+
+`gh` must be on the right account first: `gh auth switch --user ashutosh887`. The homepage step had
+been failing silently for days because `gh` was authenticated as `ashutosh-ie` and 404ing.
 
 ## Credit discipline
 
