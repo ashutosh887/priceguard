@@ -45,6 +45,8 @@ import {
   TableRowHeader,
   cn,
 } from '../ui/index.js';
+import { DetectionTimeline } from '../charts.js';
+import type { TimelineLane } from '../charts.js';
 import {
   Band,
   Disclosure,
@@ -220,7 +222,13 @@ function RealBlock({ real }: { real: RealCorpusInput }) {
       lede="The only evidence on this page that is about the web. Small denominator, honestly small."
       aside={<Badge variant="repaired">real corpus</Badge>}
     >
-      <div className="grid gap-5 lg:grid-cols-2">
+      <DetectionTimeline
+        lanes={timelineLanes(real)}
+        boundaryMonth={firstBreakMonth(real)}
+        boundaryLabel="platform migration"
+      />
+
+      <div className="mt-8 grid gap-5 lg:grid-cols-2">
         <Policy
           title="Rolling baseline"
           note="What ships today: the last few captures, whatever they contain."
@@ -286,6 +294,43 @@ function RealBlock({ real }: { real: RealCorpusInput }) {
       </div>
     </Band>
   );
+}
+
+/** The month the ground truth first says break: where the rule is drawn. */
+function firstBreakMonth(real: RealCorpusInput): string {
+  const step = real.report.policies.rolling.steps.find((entry) => entry.expectBreak);
+  return monthOf(step?.snapshotId ?? '');
+}
+
+/** `wayback-2022-01` carries the month, so the chart's axis is read off the id, not a date parse. */
+function monthOf(snapshotId: string): string {
+  return snapshotId.replace(/^wayback-/, '');
+}
+
+/**
+ * The two policies as two lanes over the same months.
+ *
+ * Read straight off the chronology each policy produced, so the picture and the fractions beside it
+ * are the same numbers. The claimed watcher only: a lane per watcher per policy would be four rows
+ * of which two are flat zero, and status polling's flat row is already stated in words.
+ */
+function timelineLanes(real: RealCorpusInput): TimelineLane[] {
+  const lane = (label: string, note: string, policy: 'rolling' | 'quarantine'): TimelineLane => ({
+    label,
+    note,
+    steps: real.report.policies[policy].steps.map((step) => ({
+      snapshotId: `${policy}-${step.snapshotId}`,
+      month: monthOf(step.snapshotId),
+      expectBreak: step.expectBreak,
+      scored: step.scored,
+      fired: step.fired[real.claim] === true,
+    })),
+  });
+
+  return [
+    lane('Rolling baseline', 'what ships: it goes quiet part way through the broken run', 'rolling'),
+    lane('Quarantine baseline', 'a capture it fired on never becomes evidence of a healthy day', 'quarantine'),
+  ];
 }
 
 /**

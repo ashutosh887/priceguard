@@ -328,16 +328,20 @@ describe('the page shell', () => {
       expect(html).not.toContain('XMLHttpRequest');
       expect(html).not.toMatch(/\son[a-z]+=/i);
 
-      // No off-origin reference in any attribute, protocol-relative included.
-      expect(html).not.toMatch(/(src|href|action|srcset|data|poster)="\s*(https?:)?\/\//i);
+      // Nothing the page *loads* may come from another origin. A link a person clicks is a
+      // different thing from a resource the renderer fetches, and this used to conflate them,
+      // which is why the site had no route to its own source and no favicon.
+      expect(html).not.toMatch(/(src|srcset|action|poster)="\s*(https?:)?\/\//i);
+      expect(html).not.toMatch(/<link[^>]+rel="stylesheet"[^>]+href="\s*(https?:)?\/\//i);
       expect(html).not.toContain('@import');
 
-      // And no URL anywhere outside a terminal transcript. `npm run board` prints
-      // `http://127.0.0.1:4173/` and that byte is in a `<pre>` as captured output, it is text a
-      // reader copies into their own shell, not something the page reaches for.
-      const outsideTranscripts = html.replaceAll(/<pre[\s\S]*?<\/pre>/g, ' ');
-      expect(outsideTranscripts).not.toContain('http://');
-      expect(outsideTranscripts).not.toContain('https://');
+      // Off-origin anchors are allowed and audited: only the repository, and never in a way that
+      // leaks where the reader came from.
+      const anchors = [...html.matchAll(/<a\b[^>]*href="(https?:\/\/[^"]+)"[^>]*>/gi)];
+      for (const [tag, url] of anchors) {
+        expect(url).toBe('https://github.com/ashutosh887/priceguard');
+        expect(tag).toContain('rel="noreferrer"');
+      }
     }
   });
 

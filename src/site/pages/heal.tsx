@@ -409,75 +409,43 @@ function clock(iso: string): string {
 }
 
 /**
- * The loop, recorded, from the store that outlives the platform.
+ * One line out of the ledger, and deliberately not the ledger.
  *
- * Bright Data deletes batch results after 16 days and judging runs into September, so the nights
- * that define "normal" are already gone from their side. MongoDB holds them, along with an event
- * per night watched and per heal run. This is an export of that ledger, committed to the
- * repository, because the site is forbidden from reading the database: a disqualifying preflight
- * check walks the import graph from the build and fails if it reaches `src/archive/`.
+ * The first version of this was a table of every night watched and every heal run. Arena's
+ * DO-NOT-BUILD list names that twice: "run history, saved sessions or a past-results list. It is
+ * the system looking at itself", and "an analytics dashboard of the system's own internals". Both
+ * are right, and I built it anyway. A table of our own events is one layer below the artifact.
  *
- * The row that matters is the last one. A heal that changed the collector id would be a rebuild
- * wearing a repair's name, and the count of those is the thesis of the whole event.
+ * What survives is the single number the event is actually about. Bright Data deletes batch results
+ * after 16 days and judging runs into September, so the record of what was repaired outlives the
+ * platform only because MongoDB holds it. And across every heal in that record, the collector id is
+ * unchanged, which is the difference between a repair and a rebuild.
  */
 function Ledger({ ledger }: { ledger: LedgerView }) {
   return (
     <Band
       sourceKind="Exported from MongoDB"
       source="fixtures/ledger/events.json"
-      title="Every night watched and every heal run, in a store the platform cannot delete"
-      lede="Bright Data drops batch results after 16 days. The nights that define normal outlive that here, and so does the record of what was done about them."
+      title="The collector id, across every heal on record"
+      lede="Bright Data drops batch results after 16 days and judging runs into September, so what was repaired survives on our side or not at all."
     >
-      <div className="grid gap-x-10 gap-y-6 sm:grid-cols-4">
-        <Figure value={String(ledger.nights)} label="nights watched and scored" />
-        <Figure value={`${ledger.quietNights} of ${ledger.nights}`} label="nights every watcher stayed quiet" />
-        <Figure value={String(ledger.heals)} label="heals run, with the prompt and the gate kept" />
+      <div className="grid gap-x-10 gap-y-6 sm:grid-cols-3">
         <Figure
           value={String(ledger.idChanged)}
-          label="heals after which the collector id was different"
+          label={`heals after which the collector id was different, out of ${ledger.heals} recorded`}
           verdict={ledger.idChanged === 0 ? 'good' : 'bad'}
         />
+        <Figure value={String(ledger.nights)} label="nights watched and scored into the archive" />
+        <Figure
+          value={String(ledger.measuredPageLoads)}
+          label="page loads the recorded heals billed, measured rather than inferred"
+        />
       </div>
-
-      <Table caption="Every event in the ledger, newest first" className="plain-table mt-7">
-        <TableHeader>
-          <TableRow>
-            <TableHead scope="col">Night</TableHead>
-            <TableHead scope="col">Collector</TableHead>
-            <TableHead scope="col">What happened</TableHead>
-            <TableHead scope="col" className="text-right">
-              Page loads
-            </TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {ledger.events.map((event) => (
-            <TableRow key={`${event.kind}-${event.collectorId}-${event.night}`}>
-              <TableRowHeader className="tnum font-mono text-[0.75rem]">{event.night}</TableRowHeader>
-              <TableCell className="font-mono text-[0.6875rem]">{event.collectorId}</TableCell>
-              <TableCell className="text-[0.8125rem]">
-                {event.kind === 'night'
-                  ? `watched, ${event.rowCount ?? 0} rows, ${
-                      event.classification === 'quiet'
-                        ? 'every watcher quiet'
-                        : `${event.classification ?? 'fired'}`
-                    }`
-                  : `healed, gate ${event.gate ?? 'unknown'}, triggered by ${event.trigger ?? 'unspecified'}, collector id ${
-                      event.collectorIdChanged === true ? 'CHANGED' : 'unchanged'
-                    }`}
-              </TableCell>
-              <TableCell className="tnum text-muted-foreground text-right text-[0.75rem]">
-                {event.pageLoads === undefined ? '' : `${event.pageLoads} ${event.pageLoadsBasis ?? ''}`}
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-
       <Footnote>
-        Exported {ledger.exportedAt}. Read it live with <code>npm run archive -- --events</code>,
-        which needs <code>MONGODB_URI</code>; every other command in this repository works without
-        it. The export exists because the build is not allowed a database, and a test enforces that.
+        Read it yourself with <code>npm run archive -- --events</code>, which needs{' '}
+        <code>MONGODB_URI</code>; every other command in this repository works without one. The page
+        reads a committed export rather than the database, because a disqualifying check fails the
+        build if anything it imports reaches the archive. Exported {ledger.exportedAt}.
       </Footnote>
     </Band>
   );

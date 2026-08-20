@@ -48,6 +48,8 @@ import {
   TableRowHeader,
   cn,
 } from '../ui/index.js';
+import { GapBars } from '../charts.js';
+import type { GapBar } from '../charts.js';
 import {
   Band,
   Disclosure,
@@ -364,74 +366,20 @@ function RankedGaps({ rows }: { rows: readonly RowComparison[] }) {
     );
   }
 
-  return (
-    <Table
-      caption="Laptop SKUs ranked by the price gap between the cheapest and dearest retailer"
-      className="rank-table tnum"
-    >
-      <TableHeader>
-        <TableRow>
-          <TableHead scope="col">Laptop</TableHead>
-          <TableHead scope="col" className="text-right">
-            Cheapest
-          </TableHead>
-          <TableHead scope="col" className="text-right">
-            Dearest
-          </TableHead>
-          <TableHead scope="col" className="text-right">
-            Gap
-          </TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {ranked.map((entry) => (
-          <TableRow key={entry.row.sku} className="rank-row">
-            <TableRowHeader>
-              <span className="block text-[0.8125rem] font-semibold">{entry.model}</span>
-              {entry.variant === null ? null : (
-                <span className="text-muted-foreground mt-0.5 block font-mono text-[0.6875rem]">
-                  {entry.variant}
-                </span>
-              )}
-            </TableRowHeader>
-            <TableCell className="text-right whitespace-nowrap">
-              <span className="stack-label text-muted-foreground hidden text-[0.6875rem]">
-                Cheapest
-              </span>
-              <span className="text-ok-ink block text-[0.8125rem] font-semibold">
-                {formatMoney(entry.cheapest?.price ?? null, entry.cheapest?.currency ?? 'INR')}
-              </span>
-              <span className="text-muted-foreground mt-0.5 block text-[0.6875rem]">
-                {entry.cheapest === null ? '' : RETAILER_LABELS[entry.cheapest.retailer]}
-              </span>
-            </TableCell>
-            <TableCell className="text-right whitespace-nowrap">
-              <span className="stack-label text-muted-foreground hidden text-[0.6875rem]">
-                Dearest
-              </span>
-              <span className="text-muted-foreground block text-[0.8125rem]">
-                {formatMoney(entry.dearest?.price ?? null, entry.dearest?.currency ?? 'INR')}
-              </span>
-              <span className="text-muted-foreground mt-0.5 block text-[0.6875rem]">
-                {entry.dearest === null ? '' : RETAILER_LABELS[entry.dearest.retailer]}
-              </span>
-            </TableCell>
-            <TableCell className="text-right whitespace-nowrap">
-              <span className="stack-label text-muted-foreground hidden text-[0.6875rem]">
-                Gap
-              </span>
-              <span className="text-danger-ink block text-[0.8125rem] font-semibold">
-                {formatMoney(entry.gap, 'INR')}
-              </span>
-              <span className="text-muted-foreground mt-0.5 block text-[0.6875rem]">
-                {entry.gapPct}% of the low
-              </span>
-            </TableCell>
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
-  );
+  return <GapBars bars={ranked.map(toBar)} />;
+}
+
+/** Display only: every figure is a subtraction of two committed prices. */
+function toBar(entry: RowComparison): GapBar {
+  return {
+    label: entry.variant === null ? entry.model : `${entry.model} · ${entry.variant}`,
+    sublabel: `${entry.priced} of 3 retailers stock it`,
+    gap: entry.gap ?? 0,
+    pct: entry.gapPct ?? 0,
+    cheapest: entry.cheapest === null ? 'nobody' : RETAILER_LABELS[entry.cheapest.retailer],
+    dearest: entry.dearest === null ? 'nobody' : RETAILER_LABELS[entry.dearest.retailer],
+    formatted: formatMoney(entry.gap, 'INR'),
+  };
 }
 
 function Legend({ view }: { view: BoardView }) {

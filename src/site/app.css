@@ -252,6 +252,41 @@
  * ------------------------------------------------------------------------------------------ */
 
 @layer components {
+  /* --- the topbar ---------------------------------------------------------------------------
+   * No rule under it. A hairline across the full width of every page was the loudest thing above
+   * the fold and it separated nothing that a change of background does not separate. The bar is
+   * translucent and blurred instead, and it follows the reader down the page, which is what a
+   * product navigation does and what a document header does not.
+   */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: hsl(var(--background) / 0.72);
+    backdrop-filter: saturate(180%) blur(12px);
+    -webkit-backdrop-filter: saturate(180%) blur(12px);
+  }
+  /* No blur support means no translucency either, or the nav sits on top of scrolling text. */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .topbar { background: hsl(var(--background)); }
+  }
+
+  /* The current page is marked under the word, not by a rule spanning the bar. */
+  .nav-link {
+    position: relative;
+    padding-block: 0.25rem;
+  }
+  .nav-link[aria-current='page']::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -0.125rem;
+    height: 2px;
+    border-radius: 1px;
+    background: hsl(var(--signal));
+  }
+
   /* --- the capture switch ------------------------------------------------------------------
    * Two radios, both captures already in the DOM, and CSS decides which one shows. Nothing is
    * fetched, nothing is computed in the browser: the page holds both readings and the switch
@@ -439,6 +474,94 @@
    one tinted block. The timestamp says it, and says it in words. */
 .cell-own {
   background-image: linear-gradient(hsl(var(--muted) / 0.5), hsl(var(--muted) / 0.5));
+}
+
+/* --- the charts ------------------------------------------------------------------------------
+ * Dark mode is selected rather than flipped: the light inks sit outside the validator's
+ * lightness band against a dark surface, so the chart steps are their own. The pair still lands
+ * at 6.4 deutan separation, which red against green always will, so every mark also carries a
+ * glyph and every series a direct label.
+ * ------------------------------------------------------------------------------------------ */
+:root {
+  --chart-caught: 158 72% 26%;
+  --chart-missed: 0 72% 42%;
+  --chart-alarm: 32 90% 32%;
+  --chart-track: 240 5% 92%;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --chart-caught: 158 65% 38%;
+    --chart-missed: 0 72% 52%;
+    --chart-alarm: 38 85% 45%;
+    --chart-track: 240 4% 16%;
+  }
+}
+
+.chart { overflow: visible; }
+.chart-caught { fill: hsl(var(--chart-caught)); }
+.chart-missed { fill: hsl(var(--chart-missed)); }
+.chart-alarm { fill: hsl(var(--chart-alarm)); }
+.chart-quiet { fill: hsl(var(--muted-foreground) / 0.18); }
+.chart-cold { fill: hsl(var(--muted-foreground) / 0.08); }
+.chart-glyph {
+  fill: hsl(var(--background));
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+}
+/* A correctly-quiet month is a dot on a pale tile, so its glyph needs the foreground, not the page. */
+.chart-quiet + .chart-glyph { fill: hsl(var(--muted-foreground)); }
+.chart-rule { stroke: hsl(var(--muted-foreground) / 0.5); stroke-width: 1; }
+.chart-annotation {
+  fill: hsl(var(--muted-foreground));
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.chart-lane-label {
+  fill: hsl(var(--foreground));
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.chart-tick {
+  fill: hsl(var(--muted-foreground) / 0.8);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+}
+.chart-swatch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 0.9375rem;
+  height: 0.9375rem;
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.5625rem;
+  font-weight: 700;
+  color: hsl(var(--background));
+}
+.chart-swatch.chart-caught { background: hsl(var(--chart-caught)); }
+.chart-swatch.chart-missed { background: hsl(var(--chart-missed)); }
+.chart-swatch.chart-alarm { background: hsl(var(--chart-alarm)); }
+.chart-swatch.chart-quiet {
+  background: hsl(var(--muted-foreground) / 0.18);
+  color: hsl(var(--muted-foreground));
+}
+.chart-swatch.chart-cold { background: hsl(var(--muted-foreground) / 0.08); }
+
+/* The gap bars. One measure, one hue, a rounded data-end anchored to the baseline. */
+.chart-track {
+  height: 0.5rem;
+  border-radius: 4px;
+  background: hsl(var(--chart-track));
+  overflow: hidden;
+}
+.chart-bar {
+  height: 100%;
+  border-radius: 4px;
+  background: hsl(var(--signal));
 }
 
 /* --- the break explorer -----------------------------------------------------------------------

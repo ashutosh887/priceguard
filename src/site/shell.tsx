@@ -25,6 +25,9 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { cn } from './ui/index.js';
 import { STYLESHEET_FILE, type Stylesheet } from './styles.js';
 
+/** The repository, linked from every page. A submission with no route to its own source is worse. */
+export const REPO_URL = 'https://github.com/ashutosh887/priceguard';
+
 export type PageId = 'overview' | 'board' | 'try' | 'proof' | 'heal' | 'cli';
 
 interface NavItem {
@@ -79,6 +82,26 @@ export interface PageOptions {
   stylesheet?: Stylesheet | undefined;
 }
 
+/**
+ * The favicon, as bytes in the document.
+ *
+ * The mark, inverted so it reads at 16px: a dark tile, two full-width rows, and the middle row
+ * short and in the accent. Same meaning as the wordmark's mark, which is the point of a favicon.
+ *
+ * A data URI rather than a file because the site loads nothing from another origin and there is no
+ * asset pipeline. `xmlns` is not optional here: a browser will not render an SVG favicon without
+ * it.
+ */
+const FAVICON =
+  `data:image/svg+xml,${encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">' +
+      '<rect width="32" height="32" rx="7.5" fill="#0f1115"/>' +
+      '<rect x="7" y="8.25" width="18" height="3.5" rx="1.75" fill="#f2f4f7"/>' +
+      '<rect x="7" y="14.25" width="8.5" height="3.5" rx="1.75" fill="#22b8e0"/>' +
+      '<rect x="7" y="20.25" width="18" height="3.5" rx="1.75" fill="#f2f4f7"/>' +
+      '</svg>',
+  )}`;
+
 export function renderPage(options: PageOptions, body: React.ReactNode): string {
   const sheet: Stylesheet = options.stylesheet ?? { href: STYLESHEET_FILE };
   const title = options.title === 'PriceGuard' ? 'PriceGuard' : `${options.title} · PriceGuard`;
@@ -91,6 +114,18 @@ export function renderPage(options: PageOptions, body: React.ReactNode): string 
         <meta name="color-scheme" content="light dark" />
         <title>{title}</title>
         <meta name="description" content={options.description} />
+        <link rel="icon" href={FAVICON} />
+        <link rel="apple-touch-icon" href={FAVICON} />
+        <meta name="theme-color" content="#0f1115" />
+        {/* What a pasted link unfurls into. No image: the social preview has to be uploaded by
+            hand in the repository settings, because GitHub has no API for it. */}
+        <meta property="og:type" content="website" />
+        <meta property="og:site_name" content="PriceGuard" />
+        <meta property="og:title" content={title} />
+        <meta property="og:description" content={options.description} />
+        <meta name="twitter:card" content="summary" />
+        <meta name="twitter:title" content={title} />
+        <meta name="twitter:description" content={options.description} />
         {'href' in sheet ? (
           <link rel="stylesheet" href={sheet.href} />
         ) : (
@@ -143,8 +178,8 @@ function Mark() {
 
 function Topbar({ current }: { current: PageId }) {
   return (
-    <header className="bg-background/95 border-b">
-      <div className="mx-auto flex w-full max-w-[68rem] flex-wrap items-baseline gap-x-6 gap-y-1 px-5 py-4 sm:px-8">
+    <header className="topbar">
+      <div className="mx-auto flex w-full max-w-[68rem] flex-wrap items-center gap-x-7 gap-y-2 px-5 py-3.5 sm:px-8">
         <a
           href="/"
           className="flex items-center gap-2 text-[1.0625rem] font-bold tracking-[-0.03em]"
@@ -152,46 +187,88 @@ function Topbar({ current }: { current: PageId }) {
           <Mark />
           PriceGuard
         </a>
-        <p className="text-muted-foreground hidden text-[0.8125rem] sm:block">
-          Finds the scraper that reported success and returned nothing
-        </p>
-        <nav className="-mb-3.5 ml-auto flex flex-wrap gap-x-5" aria-label="Pages">
+        <nav className="ml-auto flex flex-wrap items-center gap-x-5" aria-label="Pages">
           {NAV.map((item) => (
             <a
               key={item.id}
               href={item.href}
               aria-current={item.id === current ? 'page' : undefined}
               className={cn(
-                'border-b-2 border-transparent pb-3.5 text-[0.875rem]',
+                'nav-link text-[0.875rem]',
                 item.id === current
-                  ? 'border-foreground text-foreground font-medium'
+                  ? 'text-foreground font-medium'
                   : 'text-muted-foreground hover:text-foreground',
               )}
             >
               {item.label}
             </a>
           ))}
+          <a
+            href={REPO_URL}
+            rel="noreferrer"
+            className="text-muted-foreground hover:text-foreground hover:border-foreground/30 border-border rounded-lg border px-2.5 py-1 text-[0.8125rem]"
+          >
+            Source
+          </a>
         </nav>
       </div>
     </header>
   );
 }
 
+/**
+ * The footer: where to go next, and who to check with.
+ *
+ * It used to be two paragraphs restating the architecture, which is a thing the pages above have
+ * already proved and a thing nobody reads at the bottom of a page. A footer's job is navigation and
+ * attribution.
+ */
 function SiteFooter() {
   return (
-    <footer className="bg-muted/30 mt-8">
-      <div className="text-muted-foreground mx-auto grid w-full max-w-[68rem] gap-x-10 gap-y-3 px-5 py-8 text-xs sm:px-8 md:grid-cols-[minmax(0,1fr)_auto]">
-        <p className="font-mono text-[0.6875rem] tracking-[0.1em] uppercase">Into the Scrape-Verse</p>
-        <div className="max-w-[86ch] space-y-1.5">
-          <p>
-            Three Bright Data Scraper Studio collectors. Nothing here parses HTML. Built for Bright
-            Data &times; WeMakeDevs.
-          </p>
-          <p>
-            Every page is rendered at build time from captures committed in this repository, so the
-            site and the evidence cannot disagree. Zero runtime dependencies, no JavaScript.
-          </p>
+    <footer className="bg-muted/35 mt-24">
+      <div className="mx-auto w-full max-w-[68rem] px-5 py-12 sm:px-8">
+        <div className="flex flex-wrap items-start justify-between gap-x-12 gap-y-8">
+          <div className="min-w-0">
+            <p className="flex items-center gap-2 text-[1.0625rem] font-bold tracking-[-0.03em]">
+              <Mark />
+              PriceGuard
+            </p>
+            <p className="text-muted-foreground mt-2 max-w-[36ch] text-[0.8125rem]">
+              Finds the scraper that reported success and returned nothing, then repairs it without
+              changing the collector id.
+            </p>
+            <a
+              href={REPO_URL}
+              rel="noreferrer"
+              className="text-signal mt-4 inline-block text-[0.8125rem] font-medium"
+            >
+              Source on GitHub
+            </a>
+          </div>
+
+          <nav aria-label="Pages" className="min-w-0">
+            <p className="text-muted-foreground/80 font-mono text-[0.625rem] tracking-[0.11em] uppercase">
+              Pages
+            </p>
+            <ul className="mt-3 grid gap-x-10 gap-y-1.5 sm:grid-cols-2">
+              {NAV.map((item) => (
+                <li key={item.id}>
+                  <a
+                    href={item.href}
+                    className="text-muted-foreground hover:text-foreground text-[0.8125rem]"
+                  >
+                    {item.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
         </div>
+
+        <p className="text-muted-foreground/75 mt-10 text-xs">
+          Built for Bright Data &times; WeMakeDevs, Into the Scrape-Verse. Three Scraper Studio
+          collectors; nothing here parses HTML.
+        </p>
       </div>
     </footer>
   );
