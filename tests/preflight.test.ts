@@ -2,7 +2,7 @@
  * The precautions are only worth anything if they actually fire. Each case below is a way
  * this submission could realistically have been lost, reproduced as a value.
  *
- * preflight:contains-counterexamples — this file holds a fake API key, a bearer header, a
+ * preflight:contains-counterexamples. This file holds a fake API key, a bearer header, a
  * wrong version pin and an unlabelled count on purpose. The marker is what keeps preflight
  * from flagging its own test suite, and every run prints that this file claimed it.
  */
@@ -269,7 +269,7 @@ describe('syntheticNumbersAreLabelled', () => {
 
   it('accepts a labelled count', () => {
     const facts = cleanRepo();
-    facts.trackedText.set('RESULTS.md', 'SYNTHETIC corpus — 60 of 80 breaks caught.');
+    facts.trackedText.set('RESULTS.md', 'SYNTHETIC corpus, 60 of 80 breaks caught.');
     facts.trackedFiles = [...facts.trackedText.keys()];
 
     expect(syntheticNumbersAreLabelled(facts).passed).toBe(true);
@@ -318,7 +318,7 @@ describe('severity', () => {
 });
 
 describe('sponsorQuoteIsVerbatim', () => {
-  it('catches the paraphrase that actually happened — "and call it" for "and decide"', () => {
+  it('catches the paraphrase that actually happened, "and call it" for "and decide"', () => {
     const facts = cleanRepo();
     facts.trackedText.set('README.md', '> You are the detector. The CLI never decides on its own that a scraper is broken — you inspect the run output and call it.');
 
@@ -363,7 +363,7 @@ describe('the counterexample exemption', () => {
 
   it('does not let the rules file exempt itself merely by defining the marker', () => {
     // The first version built COUNTEREXAMPLE_MARKER as one string literal, so checks.ts
-    // matched its own marker and dropped out of every scan it owns — visible only because
+    // matched its own marker and dropped out of every scan it owns, visible only because
     // the runner prints exemptions.
     const facts = withFile('src/preflight/checks.ts', "const M = ['preflight', 'contains-counterexamples'].join(':');\nBRIGHTDATA_API_KEY=abcd1234efgh5678");
     expect(noSecretIsTracked(facts).passed).toBe(false);

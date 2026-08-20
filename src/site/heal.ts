@@ -1,9 +1,9 @@
 /**
- * `/heal` — the repair that actually ran, read out of the two captures either side of it.
+ * `/heal`: the repair that actually ran, read out of the two captures either side of it.
  *
  * Both files are committed unedited under `examples/`: same collector, ten minutes apart, one
  * `bdata scraper heal` between them. Every number on this page is computed from those bytes at
- * build time — the row counts, the null counts, the price range, the factor on each row — so the
+ * build time, the row counts, the null counts, the price range, the factor on each row, so the
  * page cannot claim a repair the files do not show.
  *
  * This module is the projection only: two parsed captures in, one view model out, no clock and no

@@ -4,7 +4,7 @@
  * Two rules shape it:
  *
  * 1. **Every process spawn goes through an injected `CommandRunner`.** Tests pass a fake,
- *    so nothing in this repo can spend a credit by accident — the CLI bills one credit per
+ *    so nothing in this repo can spend a credit by accident, the CLI bills one credit per
  *    page load against a 5,000/month pool, and a stray test run is a real cost.
  * 2. **Every command leaves its raw envelope on disk before we parse a byte of it.**
  *    Bright Data deletes batch results after 16 days and realtime results after 7, and this
@@ -26,7 +26,7 @@ import { parseSnapshotEnvelope, rebuildCodeFromMessage } from './snapshot.js';
 
 const execFileAsync = promisify(execFile);
 
-/** Pinned, per `docs/HANDOFF.md` §8 — the v0.3 envelope shape is version-specific. */
+/** Pinned, per `docs/HANDOFF.md` §8. The v0.3 envelope shape is version-specific. */
 export const PINNED_CLI_PACKAGE = '@brightdata/cli@0.3.5';
 
 const DEFAULT_RUNS_DIR = 'docs/runs';
@@ -67,7 +67,7 @@ export interface EnvelopeResult<T> {
   envelopePath: string;
 }
 
-/** `bdata scraper create` envelope — shape verified from the CLI's own `Create_envelope` type. */
+/** `bdata scraper create` envelope, shape verified from the CLI's own `Create_envelope` type. */
 export interface CreateEnvelope {
   collectorId: string;
   name: string | null;
@@ -78,7 +78,7 @@ export interface CreateEnvelope {
   error: string | null;
 }
 
-/** `bdata scraper heal` / `approve` envelope — shape verified from the CLI's `Heal_envelope` type. */
+/** `bdata scraper heal` / `approve` envelope, shape verified from the CLI's `Heal_envelope` type. */
 export interface HealEnvelope {
   collectorId: string;
   status: string;
@@ -110,7 +110,7 @@ export interface ScraperRunOptions {
   collectorId: string;
   /** One URL. Omit when using `urls` or `inputFile`. */
   url?: string;
-  /** 2+ URLs — the CLI routes these through the batch endpoint. */
+  /** 2+ URLs, the CLI routes these through the batch endpoint. */
   urls?: readonly string[];
   inputFile?: string;
   /** Single-URL only; the server caps it at 25–50s. */
@@ -174,10 +174,10 @@ export class BrightDataCli {
 
   /**
    * The pre-built scraper catalogue. We run this to *prove* Croma / Reliance Digital /
-   * Vijay Sales are not already covered — using a Library scraper is a Rule-5 disqualification.
+   * Vijay Sales are not already covered, using a Library scraper is a Rule-5 disqualification.
    */
   async pipelinesList(): Promise<EnvelopeResult<string[]>> {
-    // `list` is a value for the `<type>` argument, not a subcommand — verified from `-h`.
+    // `list` is a value for the `<type>` argument, not a subcommand, verified from `-h`.
     const { raw, envelopePath } = await this.invoke('pipelines-list', ['pipelines', 'list', '--json'], true);
     return { value: pipelineTypes(raw), raw, envelopePath };
   }
@@ -197,7 +197,7 @@ export class BrightDataCli {
   /**
    * Run the collector and parse the rows it returns. Bills one credit per page load.
    *
-   * The stored snapshot's status comes from the invocation, not from the payload — see
+   * The stored snapshot's status comes from the invocation, not from the payload, see
    * `deriveRunOutcome` for why that is the difference between an honest baseline and a
    * rigged one.
    */
@@ -214,7 +214,7 @@ export class BrightDataCli {
     const parsed = parseJsonBody(invocation.body);
     const outcome = deriveRunOutcome(invocation.result, parsed);
 
-    // `scraper run -o` writes the bare result body — no snapshot id, no status, no page
+    // `scraper run -o` writes the bare result body, no snapshot id, no status, no page
     // count (verified by reading the pinned CLI's `handle_run_scraper`). So the snapshot's
     // identity is ours to assign, and the envelope filename is the natural stable key.
     const snapshotId = opts.snapshotId ?? path.basename(invocation.envelopePath, '.json');
@@ -236,7 +236,7 @@ export class BrightDataCli {
    * Fetch a snapshot's state by id.
    *
    * UNVERIFIED: `bdata status <id>` polls `/datasets/v3/progress/<id>`, which reports job
-   * progress — the pinned CLI exposes no command that fetches `/dca/dataset` rows by id.
+   * progress: the pinned CLI exposes no command that fetches `/dca/dataset` rows by id.
    * So this usually yields a status with no rows attached. Pass `collectorId` when you have
    * it; it is not in the payload.
    */
@@ -253,7 +253,7 @@ export class BrightDataCli {
     return { value, raw, envelopePath };
   }
 
-  /** Ask the AI to repair the collector in place. The collector id survives — that is the point. */
+  /** Ask the AI to repair the collector in place. The collector id survives, that is the point. */
   async scraperHeal(opts: ScraperHealOptions): Promise<EnvelopeResult<HealEnvelope>> {
     requireMaxLength(opts.prompt, MAX_HEAL_PROMPT_CHARS, 'heal prompt');
     const argv = ['scraper', 'heal', opts.collectorId, opts.prompt, '--json'];
@@ -291,8 +291,8 @@ export class BrightDataCli {
    *
    * `supportsOutputFlag` says whether the subcommand accepts `-o` (all of them except
    * `budget`). Where it does, the CLI writes the file and we read back exactly those bytes,
-   * so what we parse and what is archived can never drift apart. Where it does not — or
-   * where the CLI died before writing — we persist stdout/stderr ourselves, because an
+   * so what we parse and what is archived can never drift apart. Where it does not, or
+   * where the CLI died before writing, we persist stdout/stderr ourselves, because an
    * envelope on a failure path is worth more than one on a success path.
    */
   private async invoke(
@@ -317,7 +317,7 @@ export class BrightDataCli {
   }
 
   /**
-   * Spawn, archive, return the bytes — without deciding what they mean.
+   * Spawn, archive, return the bytes, without deciding what they mean.
    *
    * `scraperRun` needs the exit code as well as the payload (see `deriveRunOutcome`), and
    * it must survive an unparseable body rather than throwing, because a failed run is
@@ -378,13 +378,13 @@ function parseJsonBody(body: string): ParsedBody {
 }
 
 /**
- * Derive the run's status from the invocation we watched — and give the naive baseline
+ * Derive the run's status from the invocation we watched, and give the naive baseline
  * every advantage the platform actually affords it.
  *
  * This matters far more than it looks. `bdata scraper run` writes a bare array of rows:
  * no status, no snapshot id, no page count. A snapshot parsed from that alone would land
  * at `'unknown'`, and a status-polling watcher reading `'unknown'` would never fire on
- * anything — not even a genuine hard failure. Publishing a comparison against a baseline
+ * anything: not even a genuine hard failure. Publishing a comparison against a baseline
  * that cannot fire is not a result, it is a rigged one.
  *
  * So we hand the naive watcher the strongest status signal the pinned CLI can produce,
@@ -404,7 +404,7 @@ function deriveRunOutcome(result: CommandResult, parsed: ParsedBody): RunOutcome
   const message = firstLine(result.stderr) ?? firstLine(result.stdout);
   return {
     status: 'failed',
-    // Locally minted, and namespaced so nobody mistakes it for a platform code — except
+    // Locally minted, and namespaced so nobody mistakes it for a platform code, except
     // `not_supported_in_code_worker`, which we lift verbatim because it means *rebuild*.
     errorCode: rebuildCodeFromMessage(message) ?? `cli_exit_${result.code}`,
     errorMessage: message,
@@ -415,7 +415,7 @@ function deriveRunOutcome(result: CommandResult, parsed: ParsedBody): RunOutcome
  * Fold the invocation outcome into the parsed snapshot.
  *
  * The payload wins where it actually says something: it saw the run from the inside. The
- * invocation fills the silences — and overrides outright on failure, because a non-zero
+ * invocation fills the silences, and overrides outright on failure, because a non-zero
  * exit is a fact about the run that a truncated body has no standing to contradict. The
  * one thing we never store for a run we personally watched is `'unknown'`.
  */
@@ -477,7 +477,7 @@ async function persistEnvelope(envelopePath: string, result: CommandResult): Pro
 function createEnvelope(raw: unknown): CreateEnvelope {
   const body = requireEnvelope(raw, 'scraper create');
   return {
-    // The collector id is present even on a failed generation — the half-built collector is
+    // The collector id is present even on a failed generation. The half-built collector is
     // still inspectable in the UI, and it is the one value we must never lose.
     collectorId: requireString(body, 'collector_id', 'scraper create'),
     name: stringOrNull(body['name']),
@@ -507,7 +507,7 @@ function healEnvelope(raw: unknown): HealEnvelope {
 /**
  * UNVERIFIED: `bdata pipelines list --json` has never been run here (it needs auth), so the
  * payload shape is a guess. We accept a bare string array or objects keyed by
- * `type`/`name`/`id`, and fall back to an empty list rather than throwing — this call only
+ * `type`/`name`/`id`, and fall back to an empty list rather than throwing, this call only
  * ever produces evidence for the README, so it must not be able to fail a run.
  */
 function pipelineTypes(raw: unknown): string[] {

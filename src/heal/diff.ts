@@ -3,14 +3,14 @@
  *
  * `bdata scraper heal` parks at an approval gate and hands back `preview_result`: the rows the
  * *proposed* template produces. This module measures those rows against the broken capture with
- * the same statistic the drift watcher uses — per-field null rate — plus the thing a null rate
+ * the same statistic the drift watcher uses, per-field null rate, plus the thing a null rate
  * cannot see: values that were rewritten from one non-null value to another. A heal that swaps
  * the live price for the struck-through MRP shows a perfect 0% null rate and is completely wrong,
  * so "field went from null to a value" is not sufficient evidence on its own.
  *
  * Reading the preview through `parseSnapshotEnvelope` is deliberate. It is the same parser the
  * nightly run uses on real rows, so a preview that our parser cannot read is a preview whose
- * approval would break the board — and we find that out *before* approving rather than on the
+ * approval would break the board, and we find that out *before* approving rather than on the
  * next morning's run.
  */
 
@@ -40,7 +40,7 @@ export function diffPreview(
     return unreadable(
       broken.rows.length,
       'the heal envelope carried no preview_result (the CLI only attaches one at the ' +
-        'approval gate — see gate.ts)',
+        'approval gate, see gate.ts)',
     );
   }
 
@@ -111,8 +111,8 @@ interface MatchedRow {
  * Pair rows by URL, which is the only key that is an *input* on both sides.
  *
  * `sku` is ours and is derived from the URL when the template does not echo it, so matching on it
- * would beg the question the diff is asking. An unmatched row on either side is not an error — a
- * preview may cover a subset — but the count is reported, because a preview whose URLs do not
+ * would beg the question the diff is asking. An unmatched row on either side is not an error, a
+ * preview may cover a subset, but the count is reported, because a preview whose URLs do not
  * line up with the run is itself something a reviewer needs to see.
  */
 function matchByUrl(before: readonly ProductRow[], after: readonly ProductRow[]): MatchedRow[] {
@@ -169,7 +169,7 @@ function deltaStatus(beforeRate: number, afterRate: number): FieldDeltaStatus {
   return 'unchanged';
 }
 
-/** Both sides had a value and the values differ — the change a null rate is blind to. */
+/** Both sides had a value and the values differ. The change a null rate is blind to. */
 function isRewrite(pair: MatchedRow, field: ExtractedField): boolean {
   const before = pair.before[field];
   const after = pair.after[field];
@@ -191,7 +191,7 @@ function countNulls(rows: readonly ProductRow[], field: ExtractedField): number 
  *
  * Ordered so the two things a reviewer must not miss come first: a field that *regressed* (the
  * heal broke something that worked), then a value that was silently rewritten (the heal swapped
- * one plausible number for another), and only then the recoveries — which are the boring case,
+ * one plausible number for another), and only then the recoveries, which are the boring case,
  * because they are what was asked for.
  */
 function sampleChanges(matched: readonly MatchedRow[]): RowSample[] {

@@ -8,7 +8,7 @@
  * "what did a normal night look like in July".
  *
  * Deliberately an interface rather than a Mongo class everything imports. The detector, the board
- * and the replay harness must keep working with no archive configured and no driver installed —
+ * and the replay harness must keep working with no archive configured and no driver installed,
  * that is why `mongodb` is an *optional* dependency and why nothing outside `src/archive/` and
  * `src/cli/archive.ts` may import it. `dependenciesStayEmpty` and `theDriverIsNotImportedOutsideTheArchive`
  * in `src/preflight/checks.ts` enforce both halves of that sentence; before them it was prose.
@@ -39,8 +39,8 @@ export interface ArchivedSnapshot<TRow = ProductRow> {
  * Reported rather than resolved, and this is the interesting property in the whole module. A
  * snapshot is evidence: the drift watcher's baseline, the replay's score and the board all read
  * it, so a capture that changed after the fact means either the capture pipeline rewrote history
- * or two machines are colliding on one id. Overwriting hides which; skipping silently — what
- * `$setOnInsert` alone did — hides that it happened at all.
+ * or two machines are colliding on one id. Overwriting hides which; skipping silently, what
+ * `$setOnInsert` alone did, hides that it happened at all.
  */
 export interface ArchiveConflict {
   collectorId: string;
@@ -64,7 +64,7 @@ export interface PushResult {
    *
    * Separate from `skipped` because they are the opposite of it: `skipped = length - upserted`
    * counted a rejected write as "already held", which reports the archive holds a capture it does
-   * not hold — the one lie this module must not tell.
+   * not hold. The one lie this module must not tell.
    */
   failures: string[];
 }
@@ -73,7 +73,7 @@ export interface PushResult {
  * Every read is bounded.
  *
  * There is no "give me everything" method, by construction. This store is designed to outgrow
- * platform retention — that is its whole reason to exist — so a call that materialises a
+ * platform retention, that is its whole reason to exist, so a call that materialises a
  * collector's entire history plus rows gets slower every night it works correctly.
  */
 export interface SnapshotArchive<TRow = ProductRow> {
@@ -81,7 +81,7 @@ export interface SnapshotArchive<TRow = ProductRow> {
    * Sends captures to the archive, keyed on `(collectorId, snapshotId)`.
    *
    * Idempotent on purpose: the nightly script may run twice, and a capture that is already
-   * archived must not be duplicated or silently rewritten. A snapshot is immutable evidence —
+   * archived must not be duplicated or silently rewritten. A snapshot is immutable evidence,
    * if the same id ever arrives with different bytes, that is a bug worth surfacing, so it comes
    * back in `conflicts` and nothing is written for it.
    */
@@ -101,7 +101,7 @@ export interface SnapshotArchive<TRow = ProductRow> {
    */
   since(collectorId: string, iso: string, limit: number): Promise<Snapshot<TRow>[]>;
 
-  /** How many captures are held for one collector. Cheap — it never materialises the rows. */
+  /** How many captures are held for one collector. Cheap, it never materialises the rows. */
   count(collectorId: string): Promise<number>;
 
   /** Collector ids the archive holds anything for, sorted. */
@@ -114,7 +114,7 @@ export interface SnapshotArchive<TRow = ProductRow> {
  * The archive plus its event ledger, on one connection.
  *
  * Two collections, one client: the captures, and what the watchers said about them. They are
- * exposed together because they are opened together and closed together — and because the pair is
+ * exposed together because they are opened together and closed together, and because the pair is
  * the actual answer to "why MongoDB": evidence that outlives Bright Data's 16-day deletion, and a
  * verdict history that outlives a gitignored log file.
  */

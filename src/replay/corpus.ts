@@ -1,5 +1,5 @@
 /**
- * Telling invented captures apart from real ones — and refusing to let the difference get lost.
+ * Telling invented captures apart from real ones, and refusing to let the difference get lost.
  *
  * Before the first Bright Data run exists there is still a harness to prove, so this project
  * ships a seeded synthetic corpus. That corpus is genuinely useful (it makes `npm run replay`

@@ -2,7 +2,7 @@
  * The replay harness: stage a break on a stored snapshot, run both watchers over it, score.
  *
  * `docs/notes/FINAL.md` §2 in one module. The detector reads extracted rows, not live pages,
- * so break events cost nothing to manufacture — real captures are pulled once, and every
+ * so break events cost nothing to manufacture, real captures are pulled once, and every
  * failure shape after that is a pure transform of stored JSON. Hundreds of events, zero
  * credits, byte-identical on a judge's machine.
  */
@@ -44,7 +44,7 @@ export { emptyTally, MAX_FALSE_ALARM_RATE, record, toScore } from './tally.js';
 export type { Tally } from './tally.js';
 
 /**
- * The held-out corpus — a layout change nobody here authored, scored by its own entry point.
+ * The held-out corpus, a layout change nobody here authored, scored by its own entry point.
  *
  * Deliberately a separate surface from `replay()`. That harness is mutation driven and reads its
  * ground truth off `provenance.expectBreak`; a real archived capture has no mutation and no

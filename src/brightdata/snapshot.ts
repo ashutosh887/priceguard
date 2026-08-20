@@ -8,7 +8,7 @@
  * Two payload shapes reach us, both handled here:
  *
  *   1. A **bare JSON array of rows**. This is what `bdata scraper run -o out.json`
- *      actually writes — verified by reading the pinned CLI's own `commands/scraper.js`,
+ *      actually writes, verified by reading the pinned CLI's own `commands/scraper.js`,
  *      which calls `print(parse_result_body(body))` with the raw `/dca/get_result` or
  *      `/dca/dataset` body. There is *no* wrapper, no snapshot id and no status field.
  *      That is why `SnapshotContext` exists: the identity comes from the caller.
@@ -36,7 +36,7 @@ import {
 export interface SnapshotContext {
   snapshotId: string;
   collectorId: string;
-  /** ISO 8601, UTC. Defaults to now — pass it from a `Clock` to keep replays deterministic. */
+  /** ISO 8601, UTC. Defaults to now, pass it from a `Clock` to keep replays deterministic. */
   capturedAt?: string;
   /**
    * Status from a companion source (`bdata status <id>`), used only when the payload has
@@ -58,7 +58,7 @@ export interface SnapshotContext {
  *
  * so `title`, `price`, `list_price`, `currency` and `in_stock` are confirmed, and the URL
  * arrives nested under `input` (see `withEchoedInput`). The remaining aliases stay because
- * a heal can rename a field — the whole point of this module is that a template change
+ * a heal can rename a field. The whole point of this module is that a template change
  * should cost an edit here, not a rewrite.
  */
 const KEYS = {
@@ -105,13 +105,13 @@ export function parseSnapshotEnvelope(raw: unknown, ctx: SnapshotContext): Snaps
 function fromBareArray(raw: unknown[], ctx: SnapshotContext, capturedAt: string): Snapshot {
   const stated = mapSnapshotStatus(ctx.platformStatus);
 
-  // BRANCH `bareEmptyArray` — the documented ambiguity.
+  // BRANCH `bareEmptyArray`, the documented ambiguity.
   //
   // `[]` from the Scraper Studio API means *the snapshot has no rows* OR *the snapshot
   // expired* (batch results live 16 days, realtime 7). The payload cannot tell us which,
   // and nothing in it ever will, so we refuse to pick one: status stays whatever an
   // out-of-band source told us, and `'unknown'` when nothing did. The drift watcher does
-  // not need this resolved — it reads `rows.length`, which is unambiguous.
+  // not need this resolved. It reads `rows.length`, which is unambiguous.
   if (raw.length === 0) {
     return { snapshotId: ctx.snapshotId, collectorId: ctx.collectorId, capturedAt, status: stated, rows: [], job: emptyJob() };
   }
@@ -139,7 +139,7 @@ function fromEnvelope(
     snapshotId: ctx.snapshotId,
     collectorId: ctx.collectorId,
     capturedAt,
-    // BRANCH `readyWithEmptyRows` — the thesis of the whole submission, and the one
+    // BRANCH `readyWithEmptyRows`, the thesis of the whole submission, and the one
     // branch whose correct implementation is *no branch at all*.
     //
     // A layout change returns `ready` with zero rows. Every naive watcher polls the
@@ -154,7 +154,7 @@ function fromEnvelope(
 }
 
 /**
- * `ready` and yet empty — a break that no status poller can see.
+ * `ready` and yet empty. A break that no status poller can see.
  *
  * Exported so the drift watcher and the demo can name this state instead of re-deriving
  * it. Note it is *suspicious*, not proof: a genuinely empty category reads the same, which
@@ -165,7 +165,7 @@ export function isReadyButEmpty(snapshot: Snapshot): boolean {
 }
 
 function envelopeStatus(envelope: Record<string, unknown>, ctx: SnapshotContext): SnapshotStatus {
-  // `/dca/get_result` answers `{ "pending": true }` while a run is still going — verified
+  // `/dca/get_result` answers `{ "pending": true }` while a run is still going, verified
   // from the pinned CLI's `classify_result`.
   if (envelope['pending'] === true) return 'running';
 
@@ -198,7 +198,7 @@ function parseJob(envelope: Record<string, unknown>): JobMeta {
 }
 
 /**
- * BRANCH `notSupportedInCodeWorker` — a rebuild signal hiding in prose.
+ * BRANCH `notSupportedInCodeWorker`, a rebuild signal hiding in prose.
  *
  * The runtime error can arrive either as a real `error_code` field or buried in a free-text
  * message ("TypeError: … not_supported_in_code_worker"). We lift it into `job.errorCode`
@@ -240,7 +240,7 @@ function parseRow(raw: unknown, path: string): ProductRow {
 
   const price = readPrice(row);
 
-  // BRANCH `notFoundTemplate` — HTTP 200 is not proof of a live page.
+  // BRANCH `notFoundTemplate`, HTTP 200 is not proof of a live page.
   //
   // Many sites answer a dead product URL with 200 and a "not found" template, so the row
   // arrives with every extracted field empty. We parse it as a real row with null fields
@@ -263,7 +263,7 @@ function parseRow(raw: unknown, path: string): ProductRow {
  * Flattens the `input` echo so the URL we supplied can be found.
  *
  * VERIFIED 2026-08-19, from the first real capture of all three collectors. Scraper Studio
- * does not put the input URL at the top level of a row — it echoes the whole input object
+ * does not put the input URL at the top level of a row, it echoes the whole input object
  * back under `input`:
  *
  * ```json
@@ -297,7 +297,7 @@ function readPrice(row: Record<string, unknown>): { amount: number | null; curre
  * Fallback key when the template does not echo our SKU back.
  *
  * `sku` is *our* join key across retailers, not the platform's, so deriving one from the
- * URL is bookkeeping rather than a guess about the page — and it keeps two rows for the
+ * URL is bookkeeping rather than a guess about the page, and it keeps two rows for the
  * same URL landing on the same board cell.
  */
 function skuFromUrl(url: string, retailer: string): string {

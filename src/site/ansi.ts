@@ -8,7 +8,7 @@
  * intact and this translates SGR codes into spans that read from the same tokens as the rest
  * of the site.
  *
- * Only the codes the repo's own CLIs emit are handled — bold, dim, and four colours. Anything
+ * Only the codes the repo's own CLIs emit are handled, bold, dim, and four colours. Anything
  * else is dropped rather than guessed at. Bright black (SGR 90) is dim's own class rather than a
  * fifth colour: it used to name a class the stylesheet did not define, which nothing emitted and
  * so nothing caught.
@@ -67,7 +67,7 @@ export function ansiToHtml(text: string): string {
   return out;
 }
 
-/** Every escape sequence removed — for length checks and for the plain-text fallbacks. */
+/** Every escape sequence removed, for length checks and for the plain-text fallbacks. */
 export function stripAnsi(text: string): string {
   return text.replace(new RegExp(SGR.source, 'g'), '');
 }

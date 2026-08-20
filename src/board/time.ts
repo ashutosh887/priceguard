@@ -35,8 +35,8 @@ export function formatDateline(at: Date): string {
 /**
  * The line that sits under every price: `confirmed 02:14 today`.
  *
- * The day gets progressively more explicit as it recedes — `today`, `yesterday`, a weekday
- * inside the week, then a full date — because "how long ago" is the question being asked,
+ * The day gets progressively more explicit as it recedes, `today`, `yesterday`, a weekday
+ * inside the week, then a full date, because "how long ago" is the question being asked,
  * and a bare date makes the reader do arithmetic to answer it.
  */
 export function formatConfirmed(confirmedAt: Date | null, asOf: Date): string {
@@ -62,7 +62,7 @@ export function describeDay(at: Date, asOf: Date): string {
  *
  * Calendar days, not elapsed hours: a capture at 23:50 and a board read at 00:10 are twenty
  * minutes apart but the buyer calls that yesterday, and the board should agree. A capture in
- * the future — a clock skew, or a board pinned to an earlier as-of — yields a negative count
+ * the future, a clock skew, or a board pinned to an earlier as-of, yields a negative count
  * and falls through to an explicit date rather than claiming `today`.
  */
 function calendarDaysBetween(at: Date, asOf: Date): number {

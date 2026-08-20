@@ -4,8 +4,8 @@
  * The point of the re-derivation is narrow and worth spelling out: `markers.json` carries an
  * `expectBreak` field per bucket, but nothing trusts it. The label is recomputed from the raw
  * per-page marker counts through the same `classifyBucket` / `expectBreak` the build used, and
- * the stored copy is then *asserted* against it. Hand-editing a label in the JSON — the exact
- * move the whole corpus exists to rule out — fails loudly instead of quietly changing a number.
+ * the stored copy is then *asserted* against it. Hand-editing a label in the JSON, the exact
+ * move the whole corpus exists to rule out, fails loudly instead of quietly changing a number.
  */
 
 import { readFile } from 'node:fs/promises';

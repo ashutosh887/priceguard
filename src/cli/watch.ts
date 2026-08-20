@@ -1,5 +1,5 @@
 /**
- * `npm run watch:once` — the watchers, on the same snapshot, side by side.
+ * `npm run watch:once`, the watchers, on the same snapshot, side by side.
  *
  * This is the submission's primary anchor. Not the replay counts, which a judge can
  * reasonably read as us marking our own homework: **this**, run live in the demo against the
@@ -7,7 +7,7 @@
  *
  * So the output is designed to be read once, at speed, on camera. Both columns are rendered
  * from the same `Verdict` type by the same code, so neither can be flattered. The status
- * poller's column is not a straw man — it prints every signal the platform exposes, because
+ * poller's column is not a straw man. It prints every signal the platform exposes, because
  * it looked at every signal the platform exposes.
  *
  * The value-plausibility and freshness signals print **below** the pair rather than as extra
@@ -20,13 +20,13 @@
  * Exit code is the useful part for a cron line, and the three classes get three codes so a
  * scheduler can route them differently: 1 for an extraction break (heal it), 3 for an implausible
  * value (look at it first), 4 for a capture that repeats the previous one (look at what the URL is
- * serving — there is no template to heal). Where several fire, the sharpest finding sets the code;
+ * serving: there is no template to heal). Where several fire, the sharpest finding sets the code;
  * every block still prints.
  *
  * `--schema <file>` runs the same comparison over somebody else's collector. It is the only thing
  * needed to point this detector at a domain this repo has never heard of: no TypeScript, no
  * rebuild, and the drift column is computed by the identical `createDriftWatcher`. What it cannot
- * carry across is the value-plausibility block, which reads `price`, `sku` and `retailer` by name —
+ * carry across is the value-plausibility block, which reads `price`, `sku` and `retailer` by name,
  * so that block says it did not run rather than quietly printing "plausible".
  */
 
@@ -88,7 +88,7 @@ Usage: npm run watch:once -- [options]
                           Every watcher gets the identical mutated snapshot, and the id is
                           named on screen so nobody mistakes it for something the site did.
   --schema <file>         measure a domain declared in a JSON schema file instead of this
-                          price board — see schemas/README.md. Rows are then read as opaque
+                          price board, see schemas/README.md. Rows are then read as opaque
                           JSON and the schema's paths are the only claim about their shape,
                           so this also works on a collector this repo has never seen.
 ${archiveFlagHelp(24).split('\n').map((line) => `  ${line}`).join('\n')}
@@ -105,7 +105,7 @@ first · 4 capture repeats the previous one, check what the URL is serving.
  * Picks the store to read.
  *
  * Real captures win when they exist. Falling back to fixtures rather than failing is what
- * lets a judge run this immediately after cloning, with no API key — and the banner makes
+ * lets a judge run this immediately after cloning, with no API key, and the banner makes
  * absolutely sure they know which one they are looking at.
  */
 function chooseStore(root: string): { dir: string; synthetic: boolean } {
@@ -190,12 +190,12 @@ function summarise(status: Verdict, drift: Verdict): string {
     return `${RED}${BOLD}The job reported healthy. The extraction did not.${RESET} This is the case status polling cannot see.`;
   }
   if (drift.fired && status.fired) {
-    return `${YELLOW}Both fired.${RESET} The platform reported trouble and the rows confirm it — status polling is sufficient here.`;
+    return `${YELLOW}Both fired.${RESET} The platform reported trouble and the rows confirm it, status polling is sufficient here.`;
   }
   if (!drift.fired && status.fired) {
     return `${YELLOW}Status fired, rows look fine.${RESET} A platform-level problem with no visible effect on the extraction yet.`;
   }
-  return `${GREEN}Both quiet.${RESET} An ordinary night — and the drift watcher not crying wolf on one is half the claim.`;
+  return `${GREEN}Both quiet.${RESET} An ordinary night, and the drift watcher not crying wolf on one is half the claim.`;
 }
 
 /**
@@ -207,7 +207,7 @@ function summarise(status: Verdict, drift: Verdict): string {
  */
 function renderPlausibility(verdict: Verdict): string {
   const head = verdict.fired
-    ? `${YELLOW}${BOLD}IMPLAUSIBLE${RESET}  ${DIM}(value-implausible — check the number before healing anything)${RESET}`
+    ? `${YELLOW}${BOLD}IMPLAUSIBLE${RESET}  ${DIM}(value-implausible, check the number before healing anything)${RESET}`
     : `${GREEN}plausible${RESET}`;
   const rows = [`  ${BOLD}${verdict.watcher}${RESET}  ${DIM}[${verdictClassOf(verdict)}]${RESET}`, `  ${'─'.repeat(76)}`, `  ${head}`];
 
@@ -232,17 +232,17 @@ function renderPlausibility(verdict: Verdict): string {
  * The freshness block, printed under the plausibility one.
  *
  * Its own verb again, and for the same reason: "STALE" must not read as "broken". There is no
- * template to heal here — the collector did its job and read the page it was served. What needs
+ * template to heal here. The collector did its job and read the page it was served. What needs
  * looking at is what the URL is serving: a CDN cache, a soft 404, a bot wall answering 200.
  *
  * Prints its evidence when quiet, like the block above, and the two lines that matter are
- * `valueDistance` — how much of the board moved since the previous capture — and `priorCapture`,
+ * `valueDistance`: how much of the board moved since the previous capture, and `priorCapture`,
  * which says whether there was anything to compare against at all. A rule whose comparison did not
  * run and a rule that ran and found the board alive must not look the same on screen.
  */
 function renderFreshness(verdict: Verdict): string {
   const head = verdict.fired
-    ? `${YELLOW}${BOLD}STALE${RESET}  ${DIM}(data-stale — nothing to heal; check what the URL is serving)${RESET}`
+    ? `${YELLOW}${BOLD}STALE${RESET}  ${DIM}(data-stale, nothing to heal; check what the URL is serving)${RESET}`
     : `${GREEN}fresh${RESET}`;
   const rows = [
     `  ${BOLD}${verdict.watcher}${RESET}  ${DIM}[${verdictClassOf(verdict)}]${RESET}`,
@@ -273,7 +273,7 @@ function renderFreshness(verdict: Verdict): string {
  */
 function renderPlausibilityUnavailable(schema: DriftSchema<unknown>): string {
   const note =
-    `The value rules read price, sku and retailer by name — they are the one part of this ` +
+    `The value rules read price, sku and retailer by name. They are the one part of this ` +
     `detector that is not schema-driven. These rows are declared by the ${schema.name} schema, ` +
     `so there is nothing here for them to compare.`;
 
@@ -288,7 +288,7 @@ function renderPlausibilityUnavailable(schema: DriftSchema<unknown>): string {
  * Peer rows for the plausibility watcher: the newest capture from every *other* collector.
  *
  * Needed because `scraper create` builds a template from one page, so PriceGuard runs one
- * collector per retailer and a real snapshot holds a single retailer's rows — there is nothing
+ * collector per retailer and a real snapshot holds a single retailer's rows, there is nothing
  * inside it to cross-check against. The peers are read-only context: they vote on the median
  * for a SKU and can never themselves be the subject of a finding, so the verdict printed under
  * a collector's name stays a verdict about that collector.
@@ -341,8 +341,8 @@ async function evaluateLatest(
 
   const captured = history[history.length - 1]!;
 
-  // The two price-specific parts of this command — the staged breaks, which edit `price`,
-  // `listPrice` and `retailer`, and the plausibility watcher, which reads them — are available
+  // The two price-specific parts of this command, the staged breaks, which edit `price`,
+  // `listPrice` and `retailer`, and the plausibility watcher, which reads them, are available
   // exactly when the rows really are price-board rows. That is settled by running the store's own
   // row validator over them rather than by trusting the presence of a flag, so a schema file that
   // describes this board keeps the whole demo, and a foreign one loses only the parts that could
@@ -353,7 +353,7 @@ async function evaluateLatest(
   // snapshot in its own baseline would let a break quietly redefine normal.
   //
   // Which store those nights come from is the only thing `--archive` changes. The capture under
-  // test is always tonight's, off this disk — the archive supplies history, not the subject.
+  // test is always tonight's, off this disk, the archive supplies history, not the subject.
   const nights =
     archive === null
       ? windowFromHistory(history, BASELINE_WINDOW)
@@ -365,14 +365,14 @@ async function evaluateLatest(
   const previous = nights.previous;
 
   // A staged break rewrites the newest capture before any watcher sees it. Every watcher gets
-  // the identical mutated snapshot — the comparison stays honest, and the mutation is named on
+  // the identical mutated snapshot. The comparison stays honest, and the mutation is named on
   // screen so nobody mistakes it for something the site did.
   const mutation = stagedBreak === null ? undefined : getMutation(stagedBreak);
   if (mutation !== undefined && priceRows === null) {
     return {
       skipped:
-        `--break ${mutation.id} stages a price-board failure — it edits price, listPrice and ` +
-        `retailer — and these rows are described by the ${schema.name} schema instead`,
+        `--break ${mutation.id} stages a price-board failure, it edits price, listPrice and ` +
+        `retailer: and these rows are described by the ${schema.name} schema instead`,
     };
   }
   // `stale-repeat` stages "tonight's rows are last night's", so on a store holding a single
@@ -407,13 +407,13 @@ async function evaluateLatest(
     try {
       baseline = computeBaseline(window, undefined, schema);
     } catch (error) {
-      return { skipped: `baseline unavailable — ${(error as Error).message}` };
+      return { skipped: `baseline unavailable, ${(error as Error).message}` };
     }
   }
 
   // All three of these are schema-driven, so all three run whatever domain the rows describe. The
-  // freshness watcher takes the previous capture through its factory — the same seam the
-  // plausibility watcher takes its peer rows through — which is why `evaluate` is still a pure
+  // freshness watcher takes the previous capture through its factory, the same seam the
+  // plausibility watcher takes its peer rows through, which is why `evaluate` is still a pure
   // function of `(snapshot, baseline)` for every one of them.
   const watchers: Watcher<unknown>[] = [
     statusWatcher,
@@ -444,7 +444,7 @@ async function evaluateLatest(
  * The guard below exists because `npm run watch:once --break rows-halved` **silently does
  * nothing**: npm swallows an unrecognised `--flag` as config and never forwards it, so the
  * command runs with no staged break and both columns go quiet. That is the worst possible
- * failure for this particular command — it looks like a working demo of nothing, and it was
+ * failure for this particular command. It looks like a working demo of nothing, and it was
  * found by rehearsing the video rather than by any test.
  *
  * npm exposes what it swallowed as `npm_config_break`, so we can catch it exactly and say
@@ -454,7 +454,7 @@ function stagedBreakFromArgv(): string | null {
   const swallowedByNpm = process.env['npm_config_break'];
   if (swallowedByNpm !== undefined && !process.argv.includes('--break')) {
     // npm reports a bare `--break rows-halved` as `break=true` and drops the value on the
-    // floor, so the id is genuinely unrecoverable here — say so rather than echoing "true".
+    // floor, so the id is genuinely unrecoverable here. Say so rather than echoing "true".
     const suggestion = swallowedByNpm === 'true' ? '<mutation-id>' : swallowedByNpm;
     console.error(
       `\n  npm swallowed --break. It needs its own separator:\n\n` +
@@ -542,7 +542,7 @@ function archiveFromArgv(): boolean {
  * The reader the baseline is computed over: this disk, or the archive when `--archive` says so.
  *
  * The import of `src/archive/` happens inside `openArchiveReader` and nowhere else, which is what
- * keeps the driver optional for every other run of this command. There is no third outcome — no
+ * keeps the driver optional for every other run of this command. There is no third outcome, no
  * usable archive is a refusal with a sentence, never a silent fall back to the seven nights on
  * disk, because a baseline that quietly answers a different question is the failure this whole
  * command is built to catch.
@@ -574,7 +574,7 @@ async function openArchive(
 /**
  * The domain to measure: a schema file if one was named, otherwise the built-in price board.
  *
- * Nothing about the default path changes when no file is given — it is the same object the watcher
+ * Nothing about the default path changes when no file is given. It is the same object the watcher
  * has always imported, so a run with no `--schema` cannot differ from a run before this flag
  * existed.
  */
@@ -600,7 +600,7 @@ function schemaBanner(schema: DriftSchema<unknown>, schemaPath: string): string 
       : ` · absent-as-information, not measured: ${schema.optionalFields.join(', ')}`;
 
   return (
-    `\n${DIM}  schema ${BOLD}${schema.name}${RESET}${DIM} from ${schemaPath} — grouping by ` +
+    `\n${DIM}  schema ${BOLD}${schema.name}${RESET}${DIM} from ${schemaPath}, grouping by ` +
     `${schema.groupLabel} over ${schema.groups.length} groups · measuring ` +
     `${measuredFields(schema).join(', ')}${exempt}${RESET}`
   );
@@ -634,7 +634,7 @@ async function main(): Promise<void> {
 
   const staged = stagedBreak === null ? undefined : getMutation(stagedBreak);
   if (staged !== undefined) {
-    console.log(`\n${YELLOW}  staged break: ${BOLD}${staged.id}${RESET}${YELLOW} — ${staged.description}${RESET}`);
+    console.log(`\n${YELLOW}  staged break: ${BOLD}${staged.id}${RESET}${YELLOW}, ${staged.description}${RESET}`);
     console.log(`${DIM}  Applied to the newest capture before either watcher reads it. Both see the same rows.${RESET}`);
   }
 
@@ -645,14 +645,14 @@ async function main(): Promise<void> {
   const archive = await openArchive(root, wantArchive, schemaPath !== null);
   if (archive !== null) {
     console.log(
-      `\n${DIM}  baseline source ${BOLD}the MongoDB archive${RESET}${DIM} — the nights below are read ` +
+      `\n${DIM}  baseline source ${BOLD}the MongoDB archive${RESET}${DIM}. The nights below are read ` +
         `from it, not from ${dir}/.\n  The capture under test is still tonight's, off this disk.${RESET}`,
     );
   }
 
   // Without `--schema` every row is validated as a `ProductRow`, exactly as it always has been.
   // With one, a row only has to be a JSON object and the schema's paths are the sole claim about
-  // its shape — which is what lets this read a store written by a collector we have never seen.
+  // its shape, which is what lets this read a store written by a collector we have never seen.
   const store =
     schemaPath === null
       ? new SnapshotStore<unknown>(dir)
@@ -684,8 +684,8 @@ async function main(): Promise<void> {
         `${baseline === null ? ' · no baseline yet' : ''}${RESET}`,
     );
     // Printed on every run, with or without --archive. "Normal" is only as meaningful as the
-    // history behind it, and a reader who cannot see how many nights that was — or which store
-    // they came from — cannot tell a 90-night baseline from a 2-night one.
+    // history behind it, and a reader who cannot see how many nights that was, or which store
+    // they came from. Cannot tell a 90-night baseline from a 2-night one.
     console.log(`  ${DIM}baseline ${describeBaselineWindow(window)}${RESET}\n`);
 
     console.log(renderSideBySide(status, drift));
@@ -714,7 +714,7 @@ async function main(): Promise<void> {
   // previous one and somebody should look at what the URL is serving.
   //
   // The precedence is by how specific the finding is, because a cron line only gets one code. A
-  // break outranks everything — there is nothing to trust in the values of a broken run. An
+  // break outranks everything. There is nothing to trust in the values of a broken run. An
   // implausible value outranks a repeat, and that ordering is worth stating: the two co-fire
   // routinely, because a defect nobody healed yesterday returns the same impossible numbers today
   // and "nothing moved" is exactly what that looks like from here. Of the two, the impossible

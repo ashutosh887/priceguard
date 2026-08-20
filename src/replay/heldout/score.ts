@@ -1,25 +1,25 @@
 /**
- * Scoring a **real** chronological series — a separate entry point from `replay()`, on purpose.
+ * Scoring a **real** chronological series, a separate entry point from `replay()`, on purpose.
  *
  * `replay()` cannot be reused here and reusing it would have been dishonest. It is mutation
  * driven: it takes one healthy capture, stages a break we wrote on top of it, and reads the
  * ground truth off `provenance.expectBreak`, which the mutation itself stamped. A real archived
- * capture has no mutation and no `provenance` — deliberately, since `provenance` present is what
+ * capture has no mutation and no `provenance`, deliberately, since `provenance` present is what
  * marks a snapshot as ours and bars it from every baseline.
  *
  * So this walks time instead. The series is a genuine chronology of Croma's own product pages,
  * the label comes from counting markers in Croma's own bytes (`markers.ts`), and each step is
- * judged against a rolling baseline computed only from the steps that came *before* it — which
+ * judged against a rolling baseline computed only from the steps that came *before* it, which
  * is what `npm run watch:once` does every night in production.
  *
  * Two baseline policies, because the difference between them turned out to be the most
  * interesting thing in the run:
  *
- * - `rolling` — every prior capture in the window enters the baseline, exactly as
+ * - `rolling`, every prior capture in the window enters the baseline, exactly as
  *   `SnapshotStore.recent()` feeds it in production. Nobody heals anything. The break therefore
  *   walks into the baseline behind the detector and redefines normal, and the detector goes quiet
  *   after roughly one window. That is a real property of the shipped code, not an artefact.
- * - `quarantine` — a capture the watcher fired on does not enter later baselines. This is the
+ * - `quarantine`. A capture the watcher fired on does not enter later baselines. This is the
  *   operator loop the README describes: the alert fires, a human heals the collector, and the
  *   un-healed night is never evidence of a healthy day. It needs no ground truth to compute, only
  *   the watcher's own verdict.
@@ -50,7 +50,7 @@ export interface ChronologyInput {
    * Prior captures a step needs before its verdict counts toward either rate.
    *
    * Defaults to the watcher's own `minBaselineSamples`, because below it the drift watcher is
-   * silent by design — it is cold start, not a miss, and scoring it as one would understate the
+   * silent by design. It is cold start, not a miss, and scoring it as one would understate the
    * detector while scoring it as a pass would flatter it. Those steps are still walked and still
    * printed; they just carry no weight.
    */
@@ -84,7 +84,7 @@ export interface ChronologyReport {
   watchers: WatcherScore[];
   /**
    * Per watcher, the `snapshotId` of the first capture it fired on that was genuinely
-   * post-migration — the answer to "how long until somebody knows", which a catch rate averaged
+   * post-migration: the answer to "how long until somebody knows", which a catch rate averaged
    * over a multi-year migration cannot express.
    */
   firstDetection: Record<string, string | null>;

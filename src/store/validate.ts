@@ -6,8 +6,8 @@
  * shaped object can never reach `computeBaseline` and shift a statistic by a few percent
  * without anyone noticing.
  *
- * The *envelope* checks are domain-independent — `snapshotId`, `capturedAt`, `status`, `job` are
- * Bright Data's, not the price board's — so the row check is a parameter. That is what lets a
+ * The *envelope* checks are domain-independent, `snapshotId`, `capturedAt`, `status`. `job` are
+ * Bright Data's, not the price board's, so the row check is a parameter. That is what lets a
  * schema file (`src/schema/load.ts`) point the detector at somebody else's collector: the rows
  * arrive as opaque JSON objects, and the schema's projection is the only thing that claims to know
  * their shape. Callers that pass nothing still get the full `ProductRow` check, which is why every
@@ -42,7 +42,7 @@ const STATUSES: Record<SnapshotStatus, true> = {
  * Checks one row of a snapshot file.
  *
  * Takes the file path and row index so that whatever it rejects can be traced to one line of one
- * file — a truncated write or a hand-edited fixture must never be swallowed into a half-populated
+ * file: a truncated write or a hand-edited fixture must never be swallowed into a half-populated
  * object that quietly skews a baseline.
  */
 export type RowValidator<TRow> = (value: unknown, filePath: string, index: number) => TRow;
@@ -136,7 +136,7 @@ export function validateProductRow(value: unknown, filePath: string, index: numb
  * Deliberately this weak. The store cannot know what a stranger's collector returns, and inventing
  * a required key would reject a valid capture; the *schema* is where that domain's expectations
  * live, and a path that reads nothing already surfaces as a null the null-rate rule measures. What
- * this does still refuse is a row that is not an object at all — a bare string or number cannot be
+ * this does still refuse is a row that is not an object at all. A bare string or number cannot be
  * projected by any path, so it is a corrupt file rather than a field we failed to extract.
  */
 export function validateOpaqueRow(
@@ -155,7 +155,7 @@ export function validateOpaqueRow(
  *
  * Exists for the one part of this repo that is *not* schema-driven: the value-plausibility watcher
  * reads `price`, `sku` and `retailer` literally, and the staged breaks in `--break` edit them. Both
- * are therefore available exactly when the rows really satisfy that contract — a question answered
+ * are therefore available exactly when the rows really satisfy that contract, a question answered
  * by running the same validator the store runs, so there is no second definition of "a price row"
  * to drift out of step with this one.
  */

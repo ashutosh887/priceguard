@@ -2,7 +2,7 @@
  * Turning the harvested SKU set into collector input.
  *
  * `bdata scraper create` takes exactly one URL and builds a template from that one page, so
- * there is one collector per retailer rather than one across all three — the reasoning is in
+ * there is one collector per retailer rather than one across all three. The reasoning is in
  * `docs/notes/decisions.md`, "three collectors, not one". That means the committed input is
  * three files of URLs, and something has to split the SKU set into them.
  *
@@ -35,7 +35,7 @@ export interface Sku {
  * Sorted by **coverage first, then SKU id**. Coverage first because a SKU sold at all three
  * retailers is a complete row on the board and a two-retailer SKU is a row with a gap; the
  * complete rows should be the ones a judge's eye lands on. SKU id second purely so the
- * output is deterministic — the same input must always produce byte-identical seed files, or
+ * output is deterministic. The same input must always produce byte-identical seed files, or
  * the diff on every harvest becomes unreadable.
  */
 export function orderedForRun(skus: readonly Sku[]): Sku[] {
@@ -97,7 +97,7 @@ export interface RunCost {
   /**
    * Page loads one full run of every collector costs.
    *
-   * One credit per page load, and that is the only unit that matters — `bdata budget`
+   * One credit per page load, and that is the only unit that matters, `bdata budget`
    * reports USD and the shipped CLI has no credit ledger at all, so this number is ours to
    * keep or not have.
    */
@@ -130,7 +130,7 @@ export function validateHarvest(skus: readonly Sku[]): string[] {
     if (coverageOf(sku) === 1) {
       // Not fatal, but a single-retailer SKU is a board row with nothing to compare against,
       // which is the one thing the product exists to do.
-      problems.push(`${sku.skuId} is sold at one retailer only — it makes a row with nothing to compare`);
+      problems.push(`${sku.skuId} is sold at one retailer only. It makes a row with nothing to compare`);
     }
 
     for (const [retailer, listing] of Object.entries(sku.retailers) as [Retailer, SkuListing][]) {
@@ -144,7 +144,7 @@ export function validateHarvest(skus: readonly Sku[]): string[] {
 /**
  * Reads the harvest file into `Sku`s.
  *
- * The harvest is written as JSON in the shape the harvesting pass produced — snake_case
+ * The harvest is written as JSON in the shape the harvesting pass produced, snake_case
  * keys, retailer objects keyed by our `Retailer` ids. Parsing is strict and throws on the
  * first thing it does not recognise: a silently dropped SKU here is a missing board row
  * later, and a missing row looks exactly like the failure this product exists to catch.

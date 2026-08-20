@@ -7,7 +7,7 @@
  * literal `row.retailer` property read. This file is that vocabulary, lifted out.
  *
  * The alternative was making `Snapshot`, `Baseline` and `Watcher` generic in a row type. That
- * ripples through the store, the replay harness, the board and the heal path — and under
+ * ripples through the store, the replay harness, the board and the heal path, and under
  * `noUncheckedIndexedAccess` every field read becomes `T | undefined`, which silently disables
  * whatever rule depended on it. Projecting instead keeps each domain's row strongly typed at its
  * own edges and gives the watcher one flat shape it can measure without knowing the domain.
@@ -20,8 +20,8 @@
  * A row reduced to the two things the drift rules actually read: which group it belongs to, and
  * the extracted values by name.
  *
- * Deliberately not generic. The watcher measures presence, never meaning — a `null` is a failed
- * extraction whatever its type was — so widening this to carry the domain's types would buy
+ * Deliberately not generic. The watcher measures presence, never meaning. A `null` is a failed
+ * extraction whatever its type was, so widening this to carry the domain's types would buy
  * precision nothing downstream can spend.
  */
 export interface MeasuredRow {
@@ -66,7 +66,7 @@ export interface DriftSchema<TRow> {
    *
    * This is the least obvious and most load-bearing thing here. `listPrice` forced it: a
    * struck-through MRP only exists while a SKU is discounted, so on a quiet day it is
-   * legitimately null on ~80% of rows against a ~20% baseline. No threshold survives that — one
+   * legitimately null on ~80% of rows against a ~20% baseline. No threshold survives that, one
    * high enough to sleep through an ordinary Tuesday is high enough to sleep through the field
    * genuinely vanishing, so the rule was never measuring extraction health on that field.
    *
@@ -78,7 +78,7 @@ export interface DriftSchema<TRow> {
 
   /**
    * What a reader loses when one group goes blank, appended to the per-group collapse reason.
-   * "its column on the board is blank" — the consequence, not the statistic, because the
+   * "its column on the board is blank", the consequence, not the statistic, because the
    * statistic is already in the sentence.
    */
   readonly blankGroupConsequence: string;

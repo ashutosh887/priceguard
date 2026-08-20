@@ -1,7 +1,7 @@
 /**
  * The stylesheet, compiled from `app.css` at build time.
  *
- * Tailwind is a devDependency and runs here, once, during `npm run build` — `dependencies` in
+ * Tailwind is a devDependency and runs here, once, during `npm run build`, `dependencies` in
  * `package.json` stays empty and the deployed site loads one stylesheet from its own origin.
  * Nothing is fetched at runtime and no CSS is generated per request.
  *

@@ -6,8 +6,8 @@
  * drift from the first. This module is what the board's own consumers import: `npm run board`,
  * the local server, and `src/board/index.ts`.
  *
- * `npm run board` serves a single self-contained document — no directory to fetch a stylesheet
- * from — so it passes the compiled CSS in as `stylesheet: { css }`. The deployed pages link
+ * `npm run board` serves a single self-contained document, no directory to fetch a stylesheet
+ * from: so it passes the compiled CSS in as `stylesheet: { css }`. The deployed pages link
  * `styles.css` beside them instead. Both come from the same compile.
  */
 
@@ -27,7 +27,7 @@ export function renderBoard(view: BoardView, options: BoardPageOptions = {}): st
 /**
  * Just the grid, for a test or an embed. Rows default to the whole board.
  *
- * The comparison a row shows — cheapest retailer, gap to the dearest — is derived inside the grid
+ * The comparison a row shows, cheapest retailer, gap to the dearest, is derived inside the grid
  * from the cells it is handed, so a slice renders the comparison for that slice and never claims a
  * ranking across rows it was not given.
  */

@@ -15,7 +15,7 @@ export interface Config {
   browserZone: string;
   /** Seconds. Scraper generation runs 5–15 minutes, so the default is deliberately long. */
   pollingTimeout: number;
-  /** Set after `bdata scraper create`. Survives every heal — that is the thesis. */
+  /** Set after `bdata scraper create`. Survives every heal. That is the thesis. */
   collectorId: string | null;
 }
 
@@ -73,7 +73,7 @@ export function loadConfig(rootDir = process.cwd()): Config {
  * One value from the environment, `.env` included, or `null` when it is unset or empty.
  *
  * Exists so an optional integration can ask for its own key without `loadConfig` growing a field
- * for it — `loadConfig` throws when `BRIGHTDATA_API_KEY` is missing, which is right for the
+ * for it, `loadConfig` throws when `BRIGHTDATA_API_KEY` is missing, which is right for the
  * commands that spend credits and wrong for one that only moves bytes we already have.
  */
 export function loadEnvValue(key: string, rootDir = process.cwd()): string | null {
@@ -81,7 +81,7 @@ export function loadEnvValue(key: string, rootDir = process.cwd()): string | nul
   return value === undefined || value === '' ? null : value;
 }
 
-/** True when a key is available — lets offline commands run without one. */
+/** True when a key is available, lets offline commands run without one. */
 export function hasApiKey(rootDir = process.cwd()): boolean {
   const key = readEnvironment(rootDir)['BRIGHTDATA_API_KEY']?.trim();
   return key !== undefined && key !== '';

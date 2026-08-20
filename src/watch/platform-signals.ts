@@ -5,7 +5,7 @@ import { DEFAULT_VERDICT_CLASS } from '../core/types.js';
  * Trouble the platform itself is already admitting to.
  *
  * Shared by both watchers on purpose. The drift watcher is meant to be a strict *superset* of the
- * status poller — adopting it must never cost you a break the naive watcher would have caught —
+ * status poller, adopting it must never cost you a break the naive watcher would have caught,
  * so the two read this signal through the same function rather than through two implementations
  * that could drift apart.
  */
@@ -16,7 +16,7 @@ export function readPlatformTrouble(snapshot: Snapshot<unknown>): string[] {
     reasons.push(`job status is 'failed'`);
   }
   if (snapshot.status === 'expired') {
-    reasons.push(`job status is 'expired' — results were deleted before we read them`);
+    reasons.push(`job status is 'expired', results were deleted before we read them`);
   }
   // Truthiness rather than a null check: an empty-string errorCode is a field the envelope left
   // blank, not an error, and firing on it would be a free false alarm.
@@ -35,7 +35,7 @@ export function readPlatformTrouble(snapshot: Snapshot<unknown>): string[] {
  *
  * `kind` defaults to `extraction-break` because that is what the two original watchers report
  * and what an operator assumes when nothing says otherwise. The value-plausibility watcher
- * passes its own — see `VerdictClass` for why the distinction is carried at all.
+ * passes its own. See `VerdictClass` for why the distinction is carried at all.
  */
 export function toVerdict(
   watcher: string,

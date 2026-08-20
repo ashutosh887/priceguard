@@ -14,7 +14,7 @@ export const HELDOUT_COLLECTOR_ID = 'WAYBACK-CROMA';
 export const HELDOUT_ROOT = 'fixtures/heldout';
 
 /**
- * Rows per pseudo-run, held **constant by construction** — and this is a measurement decision,
+ * Rows per pseudo-run, held **constant by construction**, and this is a measurement decision,
  * not a convenience.
  *
  * Wayback's capture dates are irregular: a month in which the Internet Archive crawled Croma
@@ -48,7 +48,7 @@ export const CANDIDATES_PER_MONTH = 30;
  * The pre-migration months: every month from 2016-11 with at least 25 captures in the inventory,
  * through the end of 2017.
  *
- * 2016-11 is where the run starts because that is where Croma's microdata rollout lands — the
+ * 2016-11 is where the run starts because that is where Croma's microdata rollout lands, the
  * census months below are the evidence, and they are committed rather than described. 2017-06 and
  * 2017-09 are absent because the inventory holds 2 and 22 captures for them; the cut is the
  * capture count, not anything about what those months contain.
@@ -64,7 +64,7 @@ export const OLD_MONTHS: readonly string[] = [
  *
  * A higher bar than the old side because the 2022+ inventory is much denser and 100 still leaves
  * ten months spread across four years. They are not contiguous, and that is the migration's own
- * shape rather than a choice — see caveat (c) in the README.
+ * shape rather than a choice, see caveat (c) in the README.
  */
 export const NEW_MONTHS: readonly string[] = [
   '202201', '202205', '202208', '202212', '202306',
@@ -74,7 +74,7 @@ export const NEW_MONTHS: readonly string[] = [
 /**
  * Months sampled only to locate the boundary, never scored.
  *
- * Croma ran a *third*, earlier template before the microdata one — same visual layout, no
+ * Croma ran a *third*, earlier template before the microdata one, same visual layout, no
  * `itemprop` anywhere, the price in an `<h2>`. These months are fetched at a smaller sample size
  * and their marker counts committed, so the claim "the old era starts in 2016-11" is a number a
  * reader can check instead of a sentence they have to accept.

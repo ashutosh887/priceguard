@@ -11,8 +11,8 @@
  *
  * 1. **Mechanical, never editorial.** Nothing here judges prose quality. Every check either
  *    finds a token or it does not, so a pass means the same thing to everyone.
- * 2. **Pure.** Facts come in as a `RepoFacts` value. That is what lets the nastiest cases —
- *    a live key inside a committed fixture, a fixture matched by a `.gitignore` pattern — be
+ * 2. **Pure.** Facts come in as a `RepoFacts` value. That is what lets the nastiest cases,
+ *    a live key inside a committed fixture, a fixture matched by a `.gitignore` pattern, be
  *    tested directly instead of by staging a real repository per case.
  */
 
@@ -36,7 +36,7 @@ export const SYNTHETIC_MARKER = 'SYNTHETIC';
  *
  * Added once real captures existed. Before that every number in the repo was generated, so
  * "does this file say SYNTHETIC" was a complete test. It stopped being one the moment
- * `examples/README.md` reported row counts from live collectors — the check failed it for
+ * `examples/README.md` reported row counts from live collectors, the check failed it for
  * lacking a synthetic label it would have been a lie to add.
  *
  * The rule is really *every reported count states where it came from*, and there are now two
@@ -68,7 +68,7 @@ const SECRET_PATTERNS: ReadonlyArray<{ label: string; pattern: RegExp }> = [
  * `fixtures/heldout/markers.json`, where each page's sha256 is stamped beside its marker counts
  * precisely so a verifier can refetch one page and check it. Reporting a published digest as a
  * leaked credential is the false positive that gets a scan disabled, and the archive now stores a
- * `digest` per capture too — so this is only going to become more common.
+ * `digest` per capture too, so this is only going to become more common.
  *
  * Narrow on purpose: the hex has to be the value of a key that says it is a hash. Anything else
  * shaped like a token is still a token.
@@ -96,8 +96,8 @@ const SECRET_SCAN_EXEMPT = new Set(['.env.example', 'package-lock.json']);
  * hole nobody sees again; skipping it by an explicit in-file declaration means the exemption
  * is written where the counterexamples are, and every run prints which files claimed it.
  */
-// Assembled from parts rather than written as one literal, so that this file — which has to
-// name the marker in order to define it — does not thereby exempt itself from every scan it
+// Assembled from parts rather than written as one literal, so that this file, which has to
+// name the marker in order to define it. Does not thereby exempt itself from every scan it
 // owns. The first version did exactly that, and reported the hole in its own output.
 export const COUNTEREXAMPLE_MARKER = ['preflight', 'contains-counterexamples'].join(':');
 
@@ -137,7 +137,7 @@ function fail(
  * No tracked file contains anything shaped like a credential.
  *
  * The repo is public. This is the check that cannot be allowed to fail quietly, so it also
- * verifies that `.env` itself is ignored rather than merely absent from the tracked list —
+ * verifies that `.env` itself is ignored rather than merely absent from the tracked list,
  * a file can be untracked today and staged tomorrow by a careless `git add -A`.
  */
 export function noSecretIsTracked(facts: RepoFacts): CheckResult {
@@ -153,20 +153,20 @@ export function noSecretIsTracked(facts: RepoFacts): CheckResult {
         if (match === null) continue;
         if (isContentDigest(text, match.index)) continue;
         const line = text.slice(0, match.index).split('\n').length;
-        hits.push(`${path}:${line} — ${label}`);
+        hits.push(`${path}:${line}, ${label}`);
       }
     }
   }
 
   if (!facts.ignoredPaths.has('.env')) {
-    hits.push('.env is not matched by .gitignore — one `git add -A` away from being published');
+    hits.push('.env is not matched by .gitignore, one `git add -A` away from being published');
   }
 
   return hits.length === 0
     ? pass('secrets', 'No credential is tracked by git', 'disqualifying',
         noteExemptions([`scanned ${files.length} tracked text files`], exempt))
     : fail('secrets', 'No credential is tracked by git', 'disqualifying', hits,
-        'Remove the value, rotate the key at brightdata.com, and rewrite the commit that introduced it — deleting it in a later commit leaves it in history.');
+        'Remove the value, rotate the key at brightdata.com, and rewrite the commit that introduced it, deleting it in a later commit leaves it in history.');
 }
 
 /**
@@ -219,7 +219,7 @@ export function committedEvidenceSurvivesClone(facts: RepoFacts): CheckResult {
  */
 export function cliVersionIsPinnedConsistently(facts: RepoFacts): CheckResult {
   // The capture is a version token, not "everything up to whitespace". The looser form
-  // swallowed trailing markup — `@0.3.5</code>,` inside the site's HTML captured as the version
+  // swallowed trailing markup, `@0.3.5</code>,` inside the site's HTML captured as the version
   // and compared unequal to `0.3.5`, so the check failed on correctly pinned files and would
   // equally have missed a real mismatch that happened to sit inside a tag.
   const reference = /@brightdata\/cli@([0-9][0-9A-Za-z.+-]*)/g;
@@ -230,7 +230,7 @@ export function cliVersionIsPinnedConsistently(facts: RepoFacts): CheckResult {
   for (const [path, text] of files) {
     for (const match of text.matchAll(reference)) {
       seen += 1;
-      if (match[1] !== PINNED_CLI_VERSION) wrong.push(`${path} — pins @${match[1]}`);
+      if (match[1] !== PINNED_CLI_VERSION) wrong.push(`${path}, pins @${match[1]}`);
     }
   }
 
@@ -301,7 +301,7 @@ export function envExampleDocumentsEveryKey(facts: RepoFacts): CheckResult {
  * unlabelled synthetic number read as a live measurement is the fastest way to lose a
  * judge's trust, and it is unrecoverable once lost.
  *
- * Real counts need saying too, for the opposite reason — a live measurement that reads as
+ * Real counts need saying too, for the opposite reason. A live measurement that reads as
  * possibly-generated wastes the most valuable evidence in the repo.
  */
 export function syntheticNumbersAreLabelled(facts: RepoFacts): CheckResult {
@@ -351,7 +351,7 @@ export function headlineNumberIsReproducible(facts: RepoFacts): CheckResult {
  *
  * The README opens on Bright Data's own sentence, and the entire argument rests on it. Two
  * transcriptions of that sentence existed in this repo's notes on 19 Aug and **both were
- * wrong** — one said "release notes" where it is the package README, the other ended "and
+ * wrong**. One said "release notes" where it is the package README, the other ended "and
  * call it" where the text reads "and decide". Neither error changes the meaning, which is
  * exactly why neither would have been caught by anyone re-reading it.
  *
@@ -404,8 +404,8 @@ export function sponsorQuoteIsVerbatim(facts: RepoFacts): CheckResult {
 /**
  * Files allowed to touch the MongoDB driver.
  *
- * The archive is the one optional part of this system. Everything else — the board, the three
- * watchers, the heal loop, the replay harness, the site build — has to run on a clone where
+ * The archive is the one optional part of this system. Everything else, the board, the three
+ * watchers, the heal loop, the replay harness, the site build. Has to run on a clone where
  * `npm install --omit=optional` skipped the driver, so exactly two places may name it.
  */
 const DRIVER_IMPORTERS = ['src/cli/archive.ts'] as const;
@@ -419,7 +419,7 @@ const BUILD_MUST_NOT_REACH = ['src/cli/archive.ts', DRIVER_IMPORTER_PREFIX] as c
  *
  * The README's architecture claim in one sentence: the board, the watchers, the heal path and the
  * replay have no runtime dependencies. A judge checks that by opening `package.json`, and a single
- * `npm install --save` anywhere in a hurry makes the claim false — which is worse than never having
+ * `npm install --save` anywhere in a hurry makes the claim false, which is worse than never having
  * made it, because the file disproves it in the same glance that read it.
  *
  * `disqualifying`, therefore, and for the same reason an unlabelled synthetic number is: it is not
@@ -441,13 +441,13 @@ export function dependenciesStayEmpty(facts: RepoFacts): CheckResult {
         `0 runtime dependencies${optional.length > 0 ? `; optional: ${optional.join(', ')}` : ''}`,
       ])
     : fail(id, title, 'disqualifying', runtime.map((name) => `${name} is a runtime dependency`),
-        'Move it to devDependencies, or to optionalDependencies behind a dynamic import like src/archive/ does — or stop claiming zero.');
+        'Move it to devDependencies, or to optionalDependencies behind a dynamic import like src/archive/ does, or stop claiming zero.');
 }
 
 /**
  * Only the archive imports `mongodb`.
  *
- * Stated in `src/archive/types.ts`, stated in the README, and enforced by nothing until now — so a
+ * Stated in `src/archive/types.ts`, stated in the README, and enforced by nothing until now, so a
  * single value import of the driver in a detector would have made every other command depend on an
  * *optional* package. The failure mode is the worst kind: it works on the machine that wrote it and
  * dies with a module-resolution error on the judge's clone.
@@ -503,13 +503,13 @@ export function theDriverIsNotImportedOutsideTheArchive(facts: RepoFacts): Check
  * `watch:once --archive` and the heal ledger made two default-path commands able to reach the
  * archive folder, and that is exactly the change that could quietly undo the boundary above. The
  * driver is an *optional* dependency, the archive folder is what keeps it optional, and one static
- * value import of that folder from a detector puts the whole module — and the driver load inside it
- * — on the load path of a command that has to run on a clone installed with `--omit=optional`.
+ * value import of that folder from a detector puts the whole module, and the driver load inside it
+ *, on the load path of a command that has to run on a clone installed with `--omit=optional`.
  *
  * So a value import of the archive from anywhere under `src/` other than the archive itself and
  * `src/cli/archive.ts` fails this check. A type-only import is fine and is not reported, for the
  * same reason as the driver rule: `verbatimModuleSyntax` erases it before runtime. A dynamic
- * `await` import is fine and is the intended shape — it runs only when the flag was passed.
+ * `await` import is fine and is the intended shape. It runs only when the flag was passed.
  *
  * `tests/` is not scanned. The suite imports the archive directly and must: that is how
  * `createMemoryArchive` gets driven with no cluster and no driver.
@@ -552,7 +552,7 @@ export function theArchiveIsReachedOnlyDynamically(facts: RepoFacts): CheckResul
  * The deployed site is five static HTML files rendered from committed captures, with no
  * request-time database and no network at build time. That is the property the whole submission's
  * credibility rests on: a judge can clone, build, and get byte-identical pages, so the live URL
- * cannot disagree with the evidence in the repository. A build that read Mongo would still *work* —
+ * cannot disagree with the evidence in the repository. A build that read Mongo would still *work*,
  * which is exactly why this needs a check rather than a convention.
  *
  * Walks the real import graph from the build's entry point, and says which imports it could not
@@ -610,7 +610,7 @@ function reachableFrom(
 
     const text = trackedText.get(current);
     if (text === undefined) {
-      // A file the walk wanted and the scan does not hold — untracked, binary or oversized.
+      // A file the walk wanted and the scan does not hold, untracked, binary or oversized.
       // Reported, never assumed clean.
       if (current !== entry) unresolved.push(current);
       continue;
@@ -654,7 +654,7 @@ function normalisePath(path: string): string {
  *
  * "Every command printed in the README must work on a fresh clone" is a working agreement, and the
  * cheapest way to break it is to rename a script. What a judge then meets is npm's `Missing
- * script:` — from the document that is the product. `disqualifying`, because it is the same class
+ * script:`, from the document that is the product. `disqualifying`, because it is the same class
  * of failure as evidence a judge cannot open.
  */
 export function everyReadmeCommandExists(facts: RepoFacts): CheckResult {
@@ -692,7 +692,7 @@ export function everyReadmeCommandExists(facts: RepoFacts): CheckResult {
  *
  * **Deliberately `weak`, and this is the one severity call here worth arguing about.** Only a
  * disqualifying failure sets `report.ok`, so making it disqualifying would block every commit
- * until the real-corpus numbers and the demo video URL exist — and the placeholders are honest
+ * until the real-corpus numbers and the demo video URL exist, and the placeholders are honest
  * markers of work in progress, not untruths: an empty slot claims nothing. A gate that blocks on
  * work that is legitimately unfinished gets bypassed within a day, and then it protects nothing.
  * It is `weak` while it is being worked on and it prints on every run; flip `PLACEHOLDER_SEVERITY`
@@ -724,7 +724,7 @@ export function noReadmePlaceholderIsUnfilled(facts: RepoFacts): CheckResult {
  * most checkable claim in the document, which is what makes it expensive when it is wrong: the
  * cheapest probe available disagrees with the README, and every other number then needs proving.
  *
- * `weak`, because a stale count is embarrassing rather than disqualifying — and because the count
+ * `weak`, because a stale count is embarrassing rather than disqualifying, and because the count
  * moves with every commit that adds a test, so a hard gate here would block the act of writing
  * tests, which is not a trade anyone should take.
  */

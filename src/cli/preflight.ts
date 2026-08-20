@@ -1,5 +1,5 @@
 /**
- * `npm run preflight` — the precautions, run against the repo as it stands.
+ * `npm run preflight`. The precautions, run against the repo as it stands.
  *
  * Exits non-zero only on a `disqualifying` failure. Weak failures are printed and forgiven,
  * because a gate that blocks on everything gets bypassed within a day and then protects
@@ -19,7 +19,7 @@ Usage: npm run preflight
   --help
 
   Exit codes: 0 nothing disqualifying · 1 at least one disqualifying failure. Weak failures are
-  printed and forgiven — a gate that blocks on everything gets bypassed within a day.
+  printed and forgiven, a gate that blocks on everything gets bypassed within a day.
 `;
 
 const GREEN = '\u001b[32m';
@@ -56,18 +56,18 @@ function main(): void {
 
   const report = runPreflight(gatherRepoFacts(repoRoot()));
 
-  console.log(`\n${BOLD}preflight${RESET} ${DIM}— would this repo survive being handed to a judge right now?${RESET}\n`);
+  console.log(`\n${BOLD}preflight${RESET} ${DIM}. Would this repo survive being handed to a judge right now?${RESET}\n`);
   for (const result of report.results) console.log(render(result));
 
   const { disqualifyingFailures: hard, weakFailures: weak } = report;
   console.log('');
 
   if (report.ok && weak === 0) {
-    console.log(`${GREEN}${BOLD}clean${RESET} — ${report.results.length} checks, nothing to fix.\n`);
+    console.log(`${GREEN}${BOLD}clean${RESET}, ${report.results.length} checks, nothing to fix.\n`);
   } else if (report.ok) {
-    console.log(`${YELLOW}${BOLD}${weak} weak${RESET} — nothing disqualifying. Fix before submitting, not before committing.\n`);
+    console.log(`${YELLOW}${BOLD}${weak} weak${RESET}, nothing disqualifying. Fix before submitting, not before committing.\n`);
   } else {
-    console.log(`${RED}${BOLD}${hard} disqualifying${RESET}${weak > 0 ? `, ${weak} weak` : ''} — do not submit or push until these are clear.\n`);
+    console.log(`${RED}${BOLD}${hard} disqualifying${RESET}${weak > 0 ? `, ${weak} weak` : ''}. Do not submit or push until these are clear.\n`);
   }
 
   process.exit(report.ok ? 0 : 1);

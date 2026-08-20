@@ -1,5 +1,5 @@
 /**
- * `npm run collectors:create` — generate the three Scraper Studio collectors.
+ * `npm run collectors:create`, generate the three Scraper Studio collectors.
  *
  * This is the first command in the project that spends money, so it does nothing by default:
  * without `--go` it prints exactly what it would run and what that costs, and exits. The
@@ -7,7 +7,7 @@
  * in the description is only visible once it has already been paid for.
  *
  * The collector id is appended to `docs/notes/collectors.md` the moment each envelope lands,
- * before the process does anything else. Losing an id is not recoverable by re-running —
+ * before the process does anything else. Losing an id is not recoverable by re-running,
  * a re-run generates a *new* collector and bills for it, and the old one goes on existing
  * with no way to delete it programmatically.
  */
@@ -57,7 +57,7 @@ function describe(plan: CreationPlan): string {
 
 async function generate(root: string, plan: CreationPlan): Promise<void> {
   mkdirSync(join(root, dirname(plan.envelopePath)), { recursive: true });
-  console.log(`  [${plan.retailer}] generating — 5 to 15 minutes, do not interrupt`);
+  console.log(`  [${plan.retailer}] generating, 5 to 15 minutes, do not interrupt`);
 
   try {
     await run('npx', plan.argv, { cwd: root, maxBuffer: 32 * 1024 * 1024 });
@@ -74,7 +74,7 @@ async function generate(root: string, plan: CreationPlan): Promise<void> {
 function recordFromEnvelope(root: string, plan: CreationPlan): void {
   const absolute = join(root, plan.envelopePath);
   if (!existsSync(absolute)) {
-    console.error(`  [${plan.retailer}] NO ENVELOPE at ${plan.envelopePath} — check the dashboard by hand before re-running, a re-run bills again`);
+    console.error(`  [${plan.retailer}] NO ENVELOPE at ${plan.envelopePath}. Check the dashboard by hand before re-running, a re-run bills again`);
     return;
   }
 
@@ -82,7 +82,7 @@ function recordFromEnvelope(root: string, plan: CreationPlan): void {
   const found = collectorIdFrom(envelope);
 
   if ('error' in found) {
-    console.error(`  [${plan.retailer}] ${found.error} — envelope kept at ${plan.envelopePath}`);
+    console.error(`  [${plan.retailer}] ${found.error}, envelope kept at ${plan.envelopePath}`);
     return;
   }
 
@@ -90,7 +90,7 @@ function recordFromEnvelope(root: string, plan: CreationPlan): void {
   const viewUrl = typeof envelope['view_url'] === 'string' ? envelope['view_url'] : null;
   const row = ledgerRow(plan, found.id, new Date().toISOString().slice(0, 10), status, viewUrl);
   appendFileSync(join(root, LEDGER), `${row}\n`);
-  console.log(`  [${plan.retailer}] ${found.id}  (${status}) — written to ${LEDGER}`);
+  console.log(`  [${plan.retailer}] ${found.id}  (${status}), written to ${LEDGER}`);
 }
 
 async function main(): Promise<void> {

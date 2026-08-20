@@ -2,7 +2,7 @@
  * The local snapshot store.
  *
  * Bright Data deletes batch results after 16 days and real-time results after 7, while
- * judging runs into September — so every capture is written here the moment we have it, and
+ * judging runs into September, so every capture is written here the moment we have it, and
  * the rolling baseline is computed from our own files rather than their history API.
  */
 
@@ -23,7 +23,7 @@ import { parseSnapshotFile, validateProductRow } from './validate.js';
  * Snapshots as JSON files: `<rootDir>/<collectorId>/<capturedAt>-<snapshotId>.json`.
  *
  * Generic in the row type, with the price board's row as the default, so that the one caller who
- * needs it — a CLI handed a schema file for somebody else's collector — can read the same layout
+ * needs it, a CLI handed a schema file for somebody else's collector, can read the same layout
  * with the rows left opaque. Every other caller writes `new SnapshotStore(dir)` and gets the full
  * `ProductRow` check exactly as before.
  */
@@ -34,7 +34,7 @@ export class SnapshotStore<TRow = ProductRow> {
 
   constructor(
     rootDir: string,
-    // Same cast as `computeBaseline`'s default schema: where the argument is omitted, `TRow` is
+    // Same cast as `computeBaseline`'s default schema: where the argument is omitted. `TRow` is
     // `ProductRow`, and a caller who supplies one supplies a matching validator with it.
     parseRow: RowValidator<TRow> = validateProductRow as RowValidator<TRow>,
   ) {
@@ -46,7 +46,7 @@ export class SnapshotStore<TRow = ProductRow> {
    * Writes a snapshot and returns its path.
    *
    * Atomic: the JSON goes to a temp file and is then renamed into place, so a reader
-   * (or a crash) can never observe a half-written snapshot. Idempotent per `snapshotId` —
+   * (or a crash) can never observe a half-written snapshot. Idempotent per `snapshotId`,
    * re-saving overwrites, and any stale file left by an earlier `capturedAt` is removed, so
    * the invariant `one file per snapshotId` that `load` relies on always holds.
    */
@@ -114,7 +114,7 @@ export class SnapshotStore<TRow = ProductRow> {
     return parseSnapshotFile(filePath, await readFile(filePath, 'utf8'), this.parseRow);
   }
 
-  /** Snapshot files only — temp files from an interrupted `save` end in `.tmp` and are skipped. */
+  /** Snapshot files only, temp files from an interrupted `save` end in `.tmp` and are skipped. */
   private async snapshotFileNames(dir: string): Promise<string[]> {
     try {
       const names = await readdir(dir);

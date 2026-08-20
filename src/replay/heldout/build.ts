@@ -3,7 +3,7 @@
  * Builds the held-out corpus: archived Croma pages -> marker counts -> pseudo-runs on disk.
  *
  * Run once, output committed. It is here rather than in a scratch directory so that the corpus
- * is *re-derivable* — the sampling rule, the fetch, the extraction and the labelling are all in
+ * is *re-derivable*. The sampling rule, the fetch, the extraction and the labelling are all in
  * the repository, and re-running this over a warm cache must reproduce the committed files byte
  * for byte.
  *
@@ -49,7 +49,7 @@ interface BucketRecord {
   snapshotId: string;
   month: string;
   capturedAt: string;
-  /** Real Wayback timestamps this bucket spans — the irregularity, stated as data. */
+  /** Real Wayback timestamps this bucket spans, the irregularity, stated as data. */
   firstCapture: string;
   lastCapture: string;
   classification: BucketClassification;
@@ -84,7 +84,7 @@ function candidatesFor(inventory: readonly InventoryEntry[], month: string, limi
  * One archived page, from the cache or from the Internet Archive.
  *
  * The `id_` form returns the **original** bytes, and Croma served them gzipped while Wayback
- * drops the `Content-Encoding` header — so the gzip magic number is what decides, never the
+ * drops the `Content-Encoding` header, so the gzip magic number is what decides, never the
  * header. Trusting the header is how an earlier attempt at this concluded, wrongly, that the
  * archived pages were empty.
  */
@@ -172,14 +172,14 @@ async function buildBucket(
   };
 }
 
-const USAGE = `npm run heldout:build — re-derive the held-out corpus from the Internet Archive
+const USAGE = `npm run heldout:build, re-derive the held-out corpus from the Internet Archive
 
   Reads the committed CDX inventories under fixtures/heldout/inventory/, takes the first 30
   captures of each planned month in sorted order, fetches them from web.archive.org, keeps the
   first 18 that retrieve with a distinct product id, and writes one pseudo-run per month plus
   markers.json. A month that cannot reach 18 is dropped and printed.
 
-  Costs zero Bright Data credits — the only network calls are to the Internet Archive, and the
+  Costs zero Bright Data credits. The only network calls are to the Internet Archive, and the
   inventories are committed so nothing here touches the rate-limited CDX API. Fetches are
   sequential; be a polite client and leave them that way.
 
@@ -197,8 +197,8 @@ const NOTE =
   'Marker counts over archived Croma HTML. The label is derived from these counts by ' +
   'classifyBucket/expectBreak in src/replay/heldout/markers.ts and is re-derived on every read; ' +
   'the stored `expectBreak` is a readability copy and is asserted against the derivation. ' +
-  'Each page carries the sha256 of exactly the bytes its counts were taken over — gunzip if the ' +
-  'gzip magic number is present, then UTF-8 — so refetching one page from the Internet Archive ' +
+  'Each page carries the sha256 of exactly the bytes its counts were taken over, gunzip if the ' +
+  'gzip magic number is present, then UTF-8, so refetching one page from the Internet Archive ' +
   'proves the counts came from that page rather than from an edit. The raw HTML is not committed.';
 
 async function main(): Promise<number> {
@@ -247,7 +247,7 @@ async function main(): Promise<number> {
       }
 
       // A `mixed` bucket is a month whose pages disagree about which template they are on. The
-      // migration ran for years, so this is a real finding rather than a data error — and a
+      // migration ran for years, so this is a real finding rather than a data error, and a
       // bucket with no unambiguous label must not be scored.
       if (built.record.classification.template === 'mixed') {
         skipped.push({ month, reason: `mixed templates (${JSON.stringify(built.record.classification)})` });

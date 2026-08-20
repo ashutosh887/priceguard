@@ -1,10 +1,10 @@
 /**
- * Card — shadcn/ui, copied in.
+ * Card: shadcn/ui, copied in.
  *
  * shadcn components are source you own, not a package you depend on, which is why these files
  * are in the repository and `dependencies` stays empty. Kept as shipped, `data-slot` attributes
  * and all, so the next component pulled from shadcn drops in beside them and looks the same.
- * The site's own tightening is applied per use with `className`, which is what `cn` is for —
+ * The site's own tightening is applied per use with `className`, which is what `cn` is for,
  * with one change made here rather than at the call sites: the hairline between the head, the body
  * and the foot is gone. Three cards down a page meant nine horizontal rules, and the padding
  * already says where the head ends.

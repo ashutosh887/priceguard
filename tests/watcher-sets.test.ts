@@ -51,7 +51,7 @@ function sourceFiles(dir: string): string[] {
  * Watcher array literals in one file, as lists of watcher names.
  *
  * Deliberately a source scan and not a runtime one. What is being checked is what the code *says*,
- * in files whose call sites are async CLIs reading a store — importing them to inspect their
+ * in files whose call sites are async CLIs reading a store, importing them to inspect their
  * composition would mean running them.
  */
 function watcherSetsIn(source: string): string[][] {

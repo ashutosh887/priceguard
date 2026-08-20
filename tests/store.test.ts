@@ -266,7 +266,7 @@ describe('computeBaseline', () => {
       sampleIds: ['s1', 's2', 's3', 's4'],
       rowCount: { mean: 4, stdDev: 2, min: 2, max: 6 },
       // Every row in this window is a croma row, so the other two retailers are dark
-      // throughout — present as keys, at zero.
+      // throughout: present as keys, at zero.
       rowCountByGroup: {
         croma: { mean: 4, stdDev: 2, min: 2, max: 6 },
         reliance_digital: { mean: 0, stdDev: 0, min: 0, max: 0 },
@@ -279,7 +279,7 @@ describe('computeBaseline', () => {
 
   it('pools rows rather than averaging per-snapshot rates', () => {
     // Snapshot A: 1 row, price null (rate 1). Snapshot B: 9 rows, none null (rate 0).
-    // Mean of rates would be 0.5; the pooled — and correct — answer is 1/10.
+    // Mean of rates would be 0.5; the pooled, and correct, answer is 1/10.
     const baseline = computeBaseline(
       [
         makeSnapshot({
@@ -378,7 +378,7 @@ describe('computeBaseline rowCountByGroup', () => {
    * | n3    | 3     | 2                | 0           | 5     |
    * | n4    | 5     | 0                | 0           | 5     |
    *
-   * The whole-run count is a flat 5 every night — the case that motivates this statistic:
+   * The whole-run count is a flat 5 every night, the case that motivates this statistic:
    * reliance_digital going dark on two of the four nights is completely invisible in it.
    */
   const window = (): Snapshot[] => [
@@ -419,7 +419,7 @@ describe('computeBaseline rowCountByGroup', () => {
     const baseline = computeBaseline(window(), FIXED_CLOCK);
 
     // reliance_digital delivered 2, 0, 2, 0. Skipping its dark nights would report a mean of
-    // 2 with a min of 2 — a retailer that is dark half the time looking flawless. Counting
+    // 2 with a min of 2. A retailer that is dark half the time looking flawless. Counting
     // the zeros reports what it actually delivers.
     expect(baseline.rowCountByGroup['reliance_digital']?.mean).toBe(1);
     expect(baseline.rowCountByGroup['reliance_digital']?.min).toBe(0);
@@ -539,7 +539,7 @@ describe('structuralSignature', () => {
     const ordinary = makeSnapshot({
       id: 'b',
       capturedAt: '2026-08-15T02:00:00.000Z',
-      // Prices move, one item goes out of stock, and one croma row loses its list price —
+      // Prices move, one item goes out of stock, and one croma row loses its list price,
       // but every retailer still extracts every field somewhere.
       rows: boardRows().map((row, index) =>
         index === 0 ? { ...row, price: 68990, listPrice: null, inStock: false } : row,
@@ -755,7 +755,7 @@ describe('windowFromArchive', () => {
     expect(window.nights.map((snapshot) => snapshot.snapshotId)).toEqual(['snap-01', 'snap-02']);
   });
 
-  it('drops captures newer than the one under test — another machine pushed tonight already', async () => {
+  it('drops captures newer than the one under test, another machine pushed tonight already', async () => {
     const archived = Array.from({ length: 12 }, (_unused, index) => night(index + 1));
 
     const window = await windowFromArchive(readerOver(archived), night(6), 3);

@@ -19,7 +19,7 @@ import type { BoardCell, BoardView, OwnPrice } from '../src/board/index.js';
 // ===========================================================================================
 // Fixtures
 //
-// One collector, nightly captures at 02:14 UTC, read at 03:10 UTC — 08:40 in Delhi, twenty
+// One collector, nightly captures at 02:14 UTC, read at 03:10 UTC, 08:40 in Delhi, twenty
 // minutes before the pricing call this board exists for. No clock, no files, no network: the
 // as-of time is an argument, so every staleness assertion below is exact rather than flaky.
 // ===========================================================================================
@@ -171,7 +171,7 @@ describe('hoursBetween', () => {
 });
 
 // ===========================================================================================
-// The projection — the whole product
+// The projection, the whole product
 // ===========================================================================================
 
 describe('projectBoard', () => {
@@ -559,7 +559,7 @@ describe('syntheticOwnPriceBook', () => {
 // ===========================================================================================
 // Rendering
 //
-// The document itself is not asserted on — it is a presentation of the view model above. What
+// The document itself is not asserted on. It is a presentation of the view model above. What
 // is asserted is the one place untrusted text reaches the page: a product title comes off a
 // competitor's site, so it is escaped rather than trusted.
 // ===========================================================================================

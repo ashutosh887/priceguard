@@ -4,7 +4,7 @@
  * This file exists so that the ground-truth label on the held-out corpus is **not ours**. Every
  * number the mutation harness produces is measured against a break we wrote; the objection that
  * follows is obvious and fair. The answer is a corpus where the layout change and the label both
- * come from somebody else — here, from Croma migrating its product pages off a JSP/microdata
+ * come from somebody else, here, from Croma migrating its product pages off a JSP/microdata
  * stack onto a JSON-LD one somewhere between 2017 and 2022.
  *
  * So the label is a **count over the archived HTML**, computed by the function below, and never
@@ -25,7 +25,7 @@ export interface PageMarkers {
   /**
    * sha256 of exactly the bytes the counts below were taken over.
    *
-   * The raw HTML is not committed — 270 archived pages is 80MB and a repository is the wrong
+   * The raw HTML is not committed, 270 archived pages is 80MB and a repository is the wrong
    * place for someone else's bytes. That leaves a hole in the provenance story: a reader can
    * re-derive every label from the counts, but nothing tied the counts to specific bytes. This
    * closes it. Refetch a page from the Internet Archive, run it through the same gunzip-then-UTF-8
@@ -35,7 +35,7 @@ export interface PageMarkers {
   sha256: string;
 
   // ---- old template: schema.org microdata inline on a server-rendered page ----------------
-  /** `id="priceIP"` — the hidden input the old template carried the selling price in. */
+  /** `id="priceIP"`, the hidden input the old template carried the selling price in. */
   priceIP: number;
   /** `itemprop="price"`. */
   itempropPrice: number;
@@ -43,7 +43,7 @@ export interface PageMarkers {
   itempropName: number;
   /** `itemprop="availability"`. */
   itempropAvailability: number;
-  /** `itemtype="http://schema.org/Product"` — the microdata scope. */
+  /** `itemtype="http://schema.org/Product"`, the microdata scope. */
   microdataProduct: number;
 
   // ---- new template: schema.org in a JSON-LD script block --------------------------------
@@ -65,8 +65,8 @@ export type PageTemplate = 'old-microdata' | 'new-jsonld' | 'both' | 'neither';
  * before the microdata rollout (see the README) and any capture Wayback stored as an error page.
  */
 export function classifyPage(markers: PageMarkers): PageTemplate {
-  // The price anchor is what the extractor is built on, so it — not the presence of any
-  // microdata at all — is what decides that a page is on the old template.
+  // The price anchor is what the extractor is built on, so it, not the presence of any
+  // microdata at all. Is what decides that a page is on the old template.
   const old = markers.priceIP > 0 && markers.itempropPrice > 0;
   const fresh = markers.ldJsonProduct > 0;
   if (old && fresh) return 'both';
@@ -84,7 +84,7 @@ export type BucketTemplate = 'old-microdata' | 'new-jsonld' | 'mixed';
  * 0.9 rather than 1.0 because the Internet Archive occasionally stores an error page or a
  * redirect under a product URL, and one such capture should not disqualify a month whose other
  * 17 pages are unanimous. A bucket that cannot reach 0.9 either way is `mixed` and is dropped
- * from the scored series with its counts printed — the migration took years, so a genuinely
+ * from the scored series with its counts printed, the migration took years, so a genuinely
  * half-and-half month is a real thing to find and the honest move is to exclude it rather than
  * round it to whichever side helps.
  */
@@ -135,7 +135,7 @@ export function classifyBucket(
  *
  * `true` exactly when the bucket is on the template that came *after* the one the extractor was
  * written against. Nothing about our extractor, our thresholds or our watchers enters this
- * decision — only which markers Croma's own bytes carry.
+ * decision: only which markers Croma's own bytes carry.
  */
 export function expectBreak(template: BucketTemplate): boolean {
   return template === 'new-jsonld';

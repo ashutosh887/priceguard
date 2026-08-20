@@ -12,7 +12,7 @@
  *
  * `disqualifying` is reserved for the three things that end the submission rather than
  * weaken it: a leaked credential, a rules violation, or evidence a judge cannot open.
- * Everything else is `weak` — worth fixing, never worth blocking a commit over.
+ * Everything else is `weak`, worth fixing, never worth blocking a commit over.
  */
 export type Severity = 'disqualifying' | 'weak';
 
@@ -24,7 +24,7 @@ export interface CheckResult {
   severity: Severity;
   passed: boolean;
   /**
-   * What was actually observed. Never a restatement of the title — a failing check has to
+   * What was actually observed. Never a restatement of the title. A failing check has to
    * hand over the evidence, because the next thing anyone does is ask "says who?".
    */
   evidence: string[];
@@ -36,7 +36,7 @@ export interface CheckResult {
  * Everything the checks are allowed to know about the repository.
  *
  * Gathered once by the runner. Keeping it a plain value is what makes the interesting
- * failures — a secret in a tracked file, a fixture swallowed by `.gitignore` — testable
+ * failures: a secret in a tracked file, a fixture swallowed by `.gitignore`, testable
  * without staging a real git repository per case.
  */
 export interface RepoFacts {

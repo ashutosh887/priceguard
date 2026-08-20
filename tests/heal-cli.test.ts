@@ -1,5 +1,5 @@
 /**
- * `npm run heal` — the command, not the loop. `tests/heal.test.ts` covers the loop itself.
+ * `npm run heal`, the command, not the loop. `tests/heal.test.ts` covers the loop itself.
  *
  * What is worth testing about a CLI over a billed API is the half that refuses. So this file is
  * argument parsing and the two guards that stand between a typo and a spent credit, and it is
@@ -13,7 +13,7 @@
  *
  * That distinction is deliberate rather than fussy. `bdata` will authenticate from an ambient CLI
  * login, so a spawned `--go` on a developer's machine could bill a real loop while proving a guard
- * works — testing the refusal by running it is the one way to make the refusal cost money.
+ * works: testing the refusal by running it is the one way to make the refusal cost money.
  */
 
 import { execFile } from 'node:child_process';
@@ -132,7 +132,7 @@ describe('refusalToSpend', () => {
     expect(refusal).not.toContain('BRIGHTDATA_API_KEY');
   });
 
-  it('permits a real collector with a key — and only that', () => {
+  it('permits a real collector with a key, and only that', () => {
     expect(refusalToSpend({ collectorId: REAL_COLLECTOR, hasKey: true, pageLoads: 38 })).toBeNull();
   });
 });
@@ -183,7 +183,7 @@ const execFileAsync = promisify(execFile);
 /**
  * Runs the real command. `--go` is never passed and must never be added here: without it the loop
  * returns at its own cost preflight, which is what makes this credit-free rather than merely
- * cheap. The blank API key is belt and braces — it makes the child look like a fresh clone.
+ * cheap. The blank API key is belt and braces. It makes the child look like a fresh clone.
  */
 async function heal(args: readonly string[]): Promise<Run> {
   const cwd = path.resolve(import.meta.dirname, '..');

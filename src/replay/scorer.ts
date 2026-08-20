@@ -13,7 +13,7 @@
  *
  * - **Staging.** `stale-repeat` is "tonight's rows are last night's", which cannot be staged
  *   without last night. The bases are walked in `capturedAt` order and each trial is handed the
- *   capture before its own base. On the oldest capture there is none, so the trial is not run —
+ *   capture before its own base. On the oldest capture there is none, so the trial is not run,
  *   counted as `skippedTrials`, never faked.
  * - **Judging.** A watcher that needs the previous capture's rows cannot be built once for the
  *   whole run; it would hold one night's rows for every trial. `ReplayInput.watchers` therefore
@@ -127,7 +127,7 @@ function isUsableBase(snapshot: Snapshot): boolean {
  * The report's columns, fixed before the first trial runs.
  *
  * An array of watchers gives them up front. A factory does not, so it is called once with a
- * synthetic empty trial purely to read the names off it — a watcher factory that inspected the
+ * synthetic empty trial purely to read the names off it, a watcher factory that inspected the
  * context to decide *which* watchers to build would be building a different report per row, which
  * is the thing `assertSameNames` below refuses.
  */
@@ -175,7 +175,7 @@ function requireUniqueNames(watchers: Watcher[]): Watcher[] {
   const seen = new Set<string>();
   for (const watcher of watchers) {
     if (seen.has(watcher.name)) {
-      throw new Error(`replay: duplicate watcher name "${watcher.name}" — names must be unique`);
+      throw new Error(`replay: duplicate watcher name "${watcher.name}", names must be unique`);
     }
     seen.add(watcher.name);
   }

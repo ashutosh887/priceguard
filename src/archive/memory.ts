@@ -2,14 +2,14 @@
  * The archive, in memory.
  *
  * The interface was designed for this and it was never written, which is why `src/archive/` had
- * zero tests: every property worth asserting — idempotence, the conflict report, ordering, the
- * bounded reads, `close()` reached on the failure path — needs a store to assert it against, and
+ * zero tests: every property worth asserting, idempotence, the conflict report, ordering, the
+ * bounded reads, `close()` reached on the failure path, needs a store to assert it against, and
  * the only store was a cluster over the network.
  *
  * It shares `planPush` and `validateSnapshot` with the MongoDB implementation rather than
  * reimplementing them, so a test that passes here is a test about the real semantics and not about
  * a second, more forgiving archive. What it does not share is the network, the driver and the
- * credentials — so the suite runs with `mongodb` uninstalled, which is the invariant the whole
+ * credentials: so the suite runs with `mongodb` uninstalled, which is the invariant the whole
  * module exists to protect.
  */
 
@@ -28,7 +28,7 @@ export interface MemoryArchiveOptions<TRow> {
   /**
    * Stands in for a cluster that refuses a write: return a message to reject that document.
    *
-   * The one thing an in-memory fake otherwise cannot exercise is the partial-failure arithmetic —
+   * The one thing an in-memory fake otherwise cannot exercise is the partial-failure arithmetic,
    * the case where an unordered batch inserts some documents and the cluster rejects others.
    */
   rejectWrite?: (document: ArchivedSnapshot<TRow>) => string | null;
@@ -40,7 +40,7 @@ export interface MemoryArchive<TRow = ProductRow> extends DurableArchive<TRow> {
   /** Everything held, in insertion order. */
   documents(): Array<ArchivedSnapshot<TRow> & { _id: string }>;
   /**
-   * Writes a document without validating it — a capture archived by an older schema, or one
+   * Writes a document without validating it, a capture archived by an older schema, or one
    * corrupted in place. There is no other way to test that reads validate.
    */
   seedRaw(document: Partial<ArchivedSnapshot<TRow>> & { _id: string; collectorId: string; capturedAt: string }): void;

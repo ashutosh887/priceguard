@@ -4,7 +4,7 @@
  * The Collector ID is the one artifact that cannot be regenerated: it survives a heal, which
  * is the whole thesis of the event, and it is what a judge matches the README against. The
  * working agreement says to write it down the moment `create` returns. This module does that
- * instead of trusting anyone to — the id is appended to the ledger before the process is
+ * instead of trusting anyone to. The id is appended to the ledger before the process is
  * allowed to move on to the next retailer.
  *
  * Nothing here runs a command by itself. `planCreations` produces the invocations and the
@@ -28,13 +28,13 @@ export const CLI_PACKAGE = '@brightdata/cli@0.3.5';
  * Generation runs 5–15 minutes and the default polling timeout is 600s.
  *
  * 1500s is deliberately past the worst documented case. A timeout here does not refund the
- * generation — it just means we stop watching one we already paid for.
+ * generation: it just means we stop watching one we already paid for.
  */
 export const CREATE_TIMEOUT_SECONDS = 1500;
 
 export interface CreationPlan {
   retailer: Retailer;
-  /** The page the template is generated from — the first URL in that retailer's seed file. */
+  /** The page the template is generated from, the first URL in that retailer's seed file. */
   representativeUrl: string;
   name: string;
   description: string;
@@ -67,8 +67,8 @@ export interface SeedInput {
  *
  * The representative URL is the **first** URL in the seed file, and seed files are ordered
  * by SKU coverage, so the page the template is generated from is one of the laptops sold at
- * all three retailers. That is not incidental: a template generated from an oddity — a
- * bundle, a pre-order, an out-of-stock listing — generalises badly across the other fifty.
+ * all three retailers. That is not incidental: a template generated from an oddity, a
+ * bundle, a pre-order, an out-of-stock listing, generalises badly across the other fifty.
  */
 export function planCreations(
   seeds: readonly SeedInput[],
@@ -127,13 +127,13 @@ export const MAX_CONCURRENT_GENERATIONS = 3;
  *
  * Only the fields we depend on are typed. The envelope is written on every termination path
  * in v0.3, success and failure alike, which is why the id is recoverable even from a build
- * that half-failed — and why reading it is worth doing rather than scraping stdout.
+ * that half-failed, and why reading it is worth doing rather than scraping stdout.
  */
 export interface CreateEnvelope {
   collector_id?: string;
   name?: string;
   status?: string;
-  /** Scraper Studio deep link. The README's Rule 5 evidence — proof this is a custom build. */
+  /** Scraper Studio deep link. The README's Rule 5 evidence, proof this is a custom build. */
   view_url?: string;
   [key: string]: unknown;
 }

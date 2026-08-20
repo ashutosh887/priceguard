@@ -4,7 +4,7 @@
  *
  * Thrown, never returned, and never patched over with a default. A schema file is the operator's
  * declaration of what "normal" looks like; guessing at a half-written one would produce a
- * detector that runs confidently against rules nobody chose — which is a worse outcome than
+ * detector that runs confidently against rules nobody chose, which is a worse outcome than
  * refusing to start.
  *
  * `this.name` comes from `new.target.name` rather than a hand-written string. The store's errors

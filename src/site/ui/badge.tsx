@@ -1,8 +1,8 @@
 /**
- * Badge — shadcn/ui, copied in, with the fill taken back out.
+ * Badge: shadcn/ui, copied in, with the fill taken back out.
  *
  * Seven variants used to carry a coloured text, a coloured border *and* a tinted background each.
- * A badge is a label on a container, so under the site's one colour rule — ink belongs to data —
+ * A badge is a label on a container, so under the site's one colour rule, ink belongs to data,
  * it has no business holding two of the three verdict colours.
  *
  * What is left: one quiet shape, and the verdict variants differing only in the colour of their

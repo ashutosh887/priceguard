@@ -4,7 +4,7 @@
  * Scraper Studio bills **one credit per page load** against a 5,000/month pool. The loop this
  * module prices is a *triple bill*: the run that detected the break, the heal itself, and the
  * verify re-run that proves the board is correct again. On a 48-URL board that is roughly 150
- * page loads for a single self-healing cycle — 3% of the monthly pool per break, which is fine
+ * page loads for a single self-healing cycle, 3% of the monthly pool per break, which is fine
  * once and ruinous in a retry loop.
  *
  * So the number is computed and printed **before** the first billed call, and the loop will
@@ -17,7 +17,7 @@
  *
  * One honesty note that shapes the whole file: `run` and the verify re-run are exactly one page
  * load per input URL and are certain. What a `heal` costs is **not documented**, and we have
- * never run one — the CLI posts `{prompt, custom_input: []}` to `refactor_template`, so the
+ * never run one, the CLI posts `{prompt, custom_input: []}` to `refactor_template`, so the
  * platform decides for itself how many pages to load while testing the proposed template. That
  * is reported as a range with its assumption stated, rather than as a confident single number we
  * would have invented.
@@ -37,7 +37,7 @@ export interface LoopCostInput {
   /** URLs the collector runs over. One page load each, per the Scraper Studio pricing table. */
   urlCount: number;
   /**
-   * Has the detecting run already happened? Normally yes — the loop starts from a snapshot the
+   * Has the detecting run already happened? Normally yes, the loop starts from a snapshot the
    * drift watcher fired on, so those page loads are already spent and are reported as context.
    */
   detectRunAlreadySpent?: boolean;
@@ -59,7 +59,7 @@ export function estimateLoopCost(input: LoopCostInput): LoopCostEstimate {
 
   const assumptions = [
     'Scraper Studio bills 1 credit per page load; a PDP collector loads 1 page per input URL.',
-    `run and verify are ${urlCount} page loads each — certain.`,
+    `run and verify are ${urlCount} page loads each, certain.`,
     'heal is a RANGE, not a measurement: the CLI sends custom_input: [], so the platform ' +
       'chooses how many pages to load while testing the refactor. UNVERIFIED, replace with the ' +
       'real figure from `bdata budget` before and after the first live heal.',

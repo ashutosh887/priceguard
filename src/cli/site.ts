@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /**
- * `npm run build` — the whole site, rendered once into `public/`.
+ * `npm run build`, the whole site, rendered once into `public/`.
  *
  * Five HTML files and one stylesheet: no bundler, no client-side JavaScript, no asset pipeline.
- * React and Tailwind are devDependencies that run here and ship nothing — the pages are rendered
+ * React and Tailwind are devDependencies that run here and ship nothing. The pages are rendered
  * once with `renderToStaticMarkup` and the sheet is compiled once from `src/site/app.css`.
- * Everything a page shows is committed in this repository — the live captures under
+ * Everything a page shows is committed in this repository. The live captures under
  * `fixtures/live/`, the synthetic corpus under `fixtures/snapshots/`, the two heal captures under
- * `examples/`, and the terminal transcripts under `src/site/transcripts/` — so the deployed site and
+ * `examples/`, and the terminal transcripts under `src/site/transcripts/`, so the deployed site and
  * the evidence in the repository cannot disagree. That property is the reason the board is built
  * from files rather than served from a database.
  *
@@ -112,7 +112,7 @@ function parseOptions(argv: string[]): Options | 'help' {
  * The same projection `npm run board -- --root fixtures/live` shows.
  *
  * Deliberately the plain case: every collector in the store, no own-price file, and the real clock
- * as the as-of moment — a deployed board that pinned its own "now" would be exactly the lie this
+ * as the as-of moment. A deployed board that pinned its own "now" would be exactly the lie this
  * project exists to catch. `src/cli/board.ts` stays the interactive entry point; this reads the same
  * store through the same public functions.
  */
@@ -155,7 +155,7 @@ async function readDisplayNames(): Promise<Map<string, string>> {
   return names;
 }
 
-/** The same table, keyed by URL — which is how the heal page joins its two captures. */
+/** The same table, keyed by URL, which is how the heal page joins its two captures. */
 async function readDisplayNamesByUrl(): Promise<Map<string, string>> {
   const names = new Map<string, string>();
   for (const [url, entry] of Object.entries(await readJoinTable())) {
@@ -228,7 +228,7 @@ async function loadReports(
       mutations: [...PLAUSIBILITY_MUTATIONS, ...ORDINARY_MUTATIONS],
       seed: DEFAULT_SEED,
     }),
-    // The freshness watcher is built per trial, closing over that base's own predecessor — which
+    // The freshness watcher is built per trial, closing over that base's own predecessor, which
     // is why `replay()` takes a factory rather than a list. Same shape as `npm run replay`.
     staleness: replay({
       snapshots,
@@ -266,7 +266,7 @@ function blockNote(report: ReplayReport): string {
     `${breaks} of the ${report.byMutation.length} conditions are breaks a correct detector must catch; ${ordinary} are ordinary days it must ignore.`,
     perRow.length === 1
       ? ''
-      : `Denominators are ragged on purpose — a condition that needs a predecessor stages on ${low} bases, not ${high} — so the per-row Trials column is the denominator, not bases × conditions.`,
+      : `Denominators are ragged on purpose, a condition that needs a predecessor stages on ${low} bases, not ${high}, so the per-row Trials column is the denominator, not bases × conditions.`,
   ]
     .filter((part) => part !== '')
     .join(' ');
@@ -315,7 +315,7 @@ async function readCapture(file: string): Promise<CaptureRow[]> {
 /**
  * When each of the two captures ran, read out of `examples/README.md`'s own table.
  *
- * The capture files are bare row arrays — the envelope's timestamp lives in the README beside them,
+ * The capture files are bare row arrays. The envelope's timestamp lives in the README beside them,
  * which is also the file a reader checks. Parsing it rather than restating it keeps one copy of the
  * fact, and a table row that goes missing fails the build instead of quietly ageing the page.
  */
@@ -328,7 +328,7 @@ async function readExampleCaptureTimes(file: string): Promise<{ before: string; 
   }
 
   const stamp = (name: string): string => {
-    // The names are committed filenames — dots are the only regex metacharacter in them.
+    // The names are committed filenames, dots are the only regex metacharacter in them.
     const literal = name.replaceAll('.', '\\.');
     const row = new RegExp(
       `\\|\\s*\`${literal}\`\\s*\\|[^|]*\\|[^|]*\\|\\s*([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]+Z)\\s*\\|`,
@@ -395,7 +395,7 @@ async function loadCommands(): Promise<{ install: CommandDoc; groups: CommandGro
     command: 'npm install && npm test',
     title: 'Install and run the test suite',
     what: `${tests} tests over the watchers, the store, the replay harness, the heal loop and the
-    board projection. No network, no API key, no Bright Data credit — every test reads committed
+    board projection. No network, no API key, no Bright Data credit. Every test reads committed
     fixtures.`,
     transcript: test,
     note: 'captured output, last 20 lines',
@@ -413,7 +413,7 @@ async function loadCommands(): Promise<{ install: CommandDoc; groups: CommandGro
           title: 'Stage a break and watch both detectors read the same rows',
           what: `The single most useful command in the repository. It stages one failure shape on the
           newest capture, hands the <em>identical</em> mutated snapshot to all four watchers, and
-          prints their verdicts side by side — status polling <code>quiet</code>, row-drift
+          prints their verdicts side by side, status polling <code>quiet</code>, row-drift
           <code>FIRED</code>, with the evidence each one used underneath. <code>--help</code> lists
           every mutation id available.`,
           transcript: watchBreak,
@@ -423,7 +423,7 @@ async function loadCommands(): Promise<{ install: CommandDoc; groups: CommandGro
         {
           command: 'npm run watch:once -- --help',
           title: 'See every failure shape you can stage',
-          what: `Each id models a shape taken from the real failure surface — from
+          what: `Each id models a shape taken from the real failure surface, from
           <code>rows-collapsed</code> (zero rows on a <code>ready</code> snapshot) to
           <code>price-scaled-100x</code>, which is the defect that actually happened here.`,
           transcript: watchHelp,
@@ -444,7 +444,7 @@ async function loadCommands(): Promise<{ install: CommandDoc; groups: CommandGro
         {
           command: 'npm run board -- --root fixtures/live',
           title: 'Serve the real board from the committed captures',
-          what: `Reads the three unedited live captures and serves the board on localhost — the same
+          what: `Reads the three unedited live captures and serves the board on localhost, the same
           page as <a href="/board">/board</a>, from the same projection. No key, no network, no import
           step. Add <code>--html</code> to print it to stdout instead.`,
           transcript: boardRun,
@@ -455,7 +455,7 @@ async function loadCommands(): Promise<{ install: CommandDoc; groups: CommandGro
           title: "Check the repository's own precautions",
           what: `Nine checks that encode the mistakes this project already made: no credential tracked
           by git, the internal <code>docs/</code> folder untracked, the fixtures a measured claim rests
-          on actually present, and — because two internal transcriptions of it were both subtly wrong —
+          on actually present, and, because two internal transcriptions of it were both subtly wrong,
           the sponsor's quotation diffed byte-for-byte against the shipped package's own README.`,
           transcript: preflight,
           note: 'captured output',
@@ -473,7 +473,7 @@ async function loadCommands(): Promise<{ install: CommandDoc; groups: CommandGro
           title: 'Run the collectors and store the envelopes',
           what: `Prints what it would capture and what it would cost, and stops. With <code>--go</code>
           it runs each collector in <code>collectors.json</code> and writes the raw envelope to disk
-          <em>before</em> a byte is parsed — which is why a parser bug on the first live capture cost
+          <em>before</em> a byte is parsed, which is why a parser bug on the first live capture cost
           nothing to fix.`,
           transcript: captureHelp,
           note: 'the built-in help',
@@ -570,7 +570,7 @@ async function main(): Promise<number> {
             kicker: 'Block 2 · added 19 August',
             title: 'Value plausibility, on the two shapes seen live',
             lede: `The defects the first live captures produced, with every ordinary day from block 1
-            as a false-alarm control — including a 50–65% clearance and a mis-joined higher-spec
+            as a false-alarm control, including a 50–65% clearance and a mis-joined higher-spec
             variant, which look exactly like the defect and must not fire.`,
             claim: 'value-plausibility',
             report: reports.plausibility,

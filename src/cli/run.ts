@@ -1,9 +1,9 @@
 /**
- * `npm run capture` — run all three collectors and store what comes back.
+ * `npm run capture`. Run all three collectors and store what comes back.
  *
  * One credit per page load, 59 of them, so this is the expensive command and it says so
- * before it does anything. Everything downstream — the baseline, the watchers, the board,
- * the replay corpus — reads the snapshots this writes, and never Bright Data's history API:
+ * before it does anything. Everything downstream, the baseline, the watchers, the board,
+ * the replay corpus, reads the snapshots this writes, and never Bright Data's history API:
  * they delete batch results after 16 days and this is judged in September.
  */
 
@@ -91,7 +91,7 @@ async function main(): Promise<void> {
 
   const pageLoads = targets.reduce((sum, t) => sum + countUrls(root, t.record.seedFile), 0);
 
-  console.log(`\n${BOLD}capture${RESET} ${DIM}— ${targets.length} collector(s), ${pageLoads} page loads, 1 credit each${RESET}\n`);
+  console.log(`\n${BOLD}capture${RESET} ${DIM}, ${targets.length} collector(s), ${pageLoads} page loads, 1 credit each${RESET}\n`);
   for (const { retailer, record } of targets) {
     console.log(`  ${retailer.padEnd(18)} ${record.collectorId}  ${DIM}${countUrls(root, record.seedFile)} URLs${RESET}`);
   }
@@ -103,7 +103,7 @@ async function main(): Promise<void> {
 
   // The one precondition on the only command in this repo that spends money. `bdata` will
   // happily authenticate from an ambient CLI login, so "no key configured" is not the same as
-  // "no credits at risk" — without this check, `--go` in a clone with no `.env` still bills.
+  // "no credits at risk", without this check, `--go` in a clone with no `.env` still bills.
   // That is not hypothetical: it cost 39 credits during the fresh-clone audit on 19 Aug.
   if (!hasApiKey(root)) {
     console.error(`\n  ${RED}refusing to spend ${pageLoads} credits${RESET}: ${new MissingConfigError('BRIGHTDATA_API_KEY').message}\n`);
@@ -116,7 +116,7 @@ async function main(): Promise<void> {
 
   // Sequential, not parallel. Three batches of ~20 URLs is well inside the concurrency
   // ceiling, but a partial failure is far easier to reason about when only one collector
-  // was in flight — and nothing here is latency-sensitive.
+  // was in flight, and nothing here is latency-sensitive.
   for (const { retailer, record } of targets) {
     process.stdout.write(`  ${retailer.padEnd(18)} running… `);
     try {

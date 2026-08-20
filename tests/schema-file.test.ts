@@ -4,7 +4,7 @@
  * `schemas/price-board.json` and `PRICE_BOARD_SCHEMA` are two spellings of one declaration, and
  * two spellings of one thing is exactly how a config format rots: the code gains a field, the
  * example file keeps working, and the file quietly means something else. So the first block here
- * does not compare the two objects — it **scores a corpus with each of them** and requires every
+ * does not compare the two objects, it **scores a corpus with each of them** and requires every
  * verdict, reason string and evidence key to be identical, over the committed corpus crossed with
  * the whole staged-break catalogue. A divergence anywhere in the projection, the group key or the
  * optional-field list shows up as a failing verdict rather than as a stale comment.
@@ -110,7 +110,7 @@ describe('schemas/price-board.json against the hard-coded PRICE_BOARD_SCHEMA', (
 
   /**
    * The real equivalence claim: identical verdicts on every capture crossed with every staged
-   * break in the catalogue. A quiet night matching proves very little — this covers the nights
+   * break in the catalogue. A quiet night matching proves very little, this covers the nights
    * where the two schemas would have to agree about a collapsed group, a field that stopped
    * extracting, and the discounted day `listPrice` exists to keep quiet about.
    */
@@ -305,7 +305,7 @@ describe('the loader refuses a schema it cannot measure', () => {
   });
 
   it('rejects an unknown key instead of ignoring it', () => {
-    // The failure this prevents: `feilds` is accepted, `fields` stays unset, and a rule runs on
+    // The failure this prevents: `feilds` is accepted. `fields` stays unset, and a rule runs on
     // something nobody chose.
     const reason = refusal({ ...validFile(), feilds: ['price'] });
 

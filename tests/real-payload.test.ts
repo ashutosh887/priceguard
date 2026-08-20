@@ -3,7 +3,7 @@
  *
  * `tests/fixtures/real-run-rows.json` holds one untouched row from each of the three
  * collectors' first live capture on 19 Aug 2026. It exists because the field names in
- * `src/brightdata/snapshot.ts` were guessed before any collector existed — the URL turned
+ * `src/brightdata/snapshot.ts` were guessed before any collector existed, the URL turned
  * out to be nested under `input`, and every one of the first 59 rows failed to parse.
  *
  * Guessing was reasonable then and is not reasonable now, so the guesses are pinned to real
@@ -69,7 +69,7 @@ describe('the real Scraper Studio row shape', () => {
   });
 
   it('records reliance digital at 100x, which is the live defect this corpus captured', () => {
-    // Not a bug in the parser — the page shows Rs 1,39,399 and offers.price is the string
+    // Not a bug in the parser. The page shows Rs 1,39,399 and offers.price is the string
     // "139399.00", so "digits only" in our collector description ate the decimal point. It
     // is pinned here so the heal that fixes it has something to be measured against.
     const [, reliance] = parseSnapshotEnvelope(ROWS, CTX).rows;

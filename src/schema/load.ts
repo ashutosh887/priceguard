@@ -1,13 +1,13 @@
 /**
  * `DriftSchema` as a file, so a second use case costs a JSON file instead of a fork.
  *
- * `src/core/domains.ts` already proves the detector is domain-generic — but it proves it in
+ * `src/core/domains.ts` already proves the detector is domain-generic, but it proves it in
  * TypeScript, which means the only way to point it at your own collector is to edit this repo and
  * rebuild it. That is a code affordance, not a product surface. This module is the same seam with
  * a file on the outside of it.
  *
  * **What a schema file is allowed to contain is deliberately tiny: names, and paths.** The
- * tempting design is an expression language — a little formula per field so a schema can
+ * tempting design is an expression language. A little formula per field so a schema can
  * normalise currency, coalesce two candidate selectors, derive a group from a URL host. Every one
  * of those is a program, and a program in a config file is a program nobody reviews, cannot be
  * diffed usefully, and can fail in ways whose blame lands on the detector. A path map plus one
@@ -29,7 +29,7 @@ import { SchemaFileError } from './errors.js';
 /**
  * The file format, as a type.
  *
- * Present for documentation rather than for parsing — nothing trusts a cast here, every field is
+ * Present for documentation rather than for parsing. Nothing trusts a cast here, every field is
  * checked at runtime below. `schemas/README.md` explains each key and the argument behind it.
  */
 export interface DriftSchemaFile {
@@ -72,7 +72,7 @@ const ACCEPTED_KEYS = [
  * Keys that must be present.
  *
  * `optionalFields` is on this list even though `[]` is a perfectly ordinary value. Declaring it
- * empty is a claim — "no field in this domain is absent-as-information" — and a schema author who
+ * empty is a claim, "no field in this domain is absent-as-information", and a schema author who
  * has not thought about that claim has probably got it wrong. See `schemas/README.md`.
  */
 const REQUIRED_KEYS = [
@@ -90,7 +90,7 @@ const PROJECT_KEYS = ['group', 'fields'] as const;
 /**
  * Group assigned to a row whose group path read nothing.
  *
- * The alternative — dropping the row, or folding it into the first declared group — hides a
+ * The alternative, dropping the row, or folding it into the first declared group, hides a
  * misconfigured `project.group` behind numbers that still look plausible. With a sentinel, every
  * declared group reads 0 rows on the first run and the per-group rule fires on all of them at
  * once: unmistakable, immediate, and it names the schema in the output. A path typo should cost
@@ -106,7 +106,7 @@ type CompiledPath = readonly string[];
  * Reads a dotted path out of one source row.
  *
  * Missing, `null` along the way, or a non-object where a key was expected all read as
- * `undefined`, which the watcher already treats exactly like `null` — a failed extraction. That
+ * `undefined`, which the watcher already treats exactly like `null`, a failed extraction. That
  * is the right collapse: the detector measures presence, and "the page had no such field" and
  * "the row is not shaped the way this schema thinks" are both absences as far as a null rate is
  * concerned. A numeric segment indexes an array, so `offers.0.price` works on payloads that
@@ -186,7 +186,7 @@ export function buildDriftSchema(filePath: string, value: unknown): DriftSchema<
   if (missing.length > 0) {
     return fail(
       `missing required ${plural('key', missing.length)} ${list(missing)}. Every key is required ` +
-        `— copy \`schemas/price-board.json\` and edit it, or read \`schemas/README.md\` for what ` +
+        `, copy \`schemas/price-board.json\` and edit it, or read \`schemas/README.md\` for what ` +
         `each one declares.`,
     );
   }
@@ -218,7 +218,7 @@ export function buildDriftSchema(filePath: string, value: unknown): DriftSchema<
  *
  * Numbers and booleans are stringified rather than rejected: a warehouse id or a numeric board id
  * is a legitimate grouping dimension, and a schema author should not have to normalise it upstream
- * to use this. Anything else — absent, `null`, an object — has no reading as a group name, and
+ * to use this. Anything else, absent, `null`, an object, has no reading as a group name, and
  * gets the sentinel rather than a guess. See `UNREADABLE_GROUP`.
  */
 function groupKeyOf(value: unknown): string {
@@ -248,7 +248,7 @@ function requireGroupLabel(fail: Fail, raw: unknown): string {
   if (/\s/.test(label)) {
     return fail(
       `\`groupLabel\` is ${JSON.stringify(label)}, which contains whitespace. It is pasted into ` +
-        `evidence keys such as \`${label}RowCount.<group>\`, so use one word — \`retailer\`, ` +
+        `evidence keys such as \`${label}RowCount.<group>\`, so use one word, \`retailer\`, ` +
         `\`board\`, \`warehouse\`.`,
     );
   }
@@ -260,8 +260,8 @@ function requireGroups(fail: Fail, raw: unknown): readonly string[] {
   if (groups.length === 0) {
     return fail(
       '`groups` is empty. The per-group rule enumerates groups instead of deriving them from the ' +
-        'rows precisely so that a group whose extraction broke completely — and which therefore ' +
-        'appears in no row at all — is still visible; with none declared, that rule cannot run.',
+        'rows precisely so that a group whose extraction broke completely, and which therefore ' +
+        'appears in no row at all, is still visible; with none declared, that rule cannot run.',
     );
   }
   const duplicate = firstDuplicate(groups);
@@ -428,7 +428,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-/** `a`, `a` and `b`, `a`, `b` and `c` — read out loud in an error message. */
+/** `a`, `a` and `b`, `a`, `b` and `c`. Read out loud in an error message. */
 function list(values: readonly string[]): string {
   const quoted = values.map((value) => `\`${value}\``);
   if (quoted.length <= 1) return quoted.join('');

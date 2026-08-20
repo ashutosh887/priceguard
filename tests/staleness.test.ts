@@ -3,7 +3,7 @@
  *
  * Two things are being checked here, and the second is the harder one.
  *
- * 1. It catches the repeat — a capture whose rows are the previous capture's, verbatim.
+ * 1. It catches the repeat. A capture whose rows are the previous capture's, verbatim.
  * 2. **It stays silent on a quiet night**, which is the same shape seen from a summary and is why
  *    this rule did not exist for the first three days of the project. So the calibration itself is
  *    a test: every consecutive pair in the synthetic corpus is measured, and the *smallest*
@@ -150,7 +150,7 @@ describe('the freshness watcher stays silent on a quiet night', () => {
 
   it('says nothing when a single row moved anywhere on the board', () => {
     // The threshold argument, as a test. On a 12-row board one row changing scores ~0.15, and the
-    // rule speaks only at zero — so the quietest imaginable real night still keeps it silent.
+    // rule speaks only at zero, so the quietest imaginable real night still keeps it silent.
     const prior = lastNight();
     const rows = structuredClone(prior.rows);
     const first = rows[0];
@@ -163,7 +163,7 @@ describe('the freshness watcher stays silent on a quiet night', () => {
   });
 
   it('counts a promotion starting as movement, because the digest covers the optional fields too', () => {
-    // `listPrice` is skipped by the null-rate rule — its absence is information, not breakage.
+    // `listPrice` is skipped by the null-rate rule. Its absence is information, not breakage.
     // Here it is the opposite: a struck-through MRP appearing is proof the page is alive, and
     // every extra field in the digest can only make this watcher quieter.
     const prior = lastNight();
@@ -257,7 +257,7 @@ describe('the freshness watcher stays silent on a quiet night', () => {
  *
  * `maxRepeatDistance` is 0 because every ordinary night in every corpus we hold moves ~99% of its
  * rows. This is that claim, executed. If the corpus ever generates a night that stood still, this
- * fails — which is the correct place for that surprise to appear.
+ * fails: which is the correct place for that surprise to appear.
  */
 describe('the threshold is calibrated against every consecutive pair we have', () => {
   const corpus = generateSyntheticCorpus();
@@ -315,7 +315,7 @@ describe('the measure itself', () => {
   });
 
   it('reads only the fields the schema declares', () => {
-    // A field nobody declared cannot join the comparison — one volatile undeclared value would
+    // A field nobody declared cannot join the comparison. One volatile undeclared value would
     // otherwise be enough to hide a repeat behind.
     const declared = valueSignature(rows, fields);
     const withExtra = rows.map((row) => ({ group: row.group, fields: { ...row.fields, seenAt: Math.random() } }));
@@ -372,7 +372,7 @@ describe('the same rule on a second domain', () => {
 /**
  * The harness plumbing, end to end.
  *
- * A watcher that needs the previous capture cannot be built once for a whole run — it would hold
+ * A watcher that needs the previous capture cannot be built once for a whole run, it would hold
  * one night's rows for every trial. This is the factory path, scored over the real corpus.
  */
 describe('scored through the replay harness', () => {

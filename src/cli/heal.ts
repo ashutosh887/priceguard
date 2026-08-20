@@ -1,18 +1,18 @@
 #!/usr/bin/env node
 /**
- * `npm run heal` — F3, the loop the hackathon is themed on, as a command you can type.
+ * `npm run heal`, F3, the loop the hackathon is themed on, as a command you can type.
  *
  *     run -> inspect -> heal (specific prompt) -> review preview_result -> approve -> verify
  *
  * `src/heal/` has always held the loop. This file is the door into it, and it exists because a
  * repair path reachable only from a test suite is a claim about a product rather than a part of
- * one — the brief asks for the loop built in, not demonstrated once on camera.
+ * one: the brief asks for the loop built in, not demonstrated once on camera.
  *
  * Everything expensive is opt-in. Without `--go` the command reads the store, scores the newest
  * capture with the same watcher the detector uses, builds the heal prompt out of that evidence,
  * prices the loop and stops. That is also what makes it safe on a fresh clone with no API key,
- * which is how a judge will meet it: the interesting half of the output — the prompt and the
- * cost — costs nothing to see.
+ * which is how a judge will meet it: the interesting half of the output, the prompt and the
+ * cost: costs nothing to see.
  *
  * The gate is deliberate. `--auto-approve` is wired and works, but the pinned CLI attaches
  * `preview_result` only to an `awaiting_approval` envelope, so taking it means never seeing what
@@ -69,7 +69,7 @@ const FIXTURE_STORE = 'fixtures/snapshots';
 
 /**
  * Colour is used on this file's own lines only. Everything `src/heal/render.ts` prints stays
- * plain ASCII on purpose — it is the frame of the demo recording, and a terminal that mangles
+ * plain ASCII on purpose. It is the frame of the demo recording, and a terminal that mangles
  * escapes should mangle the header, never the diff.
  */
 const DIM = '\u001b[2m';
@@ -90,7 +90,7 @@ Usage: npm run heal -- [options]
                          (still capped at ${MAX_HEAL_PROMPT_CHARS} chars)
   --max-page-loads <n>   refuse to start if the loop could bill more than this
   --timeout <n>          polling timeout in seconds; a heal runs into the minutes
-  --force                heal even though the watcher is quiet — you are paying to
+  --force                heal even though the watcher is quiet, you are paying to
                          repair something nothing has reported as broken
   --auto-approve         skip the gate. Costs you the diff entirely: the platform
                          attaches preview_result only to an awaiting_approval envelope
@@ -200,7 +200,7 @@ function resolveCollectorId(storeDir: string, requested: string | undefined): st
   if (entries.length === 1 && only !== undefined) return only;
   if (entries.length === 0) throw new UsageError(`No collectors under ${storeDir}. Pass --root.`);
   throw new UsageError(
-    `Several collectors under ${storeDir} (${entries.join(', ')}). Pass --collector — a heal ` +
+    `Several collectors under ${storeDir} (${entries.join(', ')}). Pass --collector, a heal ` +
       'rewrites one template and there is nothing sensible to guess here.',
   );
 }
@@ -220,7 +220,7 @@ interface CollectorRecord {
  * The collector's input set, which the verify re-run has to run over.
  *
  * `collectors.json` is the authority: it names the seed file the capture was produced from, and
- * verifying over anything else measures a different question. The fallback is not a nicety — it
+ * verifying over anything else measures a different question. The fallback is not a nicety, it
  * is the headline break this project is named after. A `ready` capture with zero rows contains
  * no URLs at all, so the last capture that did return rows supplies them, and the loop can still
  * prove whether the board is correct again.
@@ -265,7 +265,7 @@ function seedUrls(root: string, collectorId: string): UrlSet | null {
 /* ------------------------------------------------------------------ the evidence -- */
 
 /**
- * Which watcher's finding this heal answers — and therefore which one gets to say afterwards
+ * Which watcher's finding this heal answers, and therefore which one gets to say afterwards
  * whether the board is correct again. The loop re-scores the verify run with exactly this
  * watcher against exactly this baseline, so the claim at the end is the same measurement that
  * started it rather than a friendlier one.
@@ -311,7 +311,7 @@ async function buildPlan(
   const broken = history[history.length - 1];
   if (broken === undefined) throw new UsageError(`No captures for ${collectorId} under ${dir}.`);
 
-  // The capture under test is always the newest one on this disk — that is the break somebody is
+  // The capture under test is always the newest one on this disk. That is the break somebody is
   // paying to repair. `--archive` changes only where the nights it is compared against come from,
   // which is the whole difference between "normal" meaning last week and meaning last quarter.
   const window =
@@ -376,7 +376,7 @@ async function buildPlan(
  * judge the values of, and `row-drift` is the watcher whose claim this project pre-registered.
  *
  * But a plausibility finding is a trigger in its own right, and it is the one that caught the
- * real break of 18 Aug — 19 rows, no nulls, every price a hundred times too large, `row-drift`
+ * real break of 18 Aug, 19 rows, no nulls, every price a hundred times too large, `row-drift`
  * silent the whole way through. A heal command that could only answer the null-rate detector
  * could not have repaired the one thing this project has actually repaired.
  */
@@ -393,7 +393,7 @@ function triggerFor(
 
 /**
  * The newest capture from every *other* collector, as read-only context for the plausibility
- * watcher — the same rows `npm run watch:once` gives it, for the same reason. `scraper create`
+ * watcher: the same rows `npm run watch:once` gives it, for the same reason. `scraper create`
  * builds a template from one page, so one collector holds one retailer and there is nothing
  * inside a single capture to cross-check a price against.
  */
@@ -455,13 +455,13 @@ export function refusalToSpend(check: SpendCheck): string | null {
   // a synthetic id means the target itself is wrong: there is no such collector to heal.
   if (isSyntheticCollectorId(check.collectorId)) {
     return (
-      `${check.collectorId} is a synthetic corpus id — there is no collector behind it at Bright ` +
+      `${check.collectorId} is a synthetic corpus id. There is no collector behind it at Bright ` +
       'Data. Capture something real first, or pass --collector.'
     );
   }
 
   // The precondition the capture command learned the hard way. `bdata` will happily authenticate
-  // from an ambient CLI login, so "no key configured" is not the same as "no credits at risk" —
+  // from an ambient CLI login, so "no key configured" is not the same as "no credits at risk",
   // without this check, `--go` in a clone with no `.env` still bills. That is not hypothetical:
   // it cost 39 credits during the fresh-clone audit on 19 Aug.
   if (!check.hasKey) {
@@ -481,13 +481,13 @@ function write(line: string): void {
 /** The read of the store, printed before anything is decided or spent. */
 function renderPlan(plan: Plan): string {
   return [
-    `\n${BOLD}heal${RESET} ${DIM}— ${plan.collectorId}` +
+    `\n${BOLD}heal${RESET} ${DIM}, ${plan.collectorId}` +
       `${isSyntheticCollectorId(plan.collectorId) ? ' · SYNTHETIC, there is no such collector to heal' : ''}${RESET}`,
     `  capture     ${plan.broken.snapshotId} ${DIM}· ${plan.broken.capturedAt} · status ` +
       `${plan.broken.status} · ${plan.broken.rows.length} rows${RESET}`,
     `  baseline    ${baselineLine(plan.baseline)}`,
     `  nights      ${describeBaselineWindow(plan.window)}`,
-    `  example     ${plan.healthy?.snapshotId ?? 'none — no earlier capture scores clean on both watchers'}`,
+    `  example     ${plan.healthy?.snapshotId ?? 'none, no earlier capture scores clean on both watchers'}`,
     `  verify      ${plan.urls.urls.length} URLs from ${plan.urls.source}`,
     '',
     verdictLine(plan.drift),
@@ -499,14 +499,14 @@ function renderPlan(plan: Plan): string {
 }
 
 function baselineLine(baseline: Baseline | null): string {
-  if (baseline === null) return 'none — not enough history to compare against';
+  if (baseline === null) return 'none, not enough history to compare against';
   const samples = baseline.sampleIds.length;
   return `${samples} capture${samples === 1 ? '' : 's'}, computed ${baseline.computedAt}`;
 }
 
 function verdictLine(verdict: Verdict): string {
   const head = verdict.fired
-    ? `${RED}${BOLD}FIRED${RESET} — ${verdict.reasons.join('; ')}`
+    ? `${RED}${BOLD}FIRED${RESET}, ${verdict.reasons.join('; ')}`
     : `${GREEN}quiet${RESET}`;
   return `  ${verdict.watcher.padEnd(20)}${head}`;
 }
@@ -530,7 +530,7 @@ function renderPrompt(prompt: HealPrompt, trigger: Trigger): string {
   for (const line of prompt.text.split('\n')) lines.push(`  ${DIM}${line}${RESET}`);
 
   // Stated rather than papered over: `buildHealPrompt` describes null rates, and a
-  // value-implausible break has no nulls to describe — every field is populated and the numbers
+  // value-implausible break has no nulls to describe. Every field is populated and the numbers
   // are wrong. The generated prompt is still specific about the page and the guard rails, but the
   // sentence that fixes this class of break is the one only the operator can write. It is also
   // what the 18 Aug repair really sent.
@@ -540,7 +540,7 @@ function renderPrompt(prompt: HealPrompt, trigger: Trigger): string {
       `  ${BOLD}This break has no nulls, and the prompt above is built out of null rates.${RESET}`,
     );
     lines.push(
-      `  ${DIM}Say what the value should be and why it is wrong — --prompt "observed X, expected Y,` +
+      `  ${DIM}Say what the value should be and why it is wrong, --prompt "observed X, expected Y,` +
         ` cause Z". A vague prompt bills the same as a specific one.${RESET}`,
     );
   }
@@ -645,7 +645,7 @@ async function execute(parsed: Options, root: string, archive: ArchiveHandle | n
     });
   } catch (error) {
     // The one failure worth recording from a catch block. `CollectorIdChangedError` is fatal by
-    // design, so there is no result to translate — and it is the only event that could ever
+    // design, so there is no result to translate, and it is the only event that could ever
     // falsify the claim this project is built on. A column of `collectorIdChanged: false` means
     // nothing unless a `true` was writable.
     if (error instanceof CollectorIdChangedError) {
@@ -690,7 +690,7 @@ async function execute(parsed: Options, root: string, archive: ArchiveHandle | n
 /**
  * Writes one event to the heal ledger, and cannot fail the heal.
  *
- * Auto-skips when no archive is configured, which is the normal case on a fresh clone — and says so,
+ * Auto-skips when no archive is configured, which is the normal case on a fresh clone, and says so,
  * because a heal that recorded nothing and mentioned nothing is indistinguishable from one that
  * recorded silently. Reuses the `--archive` connection when there is one and opens (and closes) its
  * own when there is not, so `npm run heal --go` on a machine with `MONGODB_URI` set records the
@@ -698,7 +698,7 @@ async function execute(parsed: Options, root: string, archive: ArchiveHandle | n
  *
  * Every failure here is a warning, never an exit code. A heal spends credits and rewrites a live
  * template; losing one to a logging error would be indefensible. Exported with its IO injected for
- * exactly that reason — the guarantee is worth a test that does not need a cluster to prove.
+ * exactly that reason. The guarantee is worth a test that does not need a cluster to prove.
  */
 export interface LedgerWrite {
   root: string;
@@ -751,7 +751,7 @@ export async function intoLedger(options: LedgerWrite): Promise<{ recorded: bool
 
 // Run only when invoked as a command. The tests import the parsing and the spend guard directly
 // and check them in memory, which is the only way to exercise a refusal to spend credits without
-// risking spending them — a CLI that runs itself on import forecloses that.
+// risking spending them. A CLI that runs itself on import forecloses that.
 if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
   main()
     .then((code) => {

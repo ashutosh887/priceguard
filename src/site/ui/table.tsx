@@ -1,5 +1,5 @@
 /**
- * Table — shadcn/ui, copied in, with one addition the site needs everywhere.
+ * Table: shadcn/ui, copied in, with one addition the site needs everywhere.
  *
  * `<Table>` keeps shadcn's own scroll container so a wide grid scrolls inside its own box and
  * the page never scrolls sideways. The addition is that `caption` is a required prop: every

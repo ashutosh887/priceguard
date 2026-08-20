@@ -1,18 +1,18 @@
 /**
- * `npm run archive` — move captures between the local store and the durable archive.
+ * `npm run archive`, move captures between the local store and the durable archive.
  *
  * Why this exists: Bright Data deletes batch results after 16 days, judging runs into September,
  * and the drift watcher's baseline is only as long as the history we still hold. The local
  * `SnapshotStore` answers platform retention. It does not answer a laptop dying, and it does not
  * let the baseline grow past what is committed to the repository.
  *
- * Spends no Bright Data credits — it moves bytes we already paid for. It does need `MONGODB_URI`,
+ * Spends no Bright Data credits, it moves bytes we already paid for. It does need `MONGODB_URI`,
  * and it refuses with a sentence rather than a stack trace when that is absent, because every
  * other command in this repo works without it.
  *
  * Structured for testing the way `heal.ts` is: `parseOptions` and `run` are exported and pure with
  * respect to the archive, which arrives as `deps.openArchive`. The suite drives the whole flag
- * surface against `createMemoryArchive` — no cluster, no credentials, and it passes with the
+ * surface against `createMemoryArchive`, no cluster, no credentials, and it passes with the
  * `mongodb` driver uninstalled, which is the invariant this command must never be the one to break.
  */
 
@@ -65,7 +65,7 @@ export const USAGE = `
 
   --push              local store -> archive (default). Idempotent; re-running inserts nothing.
   --pull              archive -> local store. Skips captures already on disk.
-  --baseline          compute a baseline from archived history — the window Bright Data deleted.
+  --baseline          compute a baseline from archived history, the window Bright Data deleted.
                       Reads the archive as a store, so it is the same computeBaseline the
                       watchers use over a window one laptop could not have held.
   --record-night      score tonight's capture per collector and write the verdicts to the ledger.
@@ -158,7 +158,7 @@ export function parseOptions(argv: string[]): Options | 'help' {
     }) as { values: Record<string, string | boolean | undefined> });
   } catch (error) {
     // `parseArgs` throws on an unknown flag. Left unwrapped it reached the top-level catch and
-    // exited 1 — "nothing to move" — for what is a typo, which the usage block calls a 2.
+    // exited 1, "nothing to move", for what is a typo, which the usage block calls a 2.
     throw new UsageError(`${error instanceof Error ? error.message : String(error)}\n  See --help.`);
   }
 
@@ -166,7 +166,7 @@ export function parseOptions(argv: string[]): Options | 'help' {
     (mode) => values[mode] === true,
   );
   if (modes.length > 1) {
-    throw new UsageError(`pick one of ${modes.map((mode) => `--${mode}`).join(', ')} — not several.`);
+    throw new UsageError(`pick one of ${modes.map((mode) => `--${mode}`).join(', ')}, not several.`);
   }
   const mode = modes[0] ?? 'push';
 
@@ -283,7 +283,7 @@ export interface ArchiveDeps {
 /**
  * The command, as a number.
  *
- * The two refusals — a typo in the flags, and no usable archive — are handled here rather than
+ * The two refusals, a typo in the flags, and no usable archive, are handled here rather than
  * thrown at the process, so the suite asserts the documented exit code by calling this. Anything
  * else propagates: an unexpected failure should not be quietly turned into a tidy code.
  */
@@ -316,7 +316,7 @@ async function execute(argv: string[], deps: ArchiveDeps): Promise<number> {
   const uri = env('MONGODB_URI');
   if (uri === null) {
     err(
-      '\n  no MONGODB_URI in .env, so there is no archive to talk to. This command is optional —\n' +
+      '\n  no MONGODB_URI in .env, so there is no archive to talk to. This command is optional, \n' +
         '  the board, the watchers and the replay all work without it.\n\n',
     );
     return 2;
@@ -374,7 +374,7 @@ async function push(options: Options, context: Context): Promise<number> {
 
   if (options.collector !== undefined && !available.includes(options.collector)) {
     // Previously reported "0 new" for a collector that does not exist, which reads as "already
-    // archived" — the most reassuring possible answer to a typo.
+    // archived", the most reassuring possible answer to a typo.
     err(
       `\n  no collector ${options.collector} under ${storeRoot}/.\n` +
         `  ${available.length === 0 ? 'That store is empty.' : `Found: ${available.join(', ')}`}\n\n`,
@@ -422,7 +422,7 @@ async function pull(options: Options, context: Context): Promise<number> {
   if (options.collector !== undefined && !available.includes(options.collector)) {
     err(
       `\n  the archive holds nothing for ${options.collector}.\n` +
-        `  ${available.length === 0 ? 'It is empty — run `npm run archive -- --push` first.' : `Found: ${available.join(', ')}`}\n\n`,
+        `  ${available.length === 0 ? 'It is empty. Run `npm run archive -- --push` first.' : `Found: ${available.join(', ')}`}\n\n`,
     );
     return 2;
   }
@@ -448,7 +448,7 @@ async function pull(options: Options, context: Context): Promise<number> {
       if (existing !== null) {
         // The same compare-and-report the archive does, on the disk side. `SnapshotStore.save`
         // keys on `snapshotId` and deletes a same-id file whose `capturedAt` changed, so an
-        // overwrite here would silently replace committed evidence — and a pull can land inside
+        // overwrite here would silently replace committed evidence, and a pull can land inside
         // `fixtures/`, which is what the deployed site is built from.
         const heldDigest = digestOf(existing);
         const arriving = digestOf(snapshot);
@@ -488,7 +488,7 @@ async function pull(options: Options, context: Context): Promise<number> {
  * A baseline over history that is not on this disk.
  *
  * This is the archive earning its place rather than being a backup. `BASELINE_WINDOW` is 7 and the
- * window is a `slice` over `SnapshotStore.list` — so "what does a normal night look like" could only
+ * window is a `slice` over `SnapshotStore.list`, so "what does a normal night look like" could only
  * ever be answered from what one laptop still had, while Bright Data deletes batch results after 16
  * days. The archive holds the months before that, and `archiveReader` gives it the same three-method
  * read surface the store has, so this is the identical `computeBaseline` over a longer window rather
@@ -528,7 +528,7 @@ async function baseline(options: Options, context: Context): Promise<number> {
 
     const computedBaseline = baselineOf(window);
     if (computedBaseline === null) {
-      // Every capture in the window was unusable — not `ready`, or `ready` with no rows. The
+      // Every capture in the window was unusable, not `ready`, or `ready` with no rows. The
       // watchers report that as "no history" rather than inventing a baseline of zero.
       out(`  ${collectorId.padEnd(24)} ${window.length} archived, none of them a healthy night\n`);
       continue;
@@ -569,8 +569,8 @@ async function baseline(options: Options, context: Context): Promise<number> {
  * script runs the watchers for the human-readable output and then runs this, which scores the same
  * capture from the same store and persists the result.
  *
- * The verdicts are recomputed here rather than parsed out of the watcher's stdout — a log format is
- * not an interface — and `--exit-code` carries what `watch:once` actually returned, so the two can
+ * The verdicts are recomputed here rather than parsed out of the watcher's stdout, a log format is
+ * not an interface, and `--exit-code` carries what `watch:once` actually returned, so the two can
  * be compared afterwards instead of one being assumed from the other.
  */
 async function recordNight(options: Options, context: Context): Promise<number> {
@@ -663,7 +663,7 @@ function evaluateAll(
  * The newest capture from every *other* collector, as read-only context.
  *
  * `scraper create` builds a template from one page, so this project runs one collector per retailer
- * and a single capture holds one retailer's rows — there is nothing inside it to cross-check a price
+ * and a single capture holds one retailer's rows. There is nothing inside it to cross-check a price
  * against. Peers vote on the median for a SKU and are never themselves the subject of a finding.
  */
 async function peerRowsFor(
@@ -689,7 +689,7 @@ async function peerRowsFor(
  * One heal attempt into the ledger.
  *
  * A separate invocation rather than a hook inside `npm run heal`, for the same boundary reason:
- * the heal command is a default path and may not import the archive. The seam is deliberate — the
+ * the heal command is a default path and may not import the archive. The seam is deliberate, the
  * loop prints what it did, and this records it.
  */
 async function recordHeal(options: Options, context: Context): Promise<number> {

@@ -55,7 +55,7 @@ describe('collector descriptions', () => {
 
   it('warns vijay sales off the placeholder that precedes the real price', () => {
     // 86,990 hard-coded beside "Lorem ipsum" on every page including 404s. Stable, plausible,
-    // wrong, and carrying no nulls — our declared blind spot, live on a real site.
+    // wrong, and carrying no nulls. Our declared blind spot, live on a real site.
     expect(COLLECTOR_DESCRIPTIONS.vijay_sales).toContain('86,990');
     expect(COLLECTOR_DESCRIPTIONS.vijay_sales).toContain('buy box');
   });

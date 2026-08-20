@@ -7,7 +7,7 @@
  * collector built when the page looked one way, still running after the retailer changed it.
  *
  * Running a modern extractor backwards over 2016 pages would produce the same nulls and none of
- * the meaning — nobody's collector was ever built against a page that did not exist yet.
+ * the meaning, nobody's collector was ever built against a page that did not exist yet.
  *
  * The selectors, in the words a 2016 author would have used them in:
  *
@@ -37,7 +37,7 @@ const RETAILER: Retailer = 'croma';
  * Croma's PDP URLs end `/p/<numeric product id>`, in both eras.
  *
  * The sku is therefore an *input* to the extraction, exactly as it is on the live board where
- * the seed list supplies it — which is why `sku` is excluded from the null-rate statistic. It
+ * the seed list supplies it, which is why `sku` is excluded from the null-rate statistic. It
  * cannot go null and would only dilute the measurement.
  */
 export function skuFromUrl(url: string): string | null {
@@ -111,7 +111,7 @@ function extractCurrency(html: string): string | null {
  *
  * Anything that is not one of the two values the old template actually emitted comes back
  * `null` rather than being guessed at. Note that ordinary out-of-stock churn produces `false`,
- * not `null`, so it cannot move the null rate — the same property the live board relies on.
+ * not `null`, so it cannot move the null rate. The same property the live board relies on.
  */
 function extractInStock(html: string): boolean | null {
   const meta = /<meta\b[^>]*\bitemprop="availability"[^>]*>/i.exec(html);

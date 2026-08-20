@@ -47,7 +47,7 @@ describe('applySkuJoin', () => {
   });
 
   it('keeps an unmatched row rather than dropping it, and says which', () => {
-    // Dropping it would shrink the row count, which is a signal the drift watcher reads —
+    // Dropping it would shrink the row count, which is a signal the drift watcher reads,
     // a join miss would then look exactly like a scraper break.
     const stray = 'https://www.vijaysales.com/p/P1/2/unknown-laptop';
     const { snapshot, unmatched } = applySkuJoin(snapshotWith([CROMA, stray]), TABLE);

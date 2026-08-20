@@ -1,7 +1,7 @@
 # Example structured output
 
 Verbatim output from the three Scraper Studio collectors. **Nothing here is edited, reordered
-or prettified** — these are the bytes `bdata scraper run` wrote, copied out of the run
+or prettified**. These are the bytes `bdata scraper run` wrote, copied out of the run
 envelopes.
 
 | File | Collector | Rows | Captured |
@@ -41,7 +41,7 @@ $ diff <(jq -r '.[0] | "\(.price) \(.list_price)"' reliance-digital-capture-BEFO
 
 Every price in the "before" file is **100× too large**. That page shows ₹1,39,399;
 `offers.price` in its JSON-LD is the string `"139399.00"`, and the collector description we
-wrote said *"digits only"* — which strips the decimal point along with the currency symbol.
+wrote said *"digits only"*, which strips the decimal point along with the currency symbol.
 Nineteen rows, all wrong, all plausible-looking, and **not one null anywhere**.
 
 That last part matters. A watcher polling job status sees `ready` and stays quiet. A watcher
@@ -65,7 +65,7 @@ page we failed to read, not a product without a name.* Observed rate is 13/20 = 
 watcher fires.
 
 So the file is two things at once: a valid capture whose prices are correct and usable, and a
-live example of the failure shape the README's whole argument is about — arriving on a snapshot
+live example of the failure shape the README's whole argument is about, arriving on a snapshot
 the platform reported as `ready`, with a healthy row count, from a collector nobody had flagged.
 
 We have not healed it. A heal costs credits and would replace the artifact; leaving it lets the
@@ -82,7 +82,7 @@ Sales and Reliance Digital. Croma is the only retailer that produced a single `t
 
 That asymmetry is the whole point. Croma's extractor demonstrably emits both values, so the field
 works there. The other two emitted one value, every time. Either those catalogues really were
-entirely out of stock that evening — plausible for M5 MacBooks a few weeks after launch — or
+entirely out of stock that evening, plausible for M5 MacBooks a few weeks after launch, or
 their selector resolves to `false` whenever it fails to find the element.
 
 **We do not know which, and settling it costs page loads we would rather spend on the demo.**
@@ -98,5 +98,5 @@ npx -p @brightdata/cli@0.3.5 bdata scraper run c_msz0s41t1e9x7iko4o \
   --input-file seeds/croma.txt --timeout 3600 --json -o croma.json
 ```
 
-Costs one credit per record returned — 59 for all three collectors. The seed URLs and the
+Costs one credit per record returned, 59 for all three collectors. The seed URLs and the
 cross-retailer SKU join are committed under `seeds/`.

@@ -1,5 +1,5 @@
 /**
- * `/cli` — what a visitor can run, and what it printed when we ran it.
+ * `/cli`: what a visitor can run, and what it printed when we ran it.
  *
  * Every block is a committed transcript under `src/site/transcripts/`, captured by running the
  * command in this repository and keeping the bytes, escape codes included. Nothing is retyped: if
@@ -17,11 +17,11 @@ export interface CommandDoc {
   command: string;
   /** What it is for, in the imperative. */
   title: string;
-  /** One or two sentences of markup — it carries inline code and links. */
+  /** One or two sentences of markup. It carries inline code and links. */
   what: string;
   /** Raw captured output, escape sequences intact. */
   transcript: string;
-  /** What the transcript is — "captured output" or "the built-in help". */
+  /** What the transcript is, "captured output" or "the built-in help". */
   note: string;
   /** Exit-code contract, where the command has one worth knowing. */
   exits?: string | undefined;

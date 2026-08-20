@@ -4,7 +4,7 @@ import type { ExtractedField } from '../core/types.js';
  * Every number the watchers are allowed to make a decision with.
  *
  * Nothing in `drift-watcher.ts` or `plausibility.ts` compares against a literal. A threshold that
- * lives inline is a threshold nobody can tune, justify, or put in the README table — and this
+ * lives inline is a threshold nobody can tune, justify, or put in the README table, and this
  * project reports its false-alarm rate next to its catch rate, so each of these numbers is an
  * argument we have to be able to defend out loud.
  *
@@ -20,7 +20,7 @@ export interface DriftConfig {
    * Snapshots a baseline must summarise before its statistics are trusted.
    *
    * Default 3: a mean and a standard deviation over one or two nightly runs describe the last
-   * run, not "normal". Below this we behave exactly as we do at cold start — silent.
+   * run, not "normal". Below this we behave exactly as we do at cold start, silent.
    */
   readonly minBaselineSamples: number;
 
@@ -31,7 +31,7 @@ export interface DriftConfig {
   /**
    * Baseline mean row count below which the row-count rule is switched off entirely.
    *
-   * Default 5: on a handful of rows every proportional rule is noise — losing 2 of 4 SKUs is a
+   * Default 5: on a handful of rows every proportional rule is noise, losing 2 of 4 SKUs is a
    * 50% "collapse" and also a completely ordinary night. The real corpus runs 40–60 SKUs, so
    * this only ever disables the rule on toy collectors.
    */
@@ -41,7 +41,7 @@ export interface DriftConfig {
    * Share of the baseline mean that may disappear before we call it a collapse.
    *
    * Default 0.4: one of the three retailers going dark for a night costs ~33% of the rows and
-   * must NOT fire — that is a slow page, not a broken selector. 40% clears that case with room
+   * must NOT fire. That is a slow page, not a broken selector. 40% clears that case with room
    * to spare while still catching the real shape of a layout break, where the number goes to
    * zero or near it.
    */
@@ -51,7 +51,7 @@ export interface DriftConfig {
    * Standard deviations below the baseline mean before the statistical arm of the rule trips.
    *
    * Default 3: ~99.7% of ordinary nights sit inside it for anything vaguely normal. Used as a
-   * *second opinion*, never alone — on a stable nightly run stdDev collapses toward 0 and a
+   * *second opinion*, never alone, on a stable nightly run stdDev collapses toward 0 and a
    * z-score alone would fire on a single missing SKU. See `rowCountFloor`.
    */
   readonly rowCountZScore: number;
@@ -63,13 +63,13 @@ export interface DriftConfig {
    * Default 0.9, and deliberately a far larger drop than the 40% the run-total rule asks for.
    *
    * The two rules answer different questions. A whole-run count genuinely cannot tell "one site
-   * was slow" apart from "one site's discovery broke" — both cost ~33% of the rows, which is why
+   * was slow" apart from "one site's discovery broke". Both cost ~33% of the rows, which is why
    * `maxDropRatio` has to stay loose enough to sleep through them. Per retailer the second event
    * has a shape of its own: the count goes to zero, and the buyer opens the board to a **blank
    * column**.
    *
    * So this rule is scoped to exactly that shape. A retailer's own count is a third of the sample
-   * and swings harder than the total — 15 rows one night and 11 the next is an ordinary slow
+   * and swings harder than the total, 15 rows one night and 11 the next is an ordinary slow
    * night at one site, and firing on it would put us straight back in the crying-wolf business.
    * At 0.9 a retailer that normally returns ~15 rows has to come back with 1 or 0 before we
    * speak. That is discovery breaking, not a slow page.
@@ -93,7 +93,7 @@ export interface DriftConfig {
    * Default true, and it is the one place cold start is allowed to speak. Every other rule here
    * is a comparison against history and is meaningless without it; "the run reported success and
    * returned nothing" is not a comparison. It needs no history to be wrong, and it is the exact
-   * case the status poller sleeps through — refusing to call it on night one would hand back the
+   * case the status poller sleeps through, refusing to call it on night one would hand back the
    * whole thesis to protect a rule that exists to suppress *statistical* noise.
    */
   readonly fireOnEmptyReadyWithoutBaseline: boolean;
@@ -114,7 +114,7 @@ export interface DriftConfig {
   /**
    * Rows that must actually be null before a field can trip, whatever the rate says.
    *
-   * Default 4: kills the "1 of 9 rows" spike outright. A genuine extraction break is systematic —
+   * Default 4: kills the "1 of 9 rows" spike outright. A genuine extraction break is systematic,
    * it takes out the field across the corpus, not on a single SKU whose page is genuinely odd.
    */
   readonly minNullRowsToTrip: number;
@@ -122,7 +122,7 @@ export interface DriftConfig {
   /**
    * Absolute margin, in rate points, that an observed null rate must exceed its baseline by.
    *
-   * Default 0.30 — used for any field without an override. On a 40-SKU corpus that is 12 extra
+   * Default 0.30, used for any field without an override. On a 40-SKU corpus that is 12 extra
    * SKUs losing the field on the same night, which no ordinary churn produces.
    */
   readonly defaultNullRateMargin: number;
@@ -130,19 +130,19 @@ export interface DriftConfig {
   /**
    * Per-field overrides for `defaultNullRateMargin`. Fields absent here use the default.
    *
-   * - `price` **0.20** — every listed PDP on all three retailers shows a selling price. A null
+   * - `price` **0.20**. Every listed PDP on all three retailers shows a selling price. A null
    *   price is an extraction failure essentially every time, so this is the tightest threshold
    *   in the file. It is also the field the board exists to display.
-   * - `title` **0.20** — same argument: a PDP without a title is a page we failed to read, not a
+   * - `title` **0.20**, same argument: a PDP without a title is a page we failed to read, not a
    *   product without a name.
-   * - `inStock` **0.45** — permissive. The stock badge is the most markup-volatile element on
+   * - `inStock` **0.45**, permissive. The stock badge is the most markup-volatile element on
    *   these pages (it changes shape between in-stock, sold-out, and pre-order), so a moderate
    *   swing in "we could not determine stock" is ordinary. Note that going *out of stock* sets
    *   `false`, not `null`, so ordinary out-of-stock churn cannot trip this at all.
-   * - `currency` — no override; the default 0.30 applies. It is a static string on the page, but
+   * - `currency`, no override; the default 0.30 applies. It is a static string on the page, but
    *   it is usually extracted from the same node as the price, so it tends to go null *with*
    *   price. Tightening it would mostly double-count a break `price` already caught.
-   * - `listPrice` — **no entry, on purpose, and none should be added.** It is listed in
+   * - `listPrice`, **no entry, on purpose, and none should be added.** It is listed in
    *   `SEMANTICALLY_OPTIONAL_FIELDS` and is skipped by the null-rate rule entirely, so a margin
    *   here would be a dead number implying a rule that does not run. See the comment on
    *   `checkNullRateSpikes` for the reasoning and for the blind spot it costs us.
@@ -198,7 +198,7 @@ export function resolveDriftConfig(overrides?: Partial<DriftConfig>): DriftConfi
  * decide whether a *field* is arriving; these rules pass judgement on a *number a buyer will act
  * on*. Firing on a genuine clearance would teach the buyer that the flag means nothing, and then
  * it is not there for the ₹13,939,900 that is genuinely wrong. So every default below is set at
- * the point where the honest explanation runs out — not at the point where the defect starts.
+ * the point where the honest explanation runs out, not at the point where the defect starts.
  *
  * The two numbers that carry the weight are calibrated against real captures, not intuition:
  *
@@ -220,7 +220,7 @@ export interface PlausibilityConfig {
    *
    * The reason not to tighten it is the whole argument for the rule. Retailers genuinely
    * disagree: the widest honest gap on the live 21-SKU board is Lenovo LOQ at ₹74,990 against a
-   * ₹90,994 median — 1.21x, and completely real. Festive clearance on last-generation stock
+   * ₹90,994 median, 1.21x, and completely real. Festive clearance on last-generation stock
    * reaches perhaps 50% off, which is 2x. Getting to 5x needs a price that is not a discount but
    * a different order of magnitude, and no promotion produces one. Anything below about 3x is
    * tuning against a sale.
@@ -237,8 +237,8 @@ export interface PlausibilityConfig {
    *
    * The subtle one: it is what makes the median resistant. The comparison runs against the median
    * of the whole cross-retailer group *including the row under test*, not against a median of
-   * peers alone. With three prices that survives one being 100x — the median is the middle value,
-   * which is still one of the two honest ones — where a two-peer mean or a peers-only median of
+   * peers alone. With three prices that survives one being 100x. The median is the middle value,
+   * which is still one of the two honest ones. Where a two-peer mean or a peers-only median of
    * `{139490, 8699000}` would be dragged to 4.4 million and then convict the *correct* price.
    *
    * The cost is a stated blind spot: a SKU stocked at only two of the three retailers is never
@@ -253,8 +253,8 @@ export interface PlausibilityConfig {
    * Default 0.5. This is a different failure shape from an outlier and needs its own rule:
    * Vijay Sales hard-codes ₹86,990 beside "Lorem ipsum" in a best-sellers widget on every page
    * including its 404, ahead of the real price in the DOM, so a positional selector returns that
-   * one number for every SKU. Each individual value is plausible — ₹86,990 is a real laptop price
-   * — and against the cross-retailer median most of them are inside 5x. Only the *repetition* is
+   * one number for every SKU. Each individual value is plausible, ₹86,990 is a real laptop price
+   *, and against the cross-retailer median most of them are inside 5x. Only the *repetition* is
    * impossible.
    *
    * Identical prices across SKUs are not by themselves suspicious, which is why the bar is this
@@ -290,15 +290,15 @@ export function resolvePlausibilityConfig(
 }
 
 // =========================================================================================
-// Staleness — tonight's rows against last night's
+// Staleness: tonight's rows against last night's
 // =========================================================================================
 
 /**
  * Every number the freshness watcher is allowed to make a decision with.
  *
  * There are only two, and the interesting one is set to zero. The rule this configures is the
- * narrowest in the file, and it has to be: the failure it looks for — a cached or not-found
- * template served with HTTP 200, returning the previous capture verbatim — is *also what a very
+ * narrowest in the file, and it has to be: the failure it looks for, a cached or not-found
+ * template served with HTTP 200, returning the previous capture verbatim. Is *also what a very
  * quiet night looks like*. Everything hangs on the distinction between "barely moved" and "did
  * not move at all", so the threshold sits exactly on it.
  *
@@ -320,7 +320,7 @@ export interface StalenessConfig {
    * Default 8, matching `minRowsForNullRateCheck` for the same reason: below it the measure is
    * dominated by sample size rather than by the page. Two rows that both held still is a
    * "100% repeat" and also a completely ordinary Tuesday. It is also what keeps this rule out of
-   * the empty-snapshot case — zero rows against zero rows is a perfect repeat by arithmetic, and
+   * the empty-snapshot case, zero rows against zero rows is a perfect repeat by arithmetic, and
    * that break belongs to the row-count rule, which already fires on it.
    */
   readonly minComparableRows: number;
@@ -335,13 +335,13 @@ export interface StalenessConfig {
    * the total repeat.
    *
    * What exactly-zero change means for a real board, stated plainly, because the rule is only as
-   * good as this claim: it is not that *no* field may hold still. Most of them do — `title` and
+   * good as this claim: it is not that *no* field may hold still. Most of them do, `title` and
    * `currency` are the same string every night, and on the price board they are supposed to be.
    * The digest is over every field the schema declares, and it only takes one of them to move on
-   * one row. What is being asserted is that a live catalogue has a *movement surface* — here
-   * `price`, `listPrice` and `inStock` — and that between two captures of it, at least one cell
+   * one row. What is being asserted is that a live catalogue has a *movement surface*, here
+   * `price`, `listPrice` and `inStock`, and that between two captures of it, at least one cell
    * of that surface changes. Both corpora say it changes on ~99% of rows. If a domain has no such
-   * surface — every declared field static between captures by nature — this watcher is wrong for
+   * surface: every declared field static between captures by nature. This watcher is wrong for
    * it and will fire every night. That is a property of the domain, and the schema is where a
    * domain declares itself, so it is checkable rather than a matter of hope.
    *
@@ -350,8 +350,8 @@ export interface StalenessConfig {
    * through it. Raising the threshold to reach it would run straight into the quiet-night case it
    * exists to be separated from, so the partial repeat stays uncovered rather than being covered
    * by a number nobody could defend. On the shipped board each retailer is its own collector with
-   * its own store and its own baseline, so the common shape of that failure — one retailer's
-   * column frozen — arrives here as a whole-capture repeat anyway.
+   * its own store and its own baseline, so the common shape of that failure, one retailer's
+   * column frozen, arrives here as a whole-capture repeat anyway.
    */
   readonly maxRepeatDistance: number;
 }

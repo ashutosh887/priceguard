@@ -47,7 +47,7 @@ function readEnvKeys(path: string): string[] {
  * Asks git which of `candidates` its ignore rules match.
  *
  * `--no-index` is the point: without it git skips paths that are already tracked, which
- * hides exactly the bug this is here to catch — a fixture that is tracked *today* but sits
+ * hides exactly the bug this is here to catch. A fixture that is tracked *today* but sits
  * under a pattern that will exclude it from the next clean clone.
  */
 function ignoredAmong(repoRoot: string, candidates: string[]): Set<string> {
@@ -84,7 +84,7 @@ export function gatherRepoFacts(repoRoot: string): RepoFacts {
       if (statSync(absolute).size > MAX_SCANNED_BYTES) continue;
       trackedText.set(relative, readFileSync(absolute, 'utf8'));
     } catch {
-      // Tracked but unreadable — a deleted-not-committed path, or a permissions problem.
+      // Tracked but unreadable, a deleted-not-committed path, or a permissions problem.
       // Absence from the map means "not scanned", which the checks treat as unknown rather
       // than as clean.
     }
@@ -132,7 +132,7 @@ function readManifest(repoRoot: string): PackageManifest | null {
  * How many test cases the suite contains, from vitest's own collector.
  *
  * `vitest list` rather than counting `it(` calls: four files build their cases from `.each`
- * tables, so the static count is fifty short and would have to be maintained by hand — a check
+ * tables, so the static count is fifty short and would have to be maintained by hand, a check
  * whose own number needs maintaining is a check nobody trusts.
  *
  * Runs the local binary, never `npx`, so this cannot reach the network. `null` on any failure:
@@ -158,7 +158,7 @@ function countTests(repoRoot: string): number | null {
 /**
  * The `@brightdata/cli` version npx would actually run, read out of its cache.
  *
- * Returns `null` when the package has never been fetched on this machine — a fresh clone is
+ * Returns `null` when the package has never been fetched on this machine, a fresh clone is
  * not a pin violation, so the check treats an unknown version as "nothing to contradict".
  */
 function resolveCliVersion(): string | null {

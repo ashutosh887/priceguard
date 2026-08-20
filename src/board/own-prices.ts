@@ -1,5 +1,5 @@
 /**
- * Your own price — the column the scraper cannot supply.
+ * Your own price. The column the scraper cannot supply.
  *
  * Every other number on the board is a capture. This one comes from the buyer's own systems,
  * so it is an input: a JSON file, named on the command line, swapped for a real export the
@@ -7,7 +7,7 @@
  *
  * There is also a generated book for the demo, because the committed corpus is synthetic and
  * a board with an empty `yours` column shows none of the comparison the product is for. It
- * refuses to run against a real collector — the guard is in the function rather than in the
+ * refuses to run against a real collector. The guard is in the function rather than in the
  * caller, so no future caller can lose it.
  */
 
@@ -138,7 +138,7 @@ function median(sorted: readonly number[]): number {
   return ((sorted[middle - 1] ?? upper) + upper) / 2;
 }
 
-/** `159,890` rather than `159,834` — the shape a price actually appears in on a shelf. */
+/** `159,890` rather than `159,834`, the shape a price actually appears in on a shelf. */
 function retailRound(amount: number): number {
   return Math.max(90, Math.round(amount / 100) * 100 - 10);
 }

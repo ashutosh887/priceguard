@@ -1,8 +1,8 @@
 /**
  * The read surface the detector actually needs.
  *
- * Everything downstream of a capture — the watchers, the baseline, the heal's evidence, the
- * board — reads three things and never writes: one snapshot by id, every snapshot for a
+ * Everything downstream of a capture, the watchers, the baseline, the heal's evidence, the
+ * board: reads three things and never writes: one snapshot by id, every snapshot for a
  * collector, and the last `n` of them. That is the whole contract, so that is what the
  * consumers ask for.
  *
@@ -10,7 +10,7 @@
  * directory is bounded by what one laptop still has. Bright Data deletes batch results after
  * **16 days**, so a baseline computed from disk can only ever describe the fortnight that
  * happens to be lying around. The MongoDB archive holds the months before that, and a
- * consumer typed against the concrete class cannot be pointed at it — which is the entire
+ * consumer typed against the concrete class cannot be pointed at it, which is the entire
  * reason `BASELINE_WINDOW` was stuck at what one machine had.
  *
  * Structural on purpose: `SnapshotStore` satisfies this without naming it, so nothing about

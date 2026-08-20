@@ -1,10 +1,10 @@
 /**
- * The view model the board renders — and the only thing its tests assert on.
+ * The view model the board renders, and the only thing its tests assert on.
  *
  * The projection is deliberately total: every SKU seen in the window gets a row, and every
  * row gets one cell per retailer, present in the data or not. A buyer scanning twenty rows
  * before a 09:00 call must never have to work out whether a gap means "same price as
- * yesterday", "we stopped tracking it" or "the scraper broke last night" — so each of those
+ * yesterday", "we stopped tracking it" or "the scraper broke last night", so each of those
  * is a distinct, named state carrying the timestamp that justifies it.
  */
 
@@ -13,10 +13,10 @@ import type { Retailer, SnapshotStatus } from '../core/types.js';
 /**
  * What a cell is worth trusting.
  *
- * - `fresh` — confirmed by the most recent capture, and that capture is recent enough.
- * - `stale` — a real price we saw once, but nothing since confirmed it. Shown, never hidden,
+ * - `fresh`, confirmed by the most recent capture, and that capture is recent enough.
+ * - `stale`, a real price we saw once, but nothing since confirmed it. Shown, never hidden,
  *   because yesterday's number with its date beats a blank the buyer fills in from memory.
- * - `missing` — no capture in the window produced a price here. There is no number to show,
+ * - `missing`, no capture in the window produced a price here. There is no number to show,
  *   and inventing one is the failure this product exists to prevent. `tracked` says whether
  *   that is a blank we should worry about or a retailer that simply does not stock the SKU.
  */
@@ -54,7 +54,7 @@ export interface BoardCell {
    * Whether this retailer is in the basket for this SKU at all.
    *
    * An untracked cell has no URL in any capture: nobody ever asked for that price, so there
-   * is nothing wrong. A *tracked* cell with no price is the opposite — a page we load every
+   * is nothing wrong. A *tracked* cell with no price is the opposite, a page we load every
    * night that has never yielded a number. Collapsing the two would hide the second inside
    * the first, which is the whole class of failure this board is watching for.
    */
@@ -79,7 +79,7 @@ export interface BoardCell {
   delta: PriceDelta | null;
   inStock: boolean | null;
   url: string | null;
-  /** The capture that confirmed this price — the audit trail back to a file on disk. */
+  /** The capture that confirmed this price, the audit trail back to a file on disk. */
   snapshotId: string | null;
 }
 
@@ -119,7 +119,7 @@ export interface BoardTotals {
 /** Where your own prices came from. Printed, because a made-up column must say so. */
 export type OwnPriceSource = 'none' | 'file' | 'synthetic';
 
-/** Everything one screen of the board needs. Pure data — the renderer adds no facts. */
+/** Everything one screen of the board needs. Pure data, the renderer adds no facts. */
 export interface BoardView {
   /**
    * Every collector behind this board, sorted.
@@ -141,7 +141,7 @@ export interface BoardView {
    *
    * A boolean that only ever takes one value is not reporting stock; it is reporting that the
    * selector resolved to its default. Printing "out of stock" under every price on the strength
-   * of it asserts something we do not know, and it makes a working board look broken — which is
+   * of it asserts something we do not know, and it makes a working board look broken, which is
    * how we found it. The flag is on the view model rather than in the renderer so the same
    * judgement reaches the JSON output and anything else that reads a board.
    *

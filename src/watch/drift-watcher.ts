@@ -21,15 +21,15 @@ type Evidence = Record<string, number | string | null>;
  *
  * It fires on three things, in this order:
  *
- * 1. **Platform trouble** — exactly what `statusWatcher` sees, via the same function. Adopting
+ * 1. **Platform trouble**, exactly what `statusWatcher` sees, via the same function. Adopting
  *    this watcher must never *lose* a break the naive one caught, so the drift signal is strictly
  *    additive on top of the status signal.
- * 2. **Row-count collapse** — including the headline case, an empty snapshot that reached
+ * 2. **Row-count collapse**, including the headline case, an empty snapshot that reached
  *    `ready`, which the platform reports as success.
- * 3. **A single retailer collapsing** — the run total holds up, but one site's column on the
+ * 3. **A single retailer collapsing**. The run total holds up, but one site's column on the
  *    board is blank. A whole-run count cannot see this; one of three retailers is inside any
  *    global threshold loose enough to survive an ordinary night.
- * 4. **Per-field null-rate spikes** — a field that stopped extracting while the row count held.
+ * 4. **Per-field null-rate spikes**. A field that stopped extracting while the row count held.
  *
  * Every threshold comes from `DriftConfig`; see `config.ts` for why each number is what it is.
  */
@@ -65,13 +65,13 @@ function evaluateDrift<TRow>(
   // nothing in it. It is not a comparison against normal, so there is nothing to compare against.
   const emptyOnReady = snapshot.status === 'ready' && rowCount === 0;
   if (emptyOnReady && (baseline !== null || config.fireOnEmptyReadyWithoutBaseline)) {
-    reasons.push('zero rows on a ready snapshot — the run reported success and returned nothing');
+    reasons.push('zero rows on a ready snapshot. The run reported success and returned nothing');
   }
 
   if (baseline === null) {
     // Cold start. Every remaining rule is a comparison against history we do not have, and a
     // detector that cries wolf on its first night never gets a second one.
-    evidence['baseline'] = 'none — not enough history to compare against';
+    evidence['baseline'] = 'none, not enough history to compare against';
     return toVerdict(WATCHER_NAME, snapshot, reasons, evidence);
   }
 
@@ -90,7 +90,7 @@ function evaluateDrift<TRow>(
   // and the platform check above has already spoken; on `unknown` we cannot say what we are
   // holding. Measuring any of those would manufacture false alarms, not catch breaks.
   if (snapshot.status !== 'ready') {
-    evidence['rowsMeasured'] = 'no — status is not ready';
+    evidence['rowsMeasured'] = 'no, status is not ready';
     return toVerdict(WATCHER_NAME, snapshot, reasons, evidence);
   }
   evidence['rowsMeasured'] = 'yes';
@@ -103,7 +103,7 @@ function evaluateDrift<TRow>(
   }
 
   // The per-retailer rule exists to catch what the run total misses, so there is nothing for it
-  // to add once the run total has already spoken — three extra lines saying each retailer is also
+  // to add once the run total has already spoken. Three extra lines saying each retailer is also
   // empty is noise in a demo, not evidence.
   if (!emptyOnReady && reasons.length === reasonsBeforeRowCount) {
     checkGroupCollapse(measured, baseline, config, schema, reasons, evidence);
@@ -145,14 +145,14 @@ function checkRowCountCollapse(
  * One retailer gone, while the run total looks survivable.
  *
  * This is the rule the global row-count check structurally cannot provide. One of three retailers
- * vanishing costs ~33% of the rows — inside `maxDropRatio`, and it has to be, because a site
+ * vanishing costs ~33% of the rows, inside `maxDropRatio`, and it has to be, because a site
  * having a slow night costs exactly the same 33%. Measured against that retailer's *own* history
  * the two separate cleanly: a slow night returns fewer rows, a broken discovery returns none.
  *
  * The buyer-facing version of this: a blank column on the morning board, which is the one kind of
  * partial failure that looks identical to "this retailer doesn't stock it" and gets acted on.
  *
- * Iterating the baseline's retailers rather than the snapshot's is the whole point — a retailer
+ * Iterating the baseline's retailers rather than the snapshot's is the whole point, a retailer
  * that returned nothing does not appear in `rows` at all.
  */
 function checkGroupCollapse(
@@ -166,7 +166,7 @@ function checkGroupCollapse(
   const observedCounts = countRowsByGroup(rows, schema);
 
   for (const [group, stats] of Object.entries(baseline.rowCountByGroup)) {
-    // Too thin to reason about proportionally — and this is also what stops a retailer that has
+    // Too thin to reason about proportionally, and this is also what stops a retailer that has
     // always been absent (mean 0) from firing every single night.
     if (stats.mean < config.minRetailerBaselineMeanRows) continue;
 
@@ -187,7 +187,7 @@ function checkGroupCollapse(
     evidence[`${label}RowCountFloor.${group}`] = roundTo(floor, 2);
     reasons.push(
       `${group} returned ${observed} rows, baseline mean ${roundTo(stats.mean, 1)} ` +
-        `(floor ${roundTo(floor, 1)}) — ${schema.blankGroupConsequence}`,
+        `(floor ${roundTo(floor, 1)}), ${schema.blankGroupConsequence}`,
     );
   }
 }
@@ -198,14 +198,14 @@ function checkGroupCollapse(
  * Fields in `SEMANTICALLY_OPTIONAL_FIELDS` are skipped outright rather than given a permissive
  * margin. `listPrice` is the case that forced this: a struck-through MRP only exists while a SKU
  * is discounted, so on a day with no promotions running it is legitimately null on ~80% of rows
- * against a ~20% baseline. No margin fixes that — a threshold high enough to sleep through a
+ * against a ~20% baseline. No margin fixes that, a threshold high enough to sleep through a
  * quiet Tuesday is high enough to sleep through the field vanishing, so the rule was never
  * measuring extraction health on this field in the first place. A number tuned until the trap
  * case passes is worse than no rule: it looks like evidence.
  *
  * **The cost, stated rather than hidden:** if the `listPrice` selector genuinely breaks, nothing
  * here notices. That is an accepted blind spot, taken on the field the board's decision depends
- * on least — a buyer calls on the live selling price, not on the struck-through one.
+ * on least. A buyer calls on the live selling price, not on the struck-through one.
  */
 function checkNullRateSpikes(
   rows: readonly MeasuredRow[],
@@ -217,15 +217,15 @@ function checkNullRateSpikes(
 ): void {
   const rowCount = rows.length;
 
-  // Too few rows for a rate to mean anything — one null would swing it by double digits.
+  // Too few rows for a rate to mean anything. One null would swing it by double digits.
   if (rowCount < config.minRowsForNullRateCheck) {
-    evidence['nullRatesMeasured'] = `no — ${rowCount} rows < ${config.minRowsForNullRateCheck}`;
+    evidence['nullRatesMeasured'] = `no, ${rowCount} rows < ${config.minRowsForNullRateCheck}`;
     return;
   }
   evidence['nullRatesMeasured'] = 'yes';
 
   // Fields absent as *information* rather than failure are dropped by the schema, not special
-  // cased here — see `DriftSchema.optionalFields` and the note on this function.
+  // cased here, see `DriftSchema.optionalFields` and the note on this function.
   for (const field of measuredFields(schema)) {
     const nullRows = countNulls(rows, field);
 

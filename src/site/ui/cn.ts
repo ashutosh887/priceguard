@@ -1,5 +1,5 @@
 /**
- * `cn` — shadcn/ui's class merger, verbatim.
+ * `cn`: shadcn/ui's class merger, verbatim.
  *
  * `clsx` flattens conditionals; `tailwind-merge` makes the last conflicting utility win, which
  * is what lets a caller override a vendored component's defaults with a `className` instead of

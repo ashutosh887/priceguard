@@ -1,9 +1,9 @@
 /**
- * `/heal` — the repair that actually ran, with both captures in the page at once.
+ * `/heal`: the repair that actually ran, with both captures in the page at once.
  *
  * The centrepiece is a switch with no JavaScript behind it. Both captures are fully in the DOM;
  * two radios and a `:checked` rule decide which reading shows. Flipping it moves all nineteen
- * prices by two orders of magnitude — and leaves the three health signals above them completely
+ * prices by two orders of magnitude, and leaves the three health signals above them completely
  * unchanged, because both captures really do report status `ready`, 19 of 19 rows and a 0% null
  * rate. That is the argument of the whole project, and here it is a thing a reader can operate
  * rather than a claim they have to accept.
@@ -125,7 +125,7 @@ const AFTER = '2';
  * Two radios, both captures, one stylesheet rule.
  *
  * The signal cards are rendered from both captures and carry both readings, so the DOM is not
- * hiding a difference — there is none. The price column is where the two captures disagree, and it
+ * hiding a difference, there is none. The price column is where the two captures disagree, and it
  * is the only thing on screen that moves.
  */
 function Switcher({ view }: { view: HealView }) {

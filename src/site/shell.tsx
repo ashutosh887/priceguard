@@ -1,13 +1,13 @@
 /**
  * The shell every page is poured into, and the handful of components that carry the argument.
  *
- * Five pages, one document, one stylesheet. The visual language is shadcn/ui's — its components
- * are vendored under `src/site/ui/`, its token names are in `app.css` — and the three ideas that
+ * Five pages, one document, one stylesheet. The visual language is shadcn/ui's, its components
+ * are vendored under `src/site/ui/`, its token names are in `app.css`, and the three ideas that
  * are this site's own are here:
  *
  * - **The rail.** A 2px rule on the leading edge of a row, a cell or a column, coloured by
  *   verdict. Red is the broken side; green is the repaired one; cyan is something a reader can
- *   act on. It marks a *datum* — this price, this condition, this reading — and never a container
+ *   act on. It marks a *datum*, this price, this condition, this reading, and never a container
  *   holding a sentence, which is the one rule that keeps the two verdict colours meaning anything.
  * - **The fraction.** `60/80 75%`, numerator loud, denominator quiet, rate quieter still. Every
  *   claim here is a fraction, and the component cannot render a numerator without its denominator.
@@ -15,8 +15,8 @@
  *   file or the function its numbers came from. It is the project's one claim made visible: the
  *   deployed page and the repository cannot disagree, and the page says where to check.
  *
- * There is no JavaScript. The two interactions — the capture switch on `/heal`, the per-cell
- * provenance on `/board` — are a `:checked` radio and a `<details>`, styled in `app.css`.
+ * There is no JavaScript. The two interactions, the capture switch on `/heal`, the per-cell
+ * provenance on `/board`. Are a `:checked` radio and a `<details>`, styled in `app.css`.
  */
 
 import type * as React from 'react';
@@ -36,7 +36,7 @@ interface NavItem {
 /**
  * The five pages, in reading order.
  *
- * `cleanUrls` is on in `vercel.json`, so `/board` serves `board.html` — the hrefs here and the
+ * `cleanUrls` is on in `vercel.json`, so `/board` serves `board.html`, the hrefs here and the
  * filenames `src/cli/site.ts` writes are the same list, which is why both come from this array.
  */
 export const NAV: readonly NavItem[] = [
@@ -184,7 +184,7 @@ export interface BandProps {
   title: React.ReactNode;
   /** One sentence. If it restates the table underneath, it does not belong here. */
   lede?: React.ReactNode;
-  /** Sits opposite the title — a badge, a count, a switch. */
+  /** Sits opposite the title. A badge, a count, a switch. */
   aside?: React.ReactNode;
   children: React.ReactNode;
   className?: string | undefined;
@@ -353,7 +353,7 @@ export interface StatOptions {
 /**
  * The counter strip: a labelled list, not a decorated `div`.
  *
- * Six tiles used to be drawn as a grid of hairlines — an outer border, a rule above every tile and
+ * Six tiles used to be drawn as a grid of hairlines, an outer border, a rule above every tile and
  * a rule down its left side, which on a wrapping row came to thirteen lines for six numbers. They
  * are separated by space now, with one vertical hairline between neighbours on a wide screen and
  * none at all once they stack.
@@ -401,7 +401,7 @@ export function StatStrip({ stats, label }: { stats: readonly StatOptions[]; lab
 /**
  * One command, and the bytes it actually printed.
  *
- * The transcripts are captured output, escape codes and all — see `src/site/ansi.ts`. The `$`
+ * The transcripts are captured output, escape codes and all, see `src/site/ansi.ts`. The `$`
  * sits in its own element and is unselectable, so a reader can drag the line and paste it
  * without editing out a prompt they never typed. Long output scrolls inside the box, and the box
  * is focusable so it scrolls from the keyboard too.
@@ -443,7 +443,7 @@ export function Terminal({
  * A `<details>` in the shadcn idiom, and the reason `title=` is gone from the board.
  *
  * A tooltip attribute is invisible on a touch screen, unreachable from a keyboard and read
- * inconsistently by screen readers — so the 63 provenance notes on the board were, in practice,
+ * inconsistently by screen readers, so the 63 provenance notes on the board were, in practice,
  * available to a mouse on a desktop and to nobody else. This opens in flow, which also means the
  * grid's own horizontal scroller cannot clip it.
  */

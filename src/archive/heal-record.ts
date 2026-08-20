@@ -3,11 +3,11 @@
  *
  * `npm run heal` printed its result to a terminal and then forgot it. The only writer of a heal
  * event was a human typing `npm run archive -- --record-heal --gate … --outcome …` afterwards, which
- * means the hackathon's central claim —
+ * means the hackathon's central claim,
  *
  *     the Collector ID never changes across a heal
  *
- * — was recorded by the same person making the claim, if they remembered. This module closes that:
+ *. Was recorded by the same person making the claim, if they remembered. This module closes that:
  * the loop's own result is translated here and written by the loop itself, so `collectorIdChanged`
  * is a row per real heal rather than a sentence in a README.
  *
@@ -29,7 +29,7 @@ import type { EventLedger, HealEvent, HealGate, HealOutcome, LedgerWriteResult }
  *
  * `failed` is the interesting one: the loop's own docs say it means "never reached the gate, or died
  * at it", and those are different rows. An approve envelope came back means the gate was passed and
- * the failure is downstream — which is also the case where `mutation` is `unknown` and somebody has
+ * the failure is downstream, which is also the case where `mutation` is `unknown` and somebody has
  * to go and look at the collector. No envelope means nothing was ever approved.
  */
 export function healGateOf(result: Pick<HealLoopResult, 'outcome' | 'approveEnvelope'>): HealGate {
@@ -49,11 +49,11 @@ export function healGateOf(result: Pick<HealLoopResult, 'outcome' | 'approveEnve
 /**
  * The loop's five outcomes in the ledger's five words.
  *
- * A bijection, deliberately — a mapping that collapsed two loop outcomes into one row would make
+ * A bijection, deliberately. A mapping that collapsed two loop outcomes into one row would make
  * the ledger less informative than the terminal output it replaces.
  *
  * - `not-fixed` becomes `unverified`: the template was applied and the verify re-run still fired, so
- *   nothing is verified. It is not `failed` — a heal that ran, was approved and did not work is a
+ *   nothing is verified. It is not `failed`. A heal that ran, was approved and did not work is a
  *   different fact from one that fell over.
  * - `rejected` becomes `refused`: the reviewer looked at the diff and said no. `gate` says who.
  */
@@ -86,12 +86,12 @@ export interface HealEventInput {
  *
  * `collectorIdAfter` is read off the last envelope the *platform* returned, not copied from the id
  * we sent. The loop already asserts they match and throws `CollectorIdChangedError` when they do
- * not — but a field whose value is `x` because it was assigned from `x` is not evidence of
+ * not: but a field whose value is `x` because it was assigned from `x` is not evidence of
  * anything, and this one is the thesis. See `healEventForIdChange` for the case that falsifies it.
  *
  * `pageLoads` is the loop's ceiling, labelled `upper-bound`: `estimateLoopCost` prices the heal as a
  * range because the CLI posts `custom_input: []` and the platform decides how many pages to load.
- * A dry run is the one exactly-known figure — it spends nothing, and zero is a measurement.
+ * A dry run is the one exactly-known figure. It spends nothing, and zero is a measurement.
  */
 export function healEventForResult(input: HealEventInput): HealEvent {
   const { result } = input;
@@ -119,7 +119,7 @@ export function healEventForResult(input: HealEventInput): HealEvent {
  *
  * `CollectorIdChangedError` is fatal by design: the loop stops, so there is no `HealLoopResult` to
  * translate. Recording it anyway is the whole reason `collectorIdChanged` is a boolean instead of a
- * claim — `{ kind: 'heal', collectorIdChanged: true }` returning nothing is only evidence if a
+ * claim: `{ kind: 'heal', collectorIdChanged: true }` returning nothing is only evidence if a
  * `true` could ever have been written.
  */
 export function healEventForIdChange(input: {

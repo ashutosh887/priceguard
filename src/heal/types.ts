@@ -8,7 +8,7 @@
  * Two invariants shape every type here:
  *
  * 1. **The collector id never changes.** It is carried on every result and asserted at every
- *    stage rather than assumed — see `CollectorIdChangedError`.
+ *    stage rather than assumed, see `CollectorIdChangedError`.
  * 2. **Whether anything was mutated is always stated, never inferred.** A failed heal leaves the
  *    existing scraper working, and the operator must be able to read that off the result object
  *    without parsing prose. Hence `TemplateMutation`.
@@ -21,7 +21,7 @@ import type { Baseline, ExtractedField, Snapshot, Verdict } from '../core/types.
 
 /**
  * Ordered by priority, highest first. When the 1,000-character budget runs out, sections are
- * dropped from the bottom of this list — see `buildHealPrompt` for the full truncation rule.
+ * dropped from the bottom of this list, see `buildHealPrompt` for the full truncation rule.
  */
 export type HealPromptSectionId =
   | 'instruction'
@@ -84,7 +84,7 @@ export interface FieldBreak {
  *
  * Scraper Studio bills one credit per page load. `run` and the verify re-run are exactly one
  * page load per input URL and are therefore certain. What a `heal` costs is not documented and
- * we have never run one, so it is a range with its assumption stated — quoting a confident
+ * we have never run one, so it is a range with its assumption stated, quoting a confident
  * single number for it would be the same kind of invented precision this project exists to
  * argue against.
  */
@@ -128,7 +128,7 @@ export interface FieldDelta {
 
 /** One concrete before/after, printed so a reviewer can sanity-check the fix by eye. */
 export interface RowSample {
-  /** The row's URL — the only key that is an input on both sides. */
+  /** The row's URL. The only key that is an input on both sides. */
   url: string;
   field: ExtractedField;
   before: string;
@@ -146,22 +146,22 @@ export interface PreviewDiff {
   samples: RowSample[];
   recovered: number;
   regressed: number;
-  /** Rows matched by URL across both sides — the denominator for `rewrittenRows`. */
+  /** Rows matched by URL across both sides, the denominator for `rewrittenRows`. */
   matchedRows: number;
   /**
    * The one-word summary a reviewer reads first.
    *
-   * `looks-correct` — something recovered and nothing regressed.
-   * `mixed` — something recovered and something else broke.
-   * `no-improvement` — the proposed template fixes nothing we can measure.
-   * `unreadable` — there was no preview to judge.
+   * `looks-correct`: something recovered and nothing regressed.
+   * `mixed`: something recovered and something else broke.
+   * `no-improvement`: the proposed template fixes nothing we can measure.
+   * `unreadable`: there was no preview to judge.
    */
   verdict: 'looks-correct' | 'mixed' | 'no-improvement' | 'unreadable';
 }
 
 /* -------------------------------------------------------------------- approval -- */
 
-/** Everything the reviewer — human or code — gets to decide on. */
+/** Everything the reviewer, human or code, gets to decide on. */
 export interface HealReview {
   collectorId: string;
   /** Which pass through the gate this is; the platform can park a heal more than once. */
@@ -203,7 +203,7 @@ export type HealOutcome =
   | 'rejected'
   /** The heal never reached the gate, or died at it. Nothing was mutated. */
   | 'failed'
-  /** Cost preflight only — nothing was invoked. */
+  /** Cost preflight only. Nothing was invoked. */
   | 'planned';
 
 export interface VerifyResult {

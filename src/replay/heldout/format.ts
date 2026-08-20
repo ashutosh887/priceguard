@@ -1,10 +1,10 @@
 /**
- * The held-out result as terminal text — a **pure formatter** over `heldOutReport()`.
+ * The held-out result as terminal text, a **pure formatter** over `heldOutReport()`.
  *
  * Separated from the CLI in `report.ts` for the same reason `src/replay/format.ts` is separated
  * from `src/cli/replay.ts`: the formatting is worth testing, and importing a module that runs
  * `main()` on load is not a thing a test or a website build should have to do. Nothing here
- * computes a score or decides a verdict — including the exit code, which reads `report.gate`.
+ * computes a score or decides a verdict, including the exit code, which reads `report.gate`.
  *
  * The caveats are printed in the same block as the numbers, not in a footnote, because the honest
  * reading of this corpus is narrower than the headline invites.
@@ -26,7 +26,7 @@ function pct(rate: number): string {
 /** The marker census: where the template boundary is, in counts rather than in prose. */
 function boundaryTable(report: HeldOutReport): string[] {
   const lines = [
-    '  WHERE THE BOUNDARY IS — counted out of the archived HTML, not decided by anyone here',
+    '  WHERE THE BOUNDARY IS, counted out of the archived HTML, not decided by anyone here',
     '',
     `  ${'bucket'.padEnd(16)}${'pages'.padStart(6)}${'#priceIP'.padStart(10)}${'ld+json Product'.padStart(17)}` +
       `  ${'template'.padEnd(15)}${'label'.padEnd(10)}captures spanned`,
@@ -64,7 +64,7 @@ function boundaryTable(report: HeldOutReport): string[] {
 
 function walkTable(policy: HeldOutPolicyResult): string[] {
   const lines = [
-    `  THE WALK — policy "${policy.policy}", window ${policy.window}, ` +
+    `  THE WALK, policy "${policy.policy}", window ${policy.window}, ` +
       `${policy.minHistory} prior captures needed before a step counts`,
     '',
     `  ${'capture'.padEnd(16)}${'label'.padEnd(10)}${STATUS.padEnd(16)}${DRIFT.padEnd(12)}${'baseline'.padEnd(10)}why`,
@@ -80,7 +80,7 @@ function walkTable(policy: HeldOutPolicyResult): string[] {
     lines.push(
       `  ${step.snapshotId.padEnd(16)}${step.label.padEnd(10)}` +
         `${cell(STATUS).padEnd(16)}${cell(DRIFT).padEnd(12)}${String(step.baselineSamples).padEnd(10)}` +
-        `${step.scored ? step.reason ?? '' : 'cold start — not scored'}`,
+        `${step.scored ? step.reason ?? '' : 'cold start, not scored'}`,
     );
   }
   return lines;
@@ -88,7 +88,7 @@ function walkTable(policy: HeldOutPolicyResult): string[] {
 
 function scoreBlock(policy: HeldOutPolicyResult): string[] {
   const lines = [
-    `  SCORE — policy "${policy.policy}", ${policy.scoredSteps} scored captures ` +
+    `  SCORE, policy "${policy.policy}", ${policy.scoredSteps} scored captures ` +
       `(${policy.coldStartSteps} skipped for want of history: ${policy.coldStartSnapshotIds.join(', ') || 'none'})`,
     '',
     `  ${'watcher'.padEnd(18)}${'breaks caught'.padStart(15)}${'false alarms'.padStart(15)}${'  first detection'}`,
@@ -116,7 +116,7 @@ function scoreBlock(policy: HeldOutPolicyResult): string[] {
 function fixtureBlock(report: HeldOutReport): string[] {
   const check = report.fixtureRule;
   const lines = [
-    `  DOES THE COMMITTED FIXTURE RULE FIND IT? — selectFixtureSet, threshold ${check.threshold}, unprompted`,
+    `  DOES THE COMMITTED FIXTURE RULE FIND IT?, selectFixtureSet, threshold ${check.threshold}, unprompted`,
     '',
   ];
   for (const pair of check.pairs) {
@@ -137,7 +137,7 @@ function fixtureBlock(report: HeldOutReport): string[] {
 /**
  * The number restated with every caveat attached, so the quotable sentence is the honest one.
  *
- * The caveats are data on the report — the website prints the same list — and this only reflows
+ * The caveats are data on the report, the website prints the same list, and this only reflows
  * them.
  */
 function numberBlock(report: HeldOutReport): string[] {
@@ -158,7 +158,7 @@ function numberBlock(report: HeldOutReport): string[] {
       `polling caught ${rs.caught}/${rs.totalBreaks}, because every one of these captures is a page ` +
       `that loaded.`
     : `On a held-out corpus of ${report.snapshotCount} pseudo-runs over Croma's own archived ` +
-      `product pages — all ${report.preMigrationBuckets} of them pre-migration — the drift watcher ` +
+      `product pages, all ${report.preMigrationBuckets} of them pre-migration, the drift watcher ` +
       `raised ${rd.falseAlarms} false alarms on the ${rd.totalOrdinary} captures it had enough ` +
       `history to judge. That is the false-alarm half of the claim, measured on unauthored data. ` +
       `The catch half is NOT measured: this corpus contains no post-migration capture, so there ` +
@@ -187,12 +187,12 @@ function numberBlock(report: HeldOutReport): string[] {
           `window it never climbs far enough to silence the rule. A longer post-migration run would, ` +
           `which is the argument for the heal loop in one line: nobody healing anything means the ` +
           `detector eventually accepts the failure as normal. "quarantine" is the same walk with a ` +
-          `firing capture kept out of later baselines — the operator loop.`
+          `firing capture kept out of later baselines, the operator loop.`
         : `The gap between the two policies is a real property of the shipped code, not an artefact: ` +
           `under "rolling" the broken captures walk into the baseline behind the detector and ` +
           `redefine normal, so it goes quiet inside about one window (${rolling.window} captures) of ` +
-          `the migration. Under "quarantine" — a firing capture never becomes evidence of a healthy ` +
-          `day, which is the operator loop this README describes — it keeps firing: ` +
+          `the migration. Under "quarantine". A firing capture never becomes evidence of a healthy ` +
+          `day, which is the operator loop this README describes, it keeps firing: ` +
           `${qd.caught}/${qd.totalBreaks} against ${rd.caught}/${rd.totalBreaks}. That difference is ` +
           `what nobody healing anything costs you.`,
       92,
@@ -202,8 +202,8 @@ function numberBlock(report: HeldOutReport): string[] {
   lines.push(
     wrap(
       report.fixtureRule.foundBoundary
-        ? 'selectFixtureSet — the fixture-selection rule committed for the live board, threshold ' +
-          `${report.fixtureRule.threshold}, never shown this corpus — picked the migration boundary ` +
+        ? 'selectFixtureSet. The fixture-selection rule committed for the live board, threshold ' +
+          `${report.fixtureRule.threshold}, never shown this corpus, picked the migration boundary ` +
           'pair out of the series unprompted. The rule found the real break without being told ' +
           'where it was.'
         : 'selectFixtureSet did NOT pick the migration boundary out of this series. Reported as a ' +
@@ -222,7 +222,7 @@ function scoreOf(policy: HeldOutPolicyResult, watcher: string): WatcherScore | u
 export function formatHeldOut(report: HeldOutReport): string {
   const out: string[] = [];
   out.push('');
-  out.push('HELD-OUT CORPUS — a layout change nobody on this team authored');
+  out.push('HELD-OUT CORPUS, a layout change nobody on this team authored');
   out.push(
     `  collector ${report.collectorId} · ${report.snapshotCount} pseudo-runs · ` +
       `${report.rowsPerBucket} rows each · extracted ${report.generatedAt.slice(0, 10)}`,

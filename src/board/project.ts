@@ -33,8 +33,8 @@ import type {
  * How far back the last-confirmed search looks, in captures.
  *
  * Two weeks of nightly runs. Past that a price is not stale, it is historical: showing a
- * three-month-old number with a three-month-old date is clutter, and `missing` — no number at
- * all — is the more useful answer.
+ * three-month-old number with a three-month-old date is clutter, and `missing`, no number at
+ * all: is the more useful answer.
  */
 export const DEFAULT_HISTORY_DEPTH = 14;
 
@@ -58,7 +58,7 @@ export interface BoardProjectionInput {
   /**
    * Short human names by SKU, from the committed `seeds/skus.json` join table.
    *
-   * Retailer titles are catalogue strings written for search engines — 221 characters of
+   * Retailer titles are catalogue strings written for search engines, 221 characters of
    * processor, panel and bundled-Office detail. Three retailers write three different ones for
    * the same laptop, so the grid was printing a different paragraph per row for products a
    * buyer knows by four words. The extracted title is still kept on the row: it is what the
@@ -90,7 +90,7 @@ interface Confirmation {
  * Several collectors on one grid is the normal case, not an error: `scraper create` takes a
  * single URL and builds a template from that one page, so each retailer has its own
  * collector and therefore owns exactly one column. What must never happen is two collectors
- * producing rows for the *same* retailer — that would put prices of different provenance in
+ * producing rows for the *same* retailer. That would put prices of different provenance in
  * one column with nothing on screen to tell them apart, which is the thing the original
  * single-collector rule was really protecting against.
  */
@@ -168,7 +168,7 @@ function cellKey(sku: string, retailer: Retailer): string {
 /**
  * The last price-bearing capture per `(sku, retailer)`, plus the one before it.
  *
- * A row whose `price` is `null` is not a confirmation — it is the platform reporting `ready`
+ * A row whose `price` is `null` is not a confirmation. It is the platform reporting `ready`
  * with nothing in the field, which is the exact failure the drift watcher exists to catch.
  * Letting it overwrite a real price with a blank is how a board goes silently wrong.
  */
@@ -216,7 +216,7 @@ function collectTitles(window: readonly Snapshot[]): Map<string, string | null> 
   return titles;
 }
 
-/** The most recent URL seen per cell, price or no price — it is an input, so it never goes null. */
+/** The most recent URL seen per cell, price or no price. It is an input, so it never goes null. */
 function collectUrls(window: readonly Snapshot[]): Map<string, string> {
   const urls = new Map<string, string>();
 
@@ -232,7 +232,7 @@ function collectUrls(window: readonly Snapshot[]): Map<string, string> {
 /**
  * The newest capture that returned anything for each retailer, and whether it is itself old.
  *
- * There is one collector per retailer and they do not run in lockstep — on the live board the
+ * There is one collector per retailer and they do not run in lockstep, on the live board the
  * three finished at 18:58, 19:00 and 19:10. Judging every cell against the newest snapshot
  * across *all* collectors therefore marked two whole columns stale for the crime of having
  * finished first, which is not a fact about the data and reads as two broken retailers.
@@ -252,8 +252,8 @@ function latestRunByRetailer(
   asOf: Date,
   freshWithinHours: number,
 ): Map<string, RetailerRun> {
-  // Which collector owns which retailer. There is exactly one per retailer — asserted by
-  // `assertOneCollectorPerRetailer` — and it is learned from the rows, since a `Snapshot` does
+  // Which collector owns which retailer. There is exactly one per retailer, asserted by
+  // `assertOneCollectorPerRetailer`: and it is learned from the rows, since a `Snapshot` does
   // not name its retailer.
   const ownerOf = new Map<string, string>();
   for (const snapshot of window) {
@@ -263,7 +263,7 @@ function latestRunByRetailer(
   // The newest capture per collector, whether or not it returned rows. This is the part that
   // matters: a run that came back empty for a retailer must still count as that retailer's
   // latest run, otherwise dropping every row would silently promote an older run and the cell
-  // would read fresh — which is the exact failure this board exists to make visible.
+  // would read fresh, which is the exact failure this board exists to make visible.
   const newestPerCollector = new Map<string, Snapshot>();
   for (const snapshot of window) {
     const held = newestPerCollector.get(snapshot.collectorId);
@@ -320,7 +320,7 @@ interface RowInput {
   urls: Map<string, string>;
   latestSnapshotId: string;
   runIsStale: boolean;
-  /** Per retailer, its own newest run — what freshness is actually judged against. */
+  /** Per retailer, its own newest run. What freshness is actually judged against. */
   retailerRuns: Map<string, RetailerRun>;
   asOf: Date;
 }
@@ -368,7 +368,7 @@ function buildCell(retailer: Retailer, input: RowInput): BoardCell {
   }
 
   const confirmedAt = new Date(confirmation.capturedAt);
-  // Against this retailer's own last run, not the newest run on the board — see
+  // Against this retailer's own last run, not the newest run on the board, see
   // `latestRunByRetailer`. Falls back to the board-wide run when a retailer has never appeared,
   // which is the cold-start case and is stale by every reading anyway.
   const run = input.retailerRuns.get(retailer);
@@ -399,7 +399,7 @@ function buildCell(retailer: Retailer, input: RowInput): BoardCell {
 /**
  * A cell missing from the newest capture reports that, even when the run is also old.
  *
- * The cell-level cause is the actionable one — one retailer going quiet points at a selector,
+ * The cell-level cause is the actionable one, one retailer going quiet points at a selector,
  * while an old run points at the scheduler and is already stated once in the header.
  */
 function staleReasonFor(confirmedByLatestRun: boolean): 'unconfirmed-in-latest-run' | 'latest-run-too-old' {
@@ -411,7 +411,7 @@ function staleReasonFor(confirmedByLatestRun: boolean): 'unconfirmed-in-latest-r
  *
  * Returns `null` unless both sides are known **and** denominated in the same currency. A
  * percentage across two currencies is not a small inaccuracy, it is a fabricated number, and
- * the extraction can legitimately return a null currency — so the comparison is skipped and
+ * the extraction can legitimately return a null currency, so the comparison is skipped and
  * the raw prices are left to speak for themselves.
  */
 function deltaAgainst(own: OwnPrice | null, price: number, currency: string | null): PriceDelta | null {

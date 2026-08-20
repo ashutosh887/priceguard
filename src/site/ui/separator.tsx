@@ -1,5 +1,5 @@
 /**
- * Separator — shadcn/ui's, without Radix.
+ * Separator: shadcn/ui's, without Radix.
  *
  * The Radix version exists to manage focus and orientation for an interactive widget. This one
  * draws a hairline and tells assistive technology it is decorative, which is the whole job on a

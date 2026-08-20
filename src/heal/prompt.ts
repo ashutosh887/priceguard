@@ -4,7 +4,7 @@
  * Bright Data's self-healing is an LLM refactor of the extraction template, and it is only as
  * good as what it is told. "The scraper is broken, please fix it" produces a plausible-looking
  * rewrite of whatever the model decides is wrong. So this module never sends prose: it sends the
- * measurement that fired — which fields went null, on how many rows, against what baseline — plus
+ * measurement that fired, which fields went null, on how many rows, against what baseline, plus
  * a worked example of what one correct row looks like.
  *
  * **The hard constraint is 1,000 characters.** Verified in the pinned CLI's own
@@ -12,23 +12,23 @@
  * made). Our snapshots have 40-60 rows across five extracted fields, so a naive dump of the
  * evidence blows the cap immediately. The budget is therefore explicit, ordered and testable:
  *
- *   1. `instruction` — mandatory. States the *shape* of the break (rows gone vs fields empty),
+ *   1. `instruction`, mandatory. States the *shape* of the break (rows gone vs fields empty),
  *      because that single distinction is what tells the model whether to look at row selection
  *      or at field selectors.
- *   2. `fields`      — which fields, at what rate, against what baseline. The measurement.
- *   3. `rows`        — the row count against the baseline window, plus a dead retailer if there
+ *   2. `fields`, which fields, at what rate, against what baseline. The measurement.
+ *   3. `rows`. The row count against the baseline window, plus a dead retailer if there
  *                      is one.
- *   4. `expected`    — one real row from the last healthy capture. The model can search the page
+ *   4. `expected`, one real row from the last healthy capture. The model can search the page
  *                      for these literal values; this is the single highest-value line in the
  *                      prompt after the field list.
- *   5. `url`         — one affected page. Note `--url` is NOT sent to the heal call (the CLI's
+ *   5. `url`, one affected page. Note `--url` is NOT sent to the heal call (the CLI's
  *                      own help says so), so naming the page in the prompt text is the only way
  *                      the model ever sees it.
- *   6. `guard`       — keep the output schema; take the live price, not the struck-through MRP.
- *   7. `signals`     — platform-level trouble the rows cannot express.
+ *   6. `guard`. Keep the output schema; take the live price, not the struck-through MRP.
+ *   7. `signals`, platform-level trouble the rows cannot express.
  *
  * **Truncation rule:** sections are added whole, in that order, while they fit. A section that
- * does not fit is dropped entirely and recorded in `dropped` — never half-included, because half
+ * does not fit is dropped entirely and recorded in `dropped`, never half-included, because half
  * a sentence about what broke is worse than silence. The `fields` section is the one elastic
  * part: it lists the worst-affected fields first and sheds the tail with a `+N more` marker, so
  * the strongest evidence always survives the budget. Nothing is ever cut mid-token.
@@ -102,7 +102,7 @@ export function buildHealPrompt(input: HealPromptInput): HealPrompt {
 
   const instruction = instructionFor(rows.length, breaks.length > 0);
   if (instruction.length > max) {
-    // Unreachable with the real cap — the instruction is a constant well under 200 chars — but
+    // Unreachable with the real cap, the instruction is a constant well under 200 chars, but
     // asserted rather than assumed, because silently emitting an over-cap prompt would be
     // rejected by the CLI *after* we had already decided to spend credits.
     throw new HealRefusedError(
@@ -349,8 +349,8 @@ function pickExample(healthy: Snapshot | undefined, broken: Snapshot): ProductRo
  *
  * The drift watcher's other reasons restate the row and field numbers we have already sent in a
  * far denser form, so forwarding them would spend budget on saying the same thing twice. What the
- * rows genuinely cannot express is the platform complaining — a job status or a named runtime
- * error code — so that is all this section carries.
+ * rows genuinely cannot express is the platform complaining, a job status or a named runtime
+ * error code, so that is all this section carries.
  */
 function signalsSection(input: HealPromptInput): string | null {
   const reasons = (input.verdict?.reasons ?? []).filter((reason) => reason.startsWith('job '));

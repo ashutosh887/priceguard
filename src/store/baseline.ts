@@ -28,26 +28,26 @@ export const BASELINE_WINDOW = 7;
 /**
  * Summary statistics over a window of prior snapshots.
  *
- * Which snapshots count — the rule, and why:
+ * Which snapshots count, the rule, and why:
  *
  * 1. **`status === 'ready'` only.** A `running` capture is incomplete and a `failed` /
  *    `expired` one never produced rows; neither describes a healthy night.
  *
  * 2. **Mutated captures are refused outright** (see below).
  *
- * 3. **`ready`-but-empty captures are excluded entirely** — from the null-rate denominator
+ * 3. **`ready`-but-empty captures are excluded entirely**, from the null-rate denominator
  *    *and* from the row-count statistics.
  *
  *    Excluding them from the null rate is arithmetic: zero rows contribute nothing to either
  *    side of the fraction.
  *
  *    Excluding them from the row-count statistics is the judgement call. The tempting rule is
- *    "include them if they were legitimately empty" — but the platform gives us no way to
+ *    "include them if they were legitimately empty", but the platform gives us no way to
  *    tell: `rows: []` on a `ready` snapshot means *no rows extracted* or *snapshot expired*,
  *    and Bright Data does not distinguish the two. That ambiguity is the whole reason this
  *    detector exists. Since legitimacy is unknowable, admitting empties would let a break
  *    that persists for two or three nights drag the mean toward zero and inflate the standard
- *    deviation until the detector stops firing on the very thing it was built to catch — a
+ *    deviation until the detector stops firing on the very thing it was built to catch, a
  *    watcher that learns to accept its own failure. So an empty capture is never evidence of
  *    a healthy day.
  *
@@ -57,7 +57,7 @@ export const BASELINE_WINDOW = 7;
  *    which is a state a human reads and acts on.
  *
  * Within an eligible snapshot, a retailer that contributed no rows counts as **0 for that
- * night** rather than being skipped — see `countStatsByRetailer`.
+ * night** rather than being skipped, see `countStatsByRetailer`.
  *
  * Mutated snapshots (`provenance` present) are staged breaks from the offline harness. One of
  * them reaching a baseline would mean measuring the detector against a corpus it had already
@@ -140,7 +140,7 @@ function singleCollectorId(snapshots: readonly Snapshot<unknown>[]): string {
  *
  * **A retailer that contributed no rows to an eligible snapshot counts as 0 for that night,
  * never as "no observation".** Skipping it would compute the mean only over the nights the
- * retailer worked — conditioning the statistic on the very outcome we are trying to detect.
+ * retailer worked, conditioning the statistic on the very outcome we are trying to detect.
  * A retailer that is dark every other night would then look identical to one that never
  * misses, and the watcher would alert on each of its ordinary dark nights: a detector that
  * cries wolf nightly is worse than the status polling it replaces. Counting the zero makes
@@ -148,8 +148,8 @@ function singleCollectorId(snapshots: readonly Snapshot<unknown>[]): string {
  *
  * This does not contradict the rule that discards `ready`-but-empty *snapshots*, because the
  * two zeros are not equally knowable. A whole-snapshot empty is ambiguous at the platform
- * level — `rows: []` means *nothing extracted* or *snapshot expired*, and Bright Data does not
- * say which — so the capture may not describe a night at all. A retailer's zero *inside* a
+ * level: `rows: []` means *nothing extracted* or *snapshot expired*, and Bright Data does not
+ * say which, so the capture may not describe a night at all. A retailer's zero *inside* a
  * capture that demonstrably produced rows is unambiguous: that run reached the site and came
  * back with nothing for that retailer. We discard the observations whose meaning is unknown
  * and record the ones whose meaning is certain.
@@ -175,7 +175,7 @@ function countStatsByGroup<TRow>(
 }
 
 /**
- * Per-field null rate over every row in the window **pooled together** — not the mean of the
+ * Per-field null rate over every row in the window **pooled together**. Not the mean of the
  * per-snapshot rates.
  *
  * The distinction matters: a night that returned 3 rows and a night that returned 50 describe

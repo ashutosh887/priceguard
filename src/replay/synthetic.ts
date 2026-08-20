@@ -9,8 +9,8 @@
  *
  * It is deleted, or ignored, the moment real Bright Data captures land.
  *
- * What it does have to get right is *shape*. If the invented corpus had no ordinary variation —
- * no price movement, no stock churn, no occasional unreadable page — then every non-breaking
+ * What it does have to get right is *shape*. If the invented corpus had no ordinary variation,
+ * no price movement, no stock churn, no occasional unreadable page, then every non-breaking
  * mutation would land on impossibly clean data and the false-alarm rate would be a flattering
  * artefact of the fixture rather than a property of the detector. So the ordinary noise below is
  * modelled deliberately, and slightly pessimistically.
@@ -28,11 +28,11 @@ const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Ordinary-day rates. Each one is why a non-breaking mutation is not landing on perfect data. */
 const RATES = {
-  /** A listing missing for one night — a slow page, a timeout, a temporarily delisted SKU. */
+  /** A listing missing for one night, a slow page, a timeout, a temporarily delisted SKU. */
   listingAbsent: 0.04,
   /** Night-to-night price movement, as a half-width fraction. ±3%. */
   priceJitter: 0.03,
-  /** Sold out. Note this sets `inStock: false`, never null — absence is not a null. */
+  /** Sold out. Note this sets `inStock: false`, never null, absence is not a null. */
   outOfStock: 0.08,
   /** The odd product page we genuinely could not read a field from. */
   titleUnreadable: 0.02,
@@ -59,7 +59,7 @@ interface CatalogueEntry {
   title: string;
   /** Typical selling price in whole rupees, before per-retailer and nightly variation. */
   basePrice: number;
-  /** Which retailers carry it. Not every SKU is on every board — that is normal. */
+  /** Which retailers carry it. Not every SKU is on every board, that is normal. */
   listedBy: Retailer[];
 }
 
@@ -69,7 +69,7 @@ const NO_RELIANCE: Retailer[] = ['croma', 'vijay_sales'];
 const NO_VIJAY: Retailer[] = ['croma', 'reliance_digital'];
 
 /**
- * 20 laptop SKUs, 51 listings — croma 18, reliance_digital 17, vijay_sales 16.
+ * 20 laptop SKUs, 51 listings, croma 18, reliance_digital 17, vijay_sales 16.
  *
  * Sized against the real plan (40–60 rows, 13–20 per retailer) so the baseline statistics the
  * drift watcher computes here have the same order of magnitude as the ones it will see later.
@@ -126,7 +126,7 @@ function generateNight(seed: number, night: number, collectorId: string): Snapsh
   const nightRng = createRng(mixSeed(seed, collectorId, `night-${night}`));
   // Discount campaigns start and end across a whole catalogue at once, so the share of rows
   // showing a struck-through MRP is a property of the night, not of the product. It stays a
-  // minority — that is what makes `no-discount-today` an ordinary day rather than a cliff.
+  // minority: that is what makes `no-discount-today` an ordinary day rather than a cliff.
   const campaignIntensity = 0.15 + nightRng() * 0.25;
 
   const rows: ProductRow[] = [];

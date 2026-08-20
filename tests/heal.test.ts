@@ -3,7 +3,7 @@
  *
  * Every Bright Data call in here goes through an injected `CommandRunner` that returns canned
  * bytes. Nothing spawns a process, nothing touches the network, and nothing in this file can
- * bill a page load — which matters more here than anywhere else in the repo, because the
+ * bill a page load, which matters more here than anywhere else in the repo, because the
  * commands under test are the three most expensive ones the platform has.
  *
  * The canned envelopes are shaped from the pinned CLI's own `build_heal_envelope` in
@@ -209,7 +209,7 @@ describe('buildHealPrompt', () => {
 
   it('never asks the model to fix a semantically optional field', () => {
     // Every listPrice gone: a sale ending, not a break. The watcher ignores it and so must the
-    // prompt — asking for a fix here is how a heal makes a working scraper worse.
+    // prompt: asking for a fix here is how a heal makes a working scraper worse.
     const rows = URLS.map((url, index) => ({ ...healthyRow(url, index), listPrice: null }));
     const prompt = buildHealPrompt({ broken: snapshot('s_sale', rows), baseline: BASELINE });
 
@@ -246,7 +246,7 @@ describe('buildHealPrompt', () => {
 
   it('ranks fields by how far they moved from their baseline, not by raw rate', () => {
     // `inStock` is null on 6/12 against a 0% baseline. `title` is null on 8/12 against a 60%
-    // baseline — a bigger number, a smaller change, and not the field that broke tonight.
+    // baseline: a bigger number, a smaller change, and not the field that broke tonight.
     const rows = URLS.map((url, index) => ({
       ...healthyRow(url, index),
       title: index < 8 ? null : 'Laptop',
@@ -408,7 +408,7 @@ describe('renderPreviewDiff', () => {
     const out = renderPreviewDiff(diff, {
       collectorId: COLLECTOR,
       viewUrl: `https://brightdata.com/cp/scrapers/${COLLECTOR}`,
-      diffSummary: 'proposed template has 7 step(s) — review at view_url',
+      diffSummary: 'proposed template has 7 step(s), review at view_url',
     });
     const lines = out.split('\n');
 
@@ -547,7 +547,7 @@ function awaitingEnvelope(overrides: Record<string, unknown> = {}): string {
     view_url: `https://brightdata.com/cp/scrapers/${COLLECTOR}`,
     next_step: `bdata scraper approve ${COLLECTOR}`,
     preview_result: HEALTHY_PREVIEW,
-    diff_summary: 'proposed template has 7 step(s) — review at view_url',
+    diff_summary: 'proposed template has 7 step(s), review at view_url',
     ...overrides,
   });
 }
@@ -626,7 +626,7 @@ function baseOptions(cli: BrightDataCli): Parameters<typeof runHealLoop>[0] {
   };
 }
 
-describe('runHealLoop — the attended path', () => {
+describe('runHealLoop, the attended path', () => {
   it('heals, reviews, approves and verifies, keeping the collector id throughout', async () => {
     const { cli, calls, runsDir } = await makeCli([
       awaitingEnvelope(),
@@ -759,7 +759,7 @@ describe('runHealLoop — the attended path', () => {
   });
 });
 
-describe('runHealLoop — the --auto-approve path', () => {
+describe('runHealLoop, the --auto-approve path', () => {
   it('skips the gate, and states plainly that it gave up the diff to do so', async () => {
     const { cli, calls } = await makeCli([terminalEnvelope('done'), HEALTHY_RUN]);
 
@@ -776,7 +776,7 @@ describe('runHealLoop — the --auto-approve path', () => {
   });
 });
 
-describe('runHealLoop — failures are non-destructive', () => {
+describe('runHealLoop, failures are non-destructive', () => {
   it('leaves the scraper working when the heal never starts', async () => {
     const { cli, calls } = await makeCli([
       terminalEnvelope('heal_trigger_failed', {
@@ -825,7 +825,7 @@ describe('runHealLoop — failures are non-destructive', () => {
     expect(joined(result)).toContain('The heal command failed');
   });
 
-  it('does not pretend the board is fixed — or broken — when the verify run itself fails', async () => {
+  it('does not pretend the board is fixed, or broken, when the verify run itself fails', async () => {
     const { cli } = await makeCli([
       awaitingEnvelope(),
       terminalEnvelope('done'),
@@ -841,7 +841,7 @@ describe('runHealLoop — failures are non-destructive', () => {
   });
 });
 
-describe('runHealLoop — the collector id never changes', () => {
+describe('runHealLoop, the collector id never changes', () => {
   it('stops the loop dead if the heal comes back on a different collector', async () => {
     const { cli } = await makeCli([awaitingEnvelope({ collector_id: 'c_somethingelse' })]);
 
@@ -867,7 +867,7 @@ describe('runHealLoop — the collector id never changes', () => {
   });
 });
 
-describe('runHealLoop — what it refuses to spend money on', () => {
+describe('runHealLoop, what it refuses to spend money on', () => {
   it('costs nothing to find out the caller got it wrong', async () => {
     const { cli, calls } = await makeCli([]);
     const base = baseOptions(cli);

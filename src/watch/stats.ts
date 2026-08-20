@@ -18,10 +18,10 @@ export function countNulls(rows: readonly MeasuredRow[], field: string): number 
  * Two rules, and we take the **lower** of the two, so both have to agree before the watcher
  * speaks:
  *
- * - *proportional* — `mean * (1 - maxDropRatio)`. Survives a degenerate baseline. A nightly run
+ * - *proportional*, `mean * (1 - maxDropRatio)`. Survives a degenerate baseline. A nightly run
  *   that returns exactly 48 rows every night has stdDev ~0, which makes any z-score rule fire on
  *   a single discontinued SKU.
- * - *statistical* — `mean - z * stdDev`. Survives a genuinely noisy collector, where a fixed 40%
+ * - *statistical*, `mean - z * stdDev`. Survives a genuinely noisy collector, where a fixed 40%
  *   band would fire every other week.
  *
  * Taking the minimum is the conservative choice on purpose: the false-alarm rate is reported

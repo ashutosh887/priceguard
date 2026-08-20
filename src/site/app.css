@@ -3,16 +3,16 @@
  *
  * Compiled at build time by `src/site/styles.ts` (PostCSS + Tailwind v4) and written to
  * `public/styles.css`. Source detection is switched off and declared explicitly below, so the
- * sheet is a function of the components in this repository and nothing else — no scan of
+ * sheet is a function of the components in this repository and nothing else, no scan of
  * `fixtures/`, no surprise utilities from a JSON file that happens to contain a word.
  *
  * Tokens are shadcn/ui's names on bare `:root`, redefined only inside the dark media query, as
  * HSL triplets so any colour can be tinted at the point of use. Three inks carry meaning and
  * only meaning:
  *
- *   red    — the broken side, or a limit of this project
- *   green  — the repaired side, or the claim being made
- *   amber  — a number that is getting old
+ *   red: the broken side, or a limit of this project
+ *   green: the repaired side, or the claim being made
+ *   amber: a number that is getting old
  *
  * and one accent, `--signal`, a cyan taken from the CLI's own output. It marks the places a
  * reader can act: focus rings, the disclosure that opens a cell's provenance, the capture
@@ -165,13 +165,13 @@
  *
  * Three kinds of rule live here rather than as utilities on an element:
  *
- *  1. The two zero-JavaScript interactions — the capture switch and the per-cell disclosure.
+ *  1. The two zero-JavaScript interactions, the capture switch and the per-cell disclosure.
  *     Both are driven by a `:checked` or `[open]` state on an element that is not the one being
  *     styled, which is a relationship, not a class list.
  *  2. The board's phone layout. Below 768px the grid stops being a grid: each SKU becomes a card
  *     with its three retailer prices side by side, because a sticky name column on a 375px screen
  *     leaves room for one competitor at a time and the comparison is the entire product.
- *  3. Classes that appear in strings rather than in JSX — the ANSI spans from
+ *  3. Classes that appear in strings rather than in JSX, the ANSI spans from
  *     `src/site/ansi.ts`, and the small amount of rich copy passed through as markup. Tailwind
  *     cannot see a class it never reads, so those are written out.
  * ------------------------------------------------------------------------------------------ */
@@ -324,7 +324,7 @@
 
 /* --- the board on a phone --------------------------------------------------------------------
  * One DOM, two layouts. Above 768px this is a table with a sticky name column. Below it, every
- * row becomes a card whose three retailer prices sit side by side — the comparison the board
+ * row becomes a card whose three retailer prices sit side by side, the comparison the board
  * exists for, which a 375px viewport cannot show any other way.
  * ------------------------------------------------------------------------------------------ */
 @media (max-width: 767px) {

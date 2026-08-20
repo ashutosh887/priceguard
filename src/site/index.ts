@@ -1,10 +1,10 @@
 /**
  * The static site: five pages, one shell, one stylesheet.
  *
- * `/` makes the argument, `/board` is the artifact the argument is about, `/proof` is the
- * measurement, `/heal` is the one real repair, and `/cli` is everything a reader can run for
- * themselves. Every page is a pure function of committed data — captures, transcripts, and the
- * replay harness's own return value — rendered once by `src/cli/site.ts` at build time with
+ * `/` makes the argument. `/board` is the artifact the argument is about. `/proof` is the
+ * measurement. `/heal` is the one real repair, and `/cli` is everything a reader can run for
+ * themselves. Every page is a pure function of committed data, captures, transcripts, and the
+ * replay harness's own return value, rendered once by `src/cli/site.ts` at build time with
  * `react-dom/server`. There is no client-side JavaScript on any of them and nothing is fetched at
  * runtime.
  *

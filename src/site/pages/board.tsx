@@ -1,27 +1,27 @@
 /**
- * `/board` — the artifact the detector protects, and the page a buyer is supposed to act on.
+ * `/board`: the artifact the detector protects, and the page a buyer is supposed to act on.
  *
  * The grid used to be 63 prices in a wall, sorted by product name, with nothing ranked and
  * nothing marked. It is a comparison board, so it now answers the comparison directly:
  *
  * - **The cheapest retailer in every row is named and marked**, and the row carries the gap to the
  *   dearest one in rupees and percent. There is no "Yours" column because there is no committed
- *   price list to fill it with — `src/board/own-prices.ts` will generate one for the synthetic
+ *   price list to fill it with. `src/board/own-prices.ts` will generate one for the synthetic
  *   corpus and refuses point-blank to invent prices for a real collector, which is the correct
  *   behaviour and the reason this page compares retailers against each other instead.
  * - **The widest gaps are lifted above the grid**, ranked, so the page opens with the five rows
  *   worth a decision rather than with the alphabet.
  * - **The name is split at the bracket.** Twenty-one SKUs sorted by title put eight MacBook
  *   variants first whose names differ only in a tail that a two-line clamp then cut off. Model and
- *   variant are now separate lines, and the variant — the part that differs — is the loud one.
+ *   variant are now separate lines, and the variant, the part that differs, is the loud one.
  * - **On a phone the table stops being a table.** Below 768px each SKU becomes a card with its
  *   three retailer prices side by side. A sticky name column left about 155px for competitors on a
  *   375px screen, which made the one comparison this page exists for impossible on a phone.
  *
  * Emphasis follows confidence throughout: on a confirmed cell the price is loud and its timestamp
  * is a whisper; on a stale cell that inverts, because "₹79,900, last seen on Saturday" is a
- * different fact from "₹79,900". A cell nobody tracks is left genuinely blank — there is no number
- * there to soften — and says so when a screen reader reaches it.
+ * different fact from "₹79,900". A cell nobody tracks is left genuinely blank, there is no number
+ * there to soften, and says so when a screen reader reaches it.
  */
 
 import { Fragment } from 'react';
@@ -90,9 +90,9 @@ interface RowComparison {
   row: BoardRow;
   /** Brand, for grouping. The first word of the committed display name. */
   brand: string;
-  /** `Apple MacBook Air 13.6"` — everything before the bracket. */
+  /** `Apple MacBook Air 13.6"`, everything before the bracket. */
   model: string;
-  /** `M5 · 16GB · 512GB · Midnight` — the part that differs between neighbouring rows. */
+  /** `M5 · 16GB · 512GB · Midnight`, the part that differs between neighbouring rows. */
   variant: string | null;
   cheapest: BoardCell | null;
   dearest: BoardCell | null;
@@ -718,7 +718,7 @@ function Delta({ cell }: { cell: BoardCell }) {
  * The audit trail: which capture, how old, and why the cell reads the way it does.
  *
  * This used to be a `title=` attribute, and it asserted "reported out of stock" for all 55 cells
- * whose `in_stock` came back false — including the 39 belonging to retailers whose stock boolean
+ * whose `in_stock` came back false, including the 39 belonging to retailers whose stock boolean
  * the visible cell deliberately refuses to trust. `stockKnown` is the same judgement the price
  * cell makes, threaded through, so the note and the cell can no longer disagree.
  */
@@ -789,7 +789,7 @@ function Provenance({
 /**
  * The same grid, cut to a sample spread across the board rather than the top of it.
  *
- * The rows are sorted by name, so the first few are variants of one laptop — a preview that makes
+ * The rows are sorted by name, so the first few are variants of one laptop. A preview that makes
  * a 21-SKU catalogue look like a single MacBook. Even spacing is a rule rather than a choice about
  * which rows flatter the board.
  */

@@ -4,7 +4,7 @@
  * `src/archive/` and `src/cli/archive.ts` had zero tests, and the reason was structural: the only
  * implementation talked to an Atlas cluster over the network with a password in a `.env` file. So
  * the first thing here is `createMemoryArchive`, which the interface was plainly designed for and
- * which was never written — everything below runs against it.
+ * which was never written, everything below runs against it.
  *
  * Two properties this file is here to keep true, beyond the behaviour of each function:
  *
@@ -12,8 +12,8 @@
  *    mocked. `mongodb` is an optional dependency and every command except `npm run archive` must
  *    work with it absent; a test suite that could not run without it would quietly make that false.
  * 2. **Nothing in this suite needs `MONGODB_URI`.** The CLI takes its archive and its configuration
- *    as injected dependencies, so a test can exercise the whole flag surface — including both
- *    refusals and all four exit codes — without a cluster to point at.
+ *    as injected dependencies, so a test can exercise the whole flag surface, including both
+ *    refusals and all four exit codes, without a cluster to point at.
  */
 
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
@@ -194,7 +194,7 @@ describe('createRedactor', () => {
 });
 
 // ---------------------------------------------------------------------------
-// planPush — the arithmetic both implementations share
+// planPush: the arithmetic both implementations share
 // ---------------------------------------------------------------------------
 
 describe('planPush', () => {
@@ -216,7 +216,7 @@ describe('planPush', () => {
     expect(plan.toInsert.map((document) => document.snapshotId)).toEqual(['snap-02']);
   });
 
-  it('reports — and never writes — an id held with different bytes', () => {
+  it('reports, and never writes, an id held with different bytes', () => {
     const held = new Map([[`${COLLECTOR}:snap-01`, digestOf(makeSnapshot(1))]]);
     const changed = { ...makeSnapshot(1), rows: [makeRow(1, { price: 1 })] };
 
@@ -293,7 +293,7 @@ describe('the archive', () => {
     expect(result.inserted).toBe(2);
     expect(result.skipped).toBe(0);
     expect(result.failures).toEqual(['quota exceeded']);
-    // The one that failed is genuinely not there — which is why it must not be counted as held.
+    // The one that failed is genuinely not there, which is why it must not be counted as held.
     expect(await archive.load(COLLECTOR, 'snap-02')).toBeNull();
   });
 
@@ -561,7 +561,7 @@ describe('npm run archive', () => {
       openArchive: () => {
         throw new ArchiveUnavailableError(
           'the `mongodb` driver is not installed. It is an optional dependency, because everything ' +
-            'except `npm run archive` works without it — run `npm install --save-optional mongodb`.',
+            'except `npm run archive` works without it. Run `npm install --save-optional mongodb`.',
         );
       },
     });
@@ -732,7 +732,7 @@ describe('npm run archive', () => {
 
     it('exits 3 rather than overwriting a capture on disk that differs from the archive', async () => {
       // `SnapshotStore.save` keys on snapshotId and deletes a same-id file whose capturedAt
-      // changed — so an overwrite here can silently replace committed evidence, and a pull can
+      // changed: so an overwrite here can silently replace committed evidence, and a pull can
       // land inside fixtures/, which is what the deployed site is built from.
       await store.save({ ...makeSnapshot(1), rows: [makeRow(1, { price: 1 })] });
       const archive = createMemoryArchive({ seed: nights(1) });
@@ -1046,7 +1046,7 @@ describe('npm run archive -- --record-night', () => {
 
   it('classifies a night the drift watcher fires on', async () => {
     for (const snapshot of nights(8)) await store.save(snapshot);
-    // Tonight: ready, no error, no rows — the break a status poller sleeps through.
+    // Tonight: ready, no error, no rows, the break a status poller sleeps through.
     await store.save(makeSnapshot(9, { rows: [] }));
     const archive = createMemoryArchive();
 
@@ -1174,7 +1174,7 @@ describe('npm run archive -- --baseline', () => {
 
   it('reports "no healthy night" rather than a confident baseline of zero', async () => {
     // Every archived capture is ready-but-empty, which the platform cannot distinguish from
-    // expired — so it is never evidence of a healthy day.
+    // expired: so it is never evidence of a healthy day.
     const archive = createMemoryArchive({ seed: nights(9, { rows: [] }) });
     const context = deps(archive, root);
 

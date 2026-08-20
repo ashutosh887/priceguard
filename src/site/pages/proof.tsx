@@ -1,5 +1,5 @@
 /**
- * `/proof` — the measurement, rendered from the harness rather than transcribed from it.
+ * `/proof`: the measurement, rendered from the harness rather than transcribed from it.
  *
  * Every number is the return value of `replay()`, computed during the build by `src/cli/site.ts`
  * with the same watchers, catalogue and seed that `npm run replay` uses. The synthetic warning is
@@ -71,7 +71,7 @@ export interface ProofBlock {
  * The held-out corpus, and the finding inside it.
  *
  * Real archived Croma pages spanning a platform migration nobody in this repository authored. The
- * denominator is small and honestly small — but a real number over ten breaks outranks a synthetic
+ * denominator is small and honestly small, but a real number over ten breaks outranks a synthetic
  * one over eighty, so this is the headline and the mutation catalogue is what sits under it.
  *
  * The interesting part is not one score, it is the gap between two baseline policies over the same
@@ -179,7 +179,7 @@ export function renderProof(input: ProofPageInput): string {
 /**
  * The one loud element on the page, sitting on the tables it describes.
  *
- * `role="alert"` comes from `Alert variant="loud"`. It stays disqualifyingly explicit — the
+ * `role="alert"` comes from `Alert variant="loud"`. It stays disqualifyingly explicit, the
  * complaint it answers was about where it sat, not about what it said.
  */
 function SyntheticWarning({ blocks }: { blocks: readonly ProofBlock[] }) {
@@ -411,7 +411,7 @@ function ScoreLine({ label, children }: { label: string; children: React.ReactNo
 /**
  * Every watcher's two halves, as one small table.
  *
- * This was a grid of cards — up to four of them per block, three blocks to the page, which is
+ * This was a grid of cards, up to four of them per block, three blocks to the page, which is
  * where ten of `/proof`'s cards came from. A card is supposed to mark one thing; four cards holding
  * the same two statistics are a table that has been taken apart. So it is a table, the claim is
  * named in a badge rather than in a coloured rail, and the ink is on the fractions.
@@ -480,7 +480,7 @@ function caughtVerdict(score: WatcherScore, claim: string): Verdict {
 }
 
 /**
- * Every condition, with its score — and what it models tucked into a disclosure.
+ * Every condition, with its score, and what it models tucked into a disclosure.
  *
  * The description used to sit on the row and made a thirteen-row table read like a page of prose.
  * It is still there, still exact, one keystroke away, and the table is now scannable. The rounded
@@ -622,7 +622,7 @@ function TotalsRow({
 // ---------------------------------------------------------------------------
 
 /**
- * The misses, named — and read off the table rather than asserted beside it.
+ * The misses, named, and read off the table rather than asserted beside it.
  *
  * Two railed cards became a list. The red on `0/N caught` is the datum; the box around it was not.
  */

@@ -6,9 +6,9 @@ Theme: self-healing web scrapers.
 ## Working agreements
 
 - **`docs/` is internal and gitignored.** Brief, references, decisions, run envelopes,
-  collector IDs, progress log all live there. Read `docs/README.md` first — it's the index.
+  collector IDs, progress log all live there. Read `docs/README.md` first, it's the index.
   Never commit anything from `docs/`.
-- Bright Data CLI runs via `npx -p @brightdata/cli bdata ...` — nothing installed globally.
+- Bright Data CLI runs via `npx -p @brightdata/cli bdata ...`, nothing installed globally.
 - The scraper **must** come out of Scraper Studio (`bdata scraper create`). Hand-rolled
   scraping doesn't satisfy the brief.
 - Every `scraper create` / `run` / `heal` / `approve` writes its envelope with
@@ -24,7 +24,7 @@ the product.
 - **Every change that alters a fact in the README updates the README in the same commit.** Test
   counts, command names, row counts, credit figures, collector ids.
 - **Every command printed in the README must work on a fresh clone** with no API key, no network
-  and no `docs/`. `docs/` is gitignored — anything a reader is told to run cannot depend on it.
+  and no `docs/`. `docs/` is gitignored, anything a reader is told to run cannot depend on it.
 - **Unfilled placeholders are single grep-able tokens.** `grep -o '<!-- [A-Z_]* -->' README.md`
   must return nothing before submission.
 - Numbers from the staged harness are labelled as such wherever they appear. If a number cannot
@@ -32,7 +32,7 @@ the product.
 
 ## Deployment
 
-`npm run build` renders the board to `public/index.html` — a pure function of the captures
+`npm run build` renders the board to `public/index.html`, a pure function of the captures
 committed under `fixtures/live/`, so there is nothing to serve dynamically and the runtime
 dependency count stays at zero. `vercel.json` is committed; Vercel auto-deploys `main` on push.
 The live page can only ever show captures that are in the repository, which is the property that
@@ -50,5 +50,5 @@ the schema is stable. `bdata budget` before and after big runs.
 run → inspect → heal (with a specific prompt) → review preview_result → approve → verify
 ```
 
-The Collector ID never changes across a heal. That's the thesis of the whole hackathon —
+The Collector ID never changes across a heal. That's the thesis of the whole hackathon,
 build it into the product, not just the demo.

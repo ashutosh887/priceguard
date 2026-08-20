@@ -4,7 +4,7 @@
  * Four watchers ship, and seven places compose them: two blocks of `npm run replay`, two of the
  * site build, `watch:once`, the heal loop's diagnosis, and the held-out walk. Every one of those
  * was a hand-written array literal with nothing asserting they agreed, which was survivable with
- * two watchers and stops being survivable with four — the failure mode is silent and it is the
+ * two watchers and stops being survivable with four. The failure mode is silent and it is the
  * worst kind: a block whose column is missing measures a claim nobody made.
  *
  * ## Why names rather than a factory
@@ -16,12 +16,12 @@
  *   measured. A factory that helpfully added the newer watchers to it would quietly redefine the
  *   denominator the registration exists to protect.
  * - **`value-plausibility` is not schema-generic.** It reads `price`, `sku` and `retailer` by
- *   name, so on a foreign schema it cannot run at all — `watch:once` composes it separately,
+ *   name, so on a foreign schema it cannot run at all, `watch:once` composes it separately,
  *   behind a row validator, and prints "did not run" instead of "plausible". A factory handing it
  *   opaque rows would produce a confident verdict about nothing.
  * - **Two of the four need rows from another snapshot**, through their own factory options: peer
  *   rows for the plausibility rule, the previous capture for the freshness rule. Those arrive from
- *   different places at every call site — the store, a chronology walk, a replay trial.
+ *   different places at every call site, the store, a chronology walk, a replay trial.
  *
  * So what is shared is the *membership decision*, and that is what this file holds. The sets are
  * declared here with the argument for each, and `tests/watcher-sets.test.ts` reads every watcher
@@ -43,7 +43,7 @@ export type WatcherName = (typeof WATCHER_NAMES)[number];
  * The pre-registered pair: the naive status poller and the null-rate drift watcher.
  *
  * Block 1 of the replay, the held-out chronological walk, and the site's rendering of both. Frozen
- * — nothing built after 19 Aug 2026 belongs in a set scored against a number registered before it.
+ *, nothing built after 19 Aug 2026 belongs in a set scored against a number registered before it.
  */
 export const PRE_REGISTERED_WATCHERS: readonly WatcherName[] = ['status-polling', 'row-drift'];
 

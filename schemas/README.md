@@ -11,7 +11,7 @@ The two files here are the repo's own built-in domains, written in the format. `
 is the same declaration as `PRICE_BOARD_SCHEMA` in [`src/core/schema.ts`](../src/core/schema.ts)'s
 neighbour [`src/core/domains.ts`](../src/core/domains.ts), and
 [`tests/schema-file.test.ts`](../tests/schema-file.test.ts) scores both of them over the committed
-corpus crossed with every staged break and requires **identical verdicts** — so the format cannot
+corpus crossed with every staged break and requires **identical verdicts**, so the format cannot
 quietly drift away from the code it mirrors.
 
 Captures go where they always go: `snapshots/<collectorId>/<capturedAt>-<snapshotId>.json`, which
@@ -50,11 +50,11 @@ this project exists to catch.
 |---|---|
 | `name` | Labels the schema in reason strings and in the banner `watch:once` prints, so a run is traceable to a file. |
 | `description` | Optional, free-form, never read by the detector. For whoever opens the file next. |
-| `groupLabel` | The human word for one group — `retailer`, `board`, `warehouse`. It is pasted into evidence keys (`retailerRowCount.croma`), so no whitespace: `job boardRowCount.shine` is a key nobody can grep for. |
+| `groupLabel` | The human word for one group, `retailer`, `board`, `warehouse`. It is pasted into evidence keys (`retailerRowCount.croma`), so no whitespace: `job boardRowCount.shine` is a key nobody can grep for. |
 | `groups` | Every group, **enumerated**, including ones that may return nothing tonight. |
-| `fields` | The fields a null rate is measured over. Leave out anything you *supply* as an input — a seed URL or a key you assign cannot go null, and would only dilute the statistic. |
+| `fields` | The fields a null rate is measured over. Leave out anything you *supply* as an input. A seed URL or a key you assign cannot go null, and would only dilute the statistic. |
 | `optionalFields` | Fields whose absence is information rather than breakage. Must be a subset of `fields`. See below; this is the one that matters. |
-| `blankGroupConsequence` | What a reader loses when one group goes blank, in their words. Appended to the collapse reason, so write the consequence and not the statistic — the statistic is already in the sentence. |
+| `blankGroupConsequence` | What a reader loses when one group goes blank, in their words. Appended to the collapse reason, so write the consequence and not the statistic. The statistic is already in the sentence. |
 | `project.group` | Path to the group key on a source row. |
 | `project.fields` | One path per declared field. Every field needs one, and a path for a field you did not declare is refused. |
 
@@ -62,15 +62,15 @@ this project exists to catch.
 
 A path is dot-separated keys: `price`, `input.url`, `offers.price`. A numeric segment indexes an
 array, so `offers.0.price` works on payloads that sometimes wrap one offer in a list. Nesting is
-not a hypothetical — the real captures in [`examples/`](../examples) return the input URL under
+not a hypothetical. The real captures in [`examples/`](../examples) return the input URL under
 `input`, and the parser that assumed otherwise failed on all 59 rows of the first live capture.
 
-A path that reads nothing — a missing key, a `null` on the way down, a string where an object was
-expected — yields *absent*, which the null-rate rule already measures. That is the right collapse:
+A path that reads nothing. A missing key, a `null` on the way down, a string where an object was
+expected: yields *absent*, which the null-rate rule already measures. That is the right collapse:
 "the page had no such field" and "this row is not shaped the way the schema thinks" are the same
 event as far as a null count is concerned. The practical consequence is worth knowing: **a typo in
 a path shows up as that field being null on 100% of rows**, so it fires loudly on the first run
-instead of disabling a rule in silence. A `project.group` that reads nothing does the same — every
+instead of disabling a rule in silence. A `project.group` that reads nothing does the same, every
 declared group reports 0 rows and the per-group rule fires on all of them at once.
 
 There is deliberately **no expression language**. No formula per field, no coalescing of two
@@ -105,21 +105,21 @@ is switched **off** for that field rather than tuned. A number tuned until the t
 worse than no rule at all: it looks like evidence.
 
 And here is the part only you can supply. **A field that is usually absent and a field that just
-broke look identical to a null count.** Nothing in the data distinguishes them — same nulls, same
+broke look identical to a null count.** Nothing in the data distinguishes them, same nulls, same
 rate, same rows. Only the domain knows which is which. On job postings the same field is
 `salaryMonthlyMin`: most Indian employers decline to publish a salary, and they encode that
 refusal three different ways (omitted, the literal string "Not Disclosed", or a zero), so a null
 rate over it measures employer disclosure habits and never extraction health. Different vocabulary,
 identical argument.
 
-So `optionalFields` is required even when the answer is `[]`. An empty list is a *claim* — "no
-field in this domain is absent-as-information" — and a schema author who has not thought about that
+So `optionalFields` is required even when the answer is `[]`. An empty list is a *claim*, "no
+field in this domain is absent-as-information", and a schema author who has not thought about that
 claim has probably got it wrong. Listing every field is refused for the mirror reason: it switches
 the null-rate rule off completely, and a domain with no field worth measuring is not a schema
 problem.
 
 **The cost, stated rather than hidden:** if the `listPrice` selector genuinely breaks, nothing
-notices. That is an accepted blind spot, taken on the field the board's decision depends on least —
+notices. That is an accepted blind spot, taken on the field the board's decision depends on least,
 a buyer calls on the live selling price, not the struck-through one. Choose yours the same way.
 
 ## What the loader refuses
@@ -128,7 +128,7 @@ Every message names the key and the consequence, because the person reading it i
 file, not debugging the loader.
 
 - not valid JSON, or a top level that is not an object
-- a missing required key — all of them at once, plus what to copy
+- a missing required key, all of them at once, plus what to copy
 - an unknown key, at the top level or under `project`
 - `groups` empty, duplicated, or using the reserved sentinel name
 - `fields` empty or duplicated
@@ -142,7 +142,7 @@ file, not debugging the loader.
 
 The **value-plausibility** watcher reads `price`, `sku` and `retailer` by name. It is the one part
 of the detector that is not schema-driven, so under `--schema` it prints `did not run` rather than
-`plausible` — a signal that silently did not run is indistinguishable from one that found nothing.
+`plausible`: a signal that silently did not run is indistinguishable from one that found nothing.
 The staged breaks behind `--break` are price-board failures for the same reason (they edit `price`,
 `listPrice` and `retailer`), so that flag reports why it stood down rather than pretending.
 

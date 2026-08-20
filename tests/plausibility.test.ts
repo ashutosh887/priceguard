@@ -6,14 +6,14 @@
  * The hand-built half stages each rule's shape in isolation, so a failure names the rule.
  *
  * The real-capture half is the one that matters. `tests/fixtures/real-board-2026-08-19.json`
- * holds four untouched captures from the night of 19 Aug 2026 — Croma, Vijay Sales, and
+ * holds four untouched captures from the night of 19 Aug 2026, Croma, Vijay Sales, and
  * Reliance Digital both **before and after** the heal that fixed its 100x prices. The signal
  * has to fire on the pre-heal capture and go quiet on the post-heal one, against the same peers,
  * with nothing changed but the collector's own numbers. That is a before/after a judge can
  * reproduce, and it is the difference between a detector and a threshold that happened to work.
  *
  * (The captures are copied into `tests/fixtures/` rather than read from `snapshots/`, which is
- * the gitignored working store — a test that depends on an uncommitted directory passes only on
+ * the gitignored working store, a test that depends on an uncommitted directory passes only on
  * the machine that made it, and Bright Data deletes the originals after 16 days.)
  */
 
@@ -99,7 +99,7 @@ function scale(rows: readonly ProductRow[], retailer: Retailer, factor: number):
 }
 
 // ===========================================================================================
-// Rule 1 — the cross-retailer outlier
+// Rule 1, the cross-retailer outlier
 // ===========================================================================================
 
 describe('a price that disagrees with the same product at other retailers', () => {
@@ -138,7 +138,7 @@ describe('a price that disagrees with the same product at other retailers', () =
     expect(verdict.evidence['peerMedian.vijay_sales']).toBe(51_500);
   });
 
-  it('stays silent on a SKU only one other retailer stocks — one peer cannot define normal', () => {
+  it('stays silent on a SKU only one other retailer stocks. One peer cannot define normal', () => {
     const rows = [
       makeRow({ sku: 'LAP-000', retailer: 'croma', price: 50_000 }),
       makeRow({ sku: 'LAP-000', retailer: 'reliance_digital', price: 5_000_000 }),
@@ -232,11 +232,11 @@ describe('a price that disagrees with the same product at other retailers', () =
 });
 
 // ===========================================================================================
-// Rule 1 — the false positives that would kill it
+// Rule 1. The false positives that would kill it
 // ===========================================================================================
 
 describe('an ordinary day that looks like a defect', () => {
-  it('stays quiet on a 65% clearance at one retailer — a real sale is the most valuable row', () => {
+  it('stays quiet on a 65% clearance at one retailer. A real sale is the most valuable row', () => {
     const verdict = watcher.evaluate(makeSnapshot(scale(healthyBoard(), 'croma', 0.35)), null);
 
     expect(verdict.fired).toBe(false);
@@ -278,7 +278,7 @@ describe('an ordinary day that looks like a defect', () => {
 });
 
 // ===========================================================================================
-// Rule 2 — the repeated-price placeholder
+// Rule 2, the repeated-price placeholder
 // ===========================================================================================
 
 describe('one retailer returning the same exact price for its whole catalogue', () => {
@@ -307,7 +307,7 @@ describe('one retailer returning the same exact price for its whole catalogue', 
   it('is the rule that catches it, because each individual value is perfectly plausible', () => {
     // Rs 86,990 is a real laptop price. Against a cross-retailer median it is inside 5x for most
     // of the board, so the outlier rule sees almost nothing here. Only the repetition is
-    // impossible — which is why this is a second rule and not a tuning of the first.
+    // impossible: which is why this is a second rule and not a tuning of the first.
     const assessment = assessPlausibility({ rows: catalogue(20, 20) });
 
     expect(assessment.outliers).toEqual([]);
@@ -316,7 +316,7 @@ describe('one retailer returning the same exact price for its whole catalogue', 
 
   it('stays quiet on colour variants sharing one price, which is what real catalogues do', () => {
     // Measured, not guessed: on the live board the three MacBook Air M5 colour variants carry
-    // one identical price at each of the three retailers — 15-16% of each catalogue.
+    // one identical price at each of the three retailers, 15-16% of each catalogue.
     const verdict = watcher.evaluate(makeSnapshot(catalogue(20, 3)), null);
 
     expect(verdict.fired).toBe(false);
@@ -350,7 +350,7 @@ describe('one retailer returning the same exact price for its whole catalogue', 
 // ===========================================================================================
 
 describe('the plausibility verdict', () => {
-  it('is classed value-implausible, fired or not — the class describes the question asked', () => {
+  it('is classed value-implausible, fired or not, the class describes the question asked', () => {
     const quiet = watcher.evaluate(makeSnapshot(healthyBoard()), null);
     const loud = watcher.evaluate(makeSnapshot(scale(healthyBoard(), 'croma', 100)), null);
 
@@ -408,7 +408,7 @@ describe('the plausibility verdict', () => {
     expect(JSON.stringify({ snapshot, peers })).toBe(frozen);
   });
 
-  it('ignores the baseline entirely — it needs no history to know a number is impossible', () => {
+  it('ignores the baseline entirely. It needs no history to know a number is impossible', () => {
     const snapshot = makeSnapshot(scale(healthyBoard(), 'croma', 100));
 
     expect(watcher.evaluate(snapshot, null).reasons).toEqual(
@@ -459,7 +459,7 @@ describe('the configuration', () => {
 });
 
 // ===========================================================================================
-// The real captures — 19 Aug 2026, before and after the heal
+// The real captures, 19 Aug 2026, before and after the heal
 // ===========================================================================================
 
 interface RealBoard {
@@ -497,7 +497,7 @@ describe('the Reliance Digital 100x capture, and the heal that fixed it', () => 
     // The MacBook Air M5 sky blue PDP read Rs 1,39,399; `offers.price` was the string
     // "139399.00"; "digits only" in the collector description ate the decimal point. Its peers
     // that night were Croma at 139,490 and Vijay Sales at 142,490, so the median of the three
-    // is 142,490 — the middle value, and one of the two honest ones.
+    // is 142,490, the middle value, and one of the two honest ones.
     const assessment = assessPlausibility({ rows: REAL.relianceDigitalPreHeal.rows, peerRows: PEERS });
     const macbook = assessment.outliers.find(
       (outlier) => outlier.sku === 'apple-macbook-air-m5-13-16gb-512gb-sky-blue',
@@ -577,7 +577,7 @@ describe('the healthy 21-SKU board of 19 Aug', () => {
     expect(verdict.fired).toBe(false);
   });
 
-  it('measured the board rather than skipping it — 17 of 21 SKUs are quoted by all three', () => {
+  it('measured the board rather than skipping it, 17 of 21 SKUs are quoted by all three', () => {
     const all = [...REAL.croma.rows, ...REAL.vijaySales.rows, ...REAL.relianceDigitalPostHeal.rows];
 
     const assessment = assessPlausibility({ rows: all });
@@ -629,7 +629,7 @@ describe('the healthy 21-SKU board of 19 Aug', () => {
 // ===========================================================================================
 // The replay corpus
 //
-// The two live shapes enter the offline corpus like every other break — but into their own
+// The two live shapes enter the offline corpus like every other break, but into their own
 // list. The pre-registered catalogue is asserted to be exactly what it was, because the whole
 // value of a pre-registered number is that nothing added afterwards can quietly move it.
 // ===========================================================================================

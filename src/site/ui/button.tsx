@@ -1,5 +1,5 @@
 /**
- * Button — shadcn/ui, copied in, rendered as an anchor.
+ * Button: shadcn/ui, copied in, rendered as an anchor.
  *
  * Nothing on this site is clickable except a link: there is no JavaScript, so a `<button>` here
  * would be a control with nothing behind it. The variants are shadcn's; `asChild` and the

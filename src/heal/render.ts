@@ -4,8 +4,8 @@
  * This is the frame of the demo video where the whole submission either reads as a product or as
  * a wall of JSON, so it is written to the same rules as `src/replay/format.ts`: plain ASCII,
  * inside 80 columns, no colour, no unicode box-drawing that a recording might mangle. A reviewer
- * has to answer one question from it in about three seconds — *did this fix what broke, and did
- * it break anything else?* — so that answer is the second line on the screen, and everything
+ * has to answer one question from it in about three seconds, *did this fix what broke, and did
+ * it break anything else?*, so that answer is the second line on the screen, and everything
  * below it is the evidence for it.
  *
  * Three things are deliberately given more room than they "deserve" by size:
@@ -14,7 +14,7 @@
  *   themed on and it should be legible in a paused frame.
  * - **Regressions**, first in the sample list. The recoveries are what we asked for; the
  *   regressions are what nobody would have gone looking for.
- * - **Rewritten values** — non-null to a different non-null. A null rate cannot see them, and
+ * - **Rewritten values**, non-null to a different non-null. A null rate cannot see them, and
  *   this is where a heal that captures the struck-through MRP instead of the live price hides.
  */
 
@@ -27,7 +27,7 @@ export interface PreviewRenderMeta {
   collectorId: string;
   /** Which pass through the gate this is. Printed only when the platform parks a heal twice. */
   round?: number;
-  /** `view_url` from the envelope — where the full both-templates diff lives. */
+  /** `view_url` from the envelope. Where the full both-templates diff lives. */
   viewUrl?: string | null;
   /** The CLI's own one-line summary, e.g. "proposed template has 7 step(s)". */
   diffSummary?: string | null;
@@ -158,7 +158,7 @@ function wrapped(text: string): string[] {
  * actually correct again.
  *
  * "The board is correct again" is the claim the whole loop exists to support, so it is printed as
- * a *measurement* — the same watcher, the same baseline, before and after — and never as an
+ * a *measurement*, the same watcher, the same baseline, before and after, and never as an
  * assertion. If the verify run still fires, this says so in the same place and with the same
  * prominence as a success.
  */

@@ -1,5 +1,5 @@
 /**
- * F3 — the heal path.
+ * F3: the heal path.
  *
  *     run -> inspect -> heal (with a specific prompt) -> review preview_result -> approve -> verify
  *
@@ -9,14 +9,14 @@
  *
  * Read in this order:
  *
- * - `prompt.ts` — drift evidence in, a specific heal prompt out, inside a hard 1,000-char cap.
- * - `cost.ts`   — what the loop bills, counted before it runs. `run` + `heal` + verify re-run is
+ * - `prompt.ts`, drift evidence in, a specific heal prompt out, inside a hard 1,000-char cap.
+ * - `cost.ts`. What the loop bills, counted before it runs. `run` + `heal` + verify re-run is
  *                 a triple bill and the number is stated up front.
- * - `gate.ts`   — the approval gate, both paths, and why the attended one is the default.
- * - `diff.ts`   — `preview_result` measured against the broken capture with the watcher's own
+ * - `gate.ts`. The approval gate, both paths, and why the attended one is the default.
+ * - `diff.ts`, `preview_result` measured against the broken capture with the watcher's own
  *                 statistic, plus the values the heal silently rewrote.
- * - `render.ts` — that diff, legible in a terminal at a glance.
- * - `loop.ts`   — the loop itself, including the failure paths that leave the collector working.
+ * - `render.ts`, that diff, legible in a terminal at a glance.
+ * - `loop.ts`. The loop itself, including the failure paths that leave the collector working.
  *
  * Nothing in here spawns a process: every Bright Data call goes through the injected
  * `BrightDataCli`, whose runner is a fake under test. No test in this repo can bill a credit.

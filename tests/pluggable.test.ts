@@ -1,8 +1,8 @@
 /**
  * The claim this file exists to check: the drift watcher measures *drift*, not prices.
  *
- * Everything here runs a second domain — job postings, whose row shape shares not one field
- * with the price board — through the **same** `createDriftWatcher` and `computeBaseline` the
+ * Everything here runs a second domain, job postings, whose row shape shares not one field
+ * with the price board, through the **same** `createDriftWatcher` and `computeBaseline` the
  * price board uses. Nothing in `src/watch/` is imported differently, subclassed, or branched on.
  *
  * If a future change makes any test below need a line altered inside `src/watch/`, the schema
@@ -99,7 +99,7 @@ describe('a second domain through the unmodified drift watcher', () => {
 
   it('stays quiet when the semantically optional field goes null across the catalogue', () => {
     // Most Indian postings do not publish a salary. A null rate over `salaryMonthlyMin`
-    // measures employer disclosure habits, never extraction health — the same argument
+    // measures employer disclosure habits, never extraction health, the same argument
     // `listPrice` forced on the price board, now carried by the schema rather than by a
     // constant the watcher imports.
     const verdict = watcher.evaluate(night('17', 10, { salaryMonthlyMin: null }), jobBaseline());

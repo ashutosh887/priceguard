@@ -1,5 +1,5 @@
 /**
- * F1 — the board. The artifact the buyer opens before the 09:00 call.
+ * F1: the board. The artifact the buyer opens before the 09:00 call.
  *
  * One row per SKU, one column per competing retailer, and under every price the capture time
  * that justifies it. The detector is the engine; this is the thing someone acts on, and the
@@ -7,7 +7,7 @@
  * confident wrong number.
  *
  * The module reads captures only through `SnapshotStore`'s public API and holds no state:
- * `projectBoard` is pure, `renderBoard` is pure, and the server calls both per request.
+ * `projectBoard` is pure. `renderBoard` is pure, and the server calls both per request.
  */
 
 export { BoardError } from './errors.js';

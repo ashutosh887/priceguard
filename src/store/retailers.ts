@@ -2,7 +2,7 @@
  * The one place the `Retailer` union is bridged to runtime.
  *
  * `Retailer` is a type, so nothing can enumerate it at runtime without a hand-written list.
- * Keeping that list here — once — means a retailer added to the board cannot half-appear:
+ * Keeping that list here, once, means a retailer added to the board cannot half-appear:
  * validation, per-retailer statistics and the fixture grid all widen together.
  */
 

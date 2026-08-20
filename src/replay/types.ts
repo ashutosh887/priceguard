@@ -14,7 +14,7 @@ import type { ReplayMutation } from './mutations.js';
  *
  * It exists for the watchers that need rows from a snapshot other than the one under test.
  * `Baseline` is a summary and `ReplayInput` carries exactly one of them for the whole run, so a
- * watcher built once with rows closed over would be holding the *same* rows for all 130 trials —
+ * watcher built once with rows closed over would be holding the *same* rows for all 130 trials,
  * which is not "the previous capture" for any of them but the first. The factory form fixes that
  * without touching `Watcher`: the harness rebuilds the set per trial, and each instance closes over
  * the right night.
@@ -30,7 +30,7 @@ export interface TrialContext {
  * The watchers a run scores.
  *
  * An array is the simple case and stays the common one. A function is called once per trial and
- * must return the same watcher names every time — the names key every tally and every table
+ * must return the same watcher names every time, the names key every tally and every table
  * column, so a set that changed shape mid-run would produce a report whose columns mean different
  * things in different rows. `replay()` enforces it rather than trusting it.
  */
@@ -51,7 +51,7 @@ export interface ReplayInput {
   clock?: Clock;
 }
 
-/** One watcher's headline pair. Both halves are always reported — see FINAL.md §2. */
+/** One watcher's headline pair. Both halves are always reported, see FINAL.md §2. */
 export interface WatcherScore {
   watcher: string;
   /** Breaking trials where the watcher fired. */
@@ -76,7 +76,7 @@ export interface MutationBreakdown {
   /**
    * Bases this mutation could not be staged on, and why there is a number here at all.
    *
-   * A prior-relative mutation — one whose failure is "tonight repeats last night" — has nothing to
+   * A prior-relative mutation, one whose failure is "tonight repeats last night", has nothing to
    * repeat on the oldest capture in the series. The alternatives were to stage something else and
    * call it that failure, or to drop a trial from every *other* mutation to keep the table square.
    * Both hide something, so the denominator goes ragged instead and says so per row.
@@ -102,7 +102,7 @@ export interface ReplayReport {
   skippedSnapshotIds: string[];
   mutationCount: number;
   /**
-   * Trials actually run — the sum of `byMutation[].trials`, which is `bases * mutations` only when
+   * Trials actually run. The sum of `byMutation[].trials`, which is `bases * mutations` only when
    * no mutation in the set is prior-relative. See `MutationBreakdown.skippedTrials`.
    */
   totalTrials: number;

@@ -3,7 +3,7 @@
  * page must not be able to soften.
  *
  * Several of these are about honesty rather than markup. The synthetic-corpus banner is rendered
- * from `report.corpus`, so a test asserts it appears whenever the corpus is not real — the failure
+ * from `report.corpus`, so a test asserts it appears whenever the corpus is not real, the failure
  * mode being guarded is a page that quietly stops saying its headline number was invented. The heal
  * page joins its two captures on the product URL, not on position, asserted with the rows
  * deliberately shuffled. And the board must not assert a stock state for a retailer whose
@@ -331,7 +331,7 @@ describe('the page shell', () => {
       expect(html).not.toContain('@import');
 
       // And no URL anywhere outside a terminal transcript. `npm run board` prints
-      // `http://127.0.0.1:4173/` and that byte is in a `<pre>` as captured output — it is text a
+      // `http://127.0.0.1:4173/` and that byte is in a `<pre>` as captured output, it is text a
       // reader copies into their own shell, not something the page reaches for.
       const outsideTranscripts = html.replaceAll(/<pre[\s\S]*?<\/pre>/g, ' ');
       expect(outsideTranscripts).not.toContain('http://');
@@ -394,7 +394,7 @@ describe('terminal colour', () => {
   });
 
   it('maps bright black onto a class the stylesheet defines', () => {
-    // It used to emit `a-dim`, which nothing styled — latent, because nothing emitted it.
+    // It used to emit `a-dim`, which nothing styled, latent, because nothing emitted it.
     expect(ansiToHtml(`${ESC}[90mfaint${ESC}[0m`)).toBe('<span class="a-d">faint</span>');
   });
 

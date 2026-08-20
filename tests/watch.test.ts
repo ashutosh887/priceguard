@@ -170,7 +170,7 @@ describe('the headline case: ready with zero rows', () => {
 });
 
 // ===========================================================================================
-// The drift watcher is a superset — it never loses what the baseline catches
+// The drift watcher is a superset, it never loses what the baseline catches
 // ===========================================================================================
 
 describe('platform-reported trouble', () => {
@@ -278,7 +278,7 @@ describe('a field stops extracting while the row count holds', () => {
 });
 
 // ===========================================================================================
-// Ordinary days — the false-alarm rate is reported next to the catch rate
+// Ordinary days. The false-alarm rate is reported next to the catch rate
 // ===========================================================================================
 
 describe('ordinary days: neither watcher fires', () => {
@@ -311,7 +311,7 @@ describe('ordinary days: neither watcher fires', () => {
   });
 
   it('a discount campaign ended, so list price vanished from half the catalogue', () => {
-    // listPrice null on 24/40 = 60%, against a 35% baseline. Real, ordinary, and not a break —
+    // listPrice null on 24/40 = 60%, against a 35% baseline. Real, ordinary, and not a break,
     // which is why listPrice carries the most permissive margin in the config.
     expectSilent(
       makeSnapshot({ rows: makeRows(40, (row, i) => (i < 24 ? { ...row, listPrice: null } : row)) }),
@@ -320,7 +320,7 @@ describe('ordinary days: neither watcher fires', () => {
 
   it('one retailer was slow and returned half its usual rows', () => {
     // Croma comes back with 6 of its usual ~14 while the other two are normal. Painful, worth
-    // noticing eventually, but not a broken scraper — and firing every time a site has a bad
+    // noticing eventually, but not a broken scraper, and firing every time a site has a bad
     // night is how a detector gets muted. Neither the run total nor the per-retailer rule speaks.
     expectSilent(
       makeSnapshot({
@@ -457,7 +457,7 @@ describe('null-rate spikes', () => {
   });
 
   it('requires minNullRowsToTrip actual null rows, not just a scary-looking rate', () => {
-    // 3 of 10 rows is a 30% rate against a 2% baseline — over the price margin — but three rows
+    // 3 of 10 rows is a 30% rate against a 2% baseline, over the price margin, but three rows
     // is not a systematic failure, and this guard is what stops a small run crying wolf.
     const smallBaseline = makeBaseline({ mean: 10, stdDev: 0.5, min: 9, max: 11 });
     const threeNulls = makeSnapshot({
@@ -496,7 +496,7 @@ describe('null-rate spikes', () => {
   });
 
   it('measures against the baseline rate, not against zero', () => {
-    // inStock is undeterminable on 45% of rows, but the baseline already says 20% — a 25-point
+    // inStock is undeterminable on 45% of rows, but the baseline already says 20%, a 25-point
     // delta, under this field's 45-point margin. Against zero it would have fired.
     const baseline = makeBaseline({ nullRate: { inStock: 0.2 } });
     const snapshot = makeSnapshot({
@@ -531,12 +531,12 @@ describe('null-rate spikes', () => {
 });
 
 // ===========================================================================================
-// Semantically optional fields — the `no-discount-today` trap
+// Semantically optional fields, the `no-discount-today` trap
 // ===========================================================================================
 
 describe('semantically optional fields', () => {
   it('stays silent on a day with no promotions running (the no-discount-today trap)', () => {
-    // Nothing is on sale, so the struck-through MRP is legitimately absent on 32 of 40 rows —
+    // Nothing is on sale, so the struck-through MRP is legitimately absent on 32 of 40 rows,
     // an 80% null rate against a 20% baseline. That is a shop, not a broken selector, and it is
     // the exact case that would have made our false-alarm column worse than status polling's.
     const baseline = makeBaseline({ nullRate: { listPrice: 0.2 } });
@@ -587,8 +587,8 @@ describe('per-retailer collapse', () => {
   const baseline = makeBaseline({ mean: 42, stdDev: 1.5, min: 40, max: 44 });
 
   it('fires when one retailer disappears entirely and status stays silent', () => {
-    // Discovery broke at Vijay Sales. 28 of 42 rows still arrive — comfortably inside the 40%
-    // global drop ratio — so only the per-retailer rule can see this.
+    // Discovery broke at Vijay Sales. 28 of 42 rows still arrive, comfortably inside the 40%
+    // global drop ratio, so only the per-retailer rule can see this.
     const snapshot = makeSnapshot({
       rows: makeRowsPerRetailer({ croma: 14, reliance_digital: 14, vijay_sales: 0 }),
     });

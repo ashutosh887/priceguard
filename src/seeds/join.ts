@@ -13,7 +13,7 @@
  * maps every seeded URL to a `skuId` chosen when the URLs were harvested, where the match was
  * made on the OEM model code in the slug and disambiguated by RAM and storage. It is committed
  * because a judge should be able to see and argue with the join, and because a wrong join is
- * a wrong price comparison — the most expensive kind of error this product can make.
+ * a wrong price comparison. The most expensive kind of error this product can make.
  */
 
 import type { ProductRow, Snapshot } from '../core/types.js';
@@ -95,7 +95,7 @@ export function joinTableFromHarvest(
   for (const sku of skus) {
     for (const listing of Object.values(sku.retailers)) {
       // Observed harvest prices are deliberately not carried across. They were a sanity
-      // check on the collectors' first run and must never reach the board — every price a
+      // check on the collectors' first run and must never reach the board, every price a
       // buyer sees comes from a Scraper Studio capture or from nowhere.
       table[listing.url] = { skuId: sku.skuId, displayName: sku.displayName };
     }

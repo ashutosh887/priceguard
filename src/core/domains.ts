@@ -14,7 +14,7 @@ import { EXTRACTED_FIELDS, SEMANTICALLY_OPTIONAL_FIELDS } from './types.js';
  * The price board: laptop SKUs across three Indian retailers.
  *
  * Every value here was previously a constant the watcher imported directly. Nothing about the
- * rules changed when they moved — which is the point, and is what the second-schema test in
+ * rules changed when they moved, which is the point, and is what the second-schema test in
  * `tests/watch.test.ts` asserts rather than assumes.
  */
 export const PRICE_BOARD_SCHEMA: DriftSchema<ProductRow> = {
@@ -37,14 +37,14 @@ export const PRICE_BOARD_SCHEMA: DriftSchema<ProductRow> = {
 };
 
 /**
- * Job postings across three Indian boards — the second vertical, and the test of whether the
+ * Job postings across three Indian boards, the second vertical, and the test of whether the
  * seam above is real.
  *
  * Nothing in `src/watch/` mentions this schema, and nothing in it had to change for this schema
  * to exist. That is the claim `tests/watch.test.ts` checks rather than asserts in prose.
  *
  * The vocabulary shares no field with the price board: no price, no currency, no stock. What it
- * does share is the *shape* of the problem — a grouping dimension whose column can go blank, and
+ * does share is the *shape* of the problem. A grouping dimension whose column can go blank, and
  * a field whose absence is information rather than breakage.
  */
 export interface JobRow {
@@ -57,7 +57,7 @@ export interface JobRow {
   locality: string | null;
   employmentType: string | null;
   /**
-   * Monthly minimum salary, normalised. `null` where the employer declined to publish one —
+   * Monthly minimum salary, normalised. `null` where the employer declined to publish one,
    * which is most postings, and is the reason this field is semantically optional.
    */
   salaryMonthlyMin: number | null;
@@ -68,7 +68,7 @@ export interface JobRow {
 /**
  * `salaryMonthlyMin` plays exactly the role `listPrice` plays on the price board: absent as
  * information, not as failure. Indian job boards encode "employer declined to say" three
- * different ways — omitted entirely, a literal "Not Disclosed" string, or a zero — so a null
+ * different ways, omitted entirely, a literal "Not Disclosed" string, or a zero, so a null
  * rate over it measures employer disclosure habits, never extraction health. Measuring it would
  * produce a confident nightly alert about nothing, which is the single failure mode that makes
  * a detector worse than the status polling it replaces.

@@ -2,8 +2,8 @@
  * The local server: `node:http`, one route, no dependencies.
  *
  * The page is rebuilt on every request rather than served from memory. That is the demo's
- * final beat — the collector is healed, a new capture lands in the store, the buyer hits
- * refresh and the board is correct again — and it is also the only honest behaviour for a
+ * final beat. The collector is healed, a new capture lands in the store, the buyer hits
+ * refresh and the board is correct again, and it is also the only honest behaviour for a
  * board whose entire claim is that it shows you when its numbers were last confirmed.
  */
 

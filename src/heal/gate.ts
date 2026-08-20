@@ -66,7 +66,7 @@ export const approveIfClean: Approver = async (review: HealReview): Promise<Appr
   }
   return {
     approve: false,
-    reason: `preview verdict is "${diff.verdict}" (${diff.regressed} field(s) regressed) — a human should look`,
+    reason: `preview verdict is "${diff.verdict}" (${diff.regressed} field(s) regressed). A human should look`,
   };
 };
 
@@ -79,8 +79,8 @@ export interface TerminalApproverOptions {
 /**
  * The attended path: print the diff, wait for an explicit decision.
  *
- * **Default deny.** Anything that is not an explicit yes — a bare newline, EOF, a closed pipe, a
- * typo — rejects. A gate whose failure mode is "approve" is not a gate, and this one guards a
+ * **Default deny.** Anything that is not an explicit yes, a bare newline, EOF, a closed pipe, a
+ * typo: rejects. A gate whose failure mode is "approve" is not a gate, and this one guards a
  * template rewrite that a buyer's morning price board depends on.
  *
  * This is also the only place the rendered diff is printed. The loop deliberately does not print
@@ -123,8 +123,8 @@ export function createTerminalApprover(options: TerminalApproverOptions = {}): A
 /**
  * Ask, and treat a closed stream as a non-answer rather than as a hang.
  *
- * `readline.question()` never settles on EOF — a piped-in script that ends, a CI job with no
- * stdin, a terminal that goes away — so the gate would wait forever on exactly the inputs a
+ * `readline.question()` never settles on EOF, a piped-in script that ends, a CI job with no
+ * stdin, a terminal that goes away, so the gate would wait forever on exactly the inputs a
  * human is least likely to be behind. Racing the answer against the interface's own `close`
  * turns that into the same default-deny as an empty line.
  */

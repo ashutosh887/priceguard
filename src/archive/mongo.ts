@@ -6,11 +6,11 @@
  * work with it absent, so nothing may import it at module load. A missing driver has to produce
  * a sentence a person can act on, not a resolution error out of Node.
  *
- * One collection, one document per capture, `_id` = `<collectorId>:<snapshotId>` — both halves
+ * One collection, one document per capture, `_id` = `<collectorId>:<snapshotId>`, both halves
  * checked by the same rule the disk store uses, so two captures cannot collide on one document.
  * That makes the archive idempotent for free: the nightly script can run twice and the second run
  * inserts nothing. A snapshot is immutable evidence, so a re-push of the same id writes nothing,
- * and an id arriving with genuinely different bytes is reported as a conflict — compared by stored
+ * and an id arriving with genuinely different bytes is reported as a conflict, compared by stored
  * digest, not assumed.
  *
  * Three properties this file is responsible for, each of which was prose before:
@@ -53,7 +53,7 @@ export class ArchiveUnavailableError extends Error {
  * Databases whose index this process has already ensured.
  *
  * `createIndex` on an existing index is a no-op server-side, but it was a round trip on every
- * single invocation — including `--events` and `--baseline`, which never write. Keyed by database
+ * single invocation, including `--events` and `--baseline`, which never write. Keyed by database
  * name, which is all that is needed for a CLI that opens one archive per run.
  */
 const indexedDatabases = new Set<string>();
@@ -63,7 +63,7 @@ export interface MongoArchiveOptions<TRow> {
    * How one row of a pulled capture is checked.
    *
    * Present because `SnapshotStore` is generic in the row type and the archive was not, so a store
-   * holding a foreign collector's rows — the `--schema` path — could not be archived at all. Pass
+   * holding a foreign collector's rows, the `--schema` path, could not be archived at all. Pass
    * `validateOpaqueRow` for those; omit it and every read gets the full `ProductRow` check.
    */
   parseRow?: RowValidator<TRow>;
@@ -88,7 +88,7 @@ export async function openMongoArchive<TRow = ProductRow>(
   } catch (error) {
     throw new ArchiveUnavailableError(
       'the `mongodb` driver is not installed. It is an optional dependency, because everything ' +
-        'except `npm run archive` works without it — run `npm install --save-optional mongodb`.',
+        'except `npm run archive` works without it. Run `npm install --save-optional mongodb`.',
       { cause: error },
     );
   }
@@ -138,7 +138,7 @@ export async function openMongoArchive<TRow = ProductRow>(
     try {
       return await operation();
     } catch (error) {
-      // Our own message, built from our own strings — it never saw the URI, and it names the
+      // Our own message, built from our own strings, it never saw the URI, and it names the
       // document that is corrupt, which is the point of it.
       if (error instanceof MalformedSnapshotError) throw error;
       throw new ArchiveUnavailableError(`the archive could not ${what}: ${redact(messageOf(error))}`, {
@@ -154,7 +154,7 @@ export async function openMongoArchive<TRow = ProductRow>(
   /**
    * The ledger, on the same client.
    *
-   * Nights upsert — a re-run of the nightly script re-evaluates the same night and the later
+   * Nights upsert. A re-run of the nightly script re-evaluates the same night and the later
    * reading wins, with `firstRecordedAt` kept so the re-record is visible. Heals insert once and
    * are never rewritten, the same rule the captures follow.
    */
@@ -258,7 +258,7 @@ export async function openMongoArchive<TRow = ProductRow>(
         const written = await bulkWrite(() => collection.bulkWrite(operations, { ordered: false }));
         return {
           inserted: written.inserted,
-          // A duplicate-key rejection is a capture another writer inserted first — held, not
+          // A duplicate-key rejection is a capture another writer inserted first, held, not
           // failed. Everything else is a write that did not happen and must not be reported as
           // "already held", which is what `length - upsertedCount` used to do.
           skipped: plan.skipped + written.duplicates,
@@ -327,7 +327,7 @@ interface BulkOutcome {
 /**
  * A bulk write, with the counts kept whichever way it ends.
  *
- * The driver throws `MongoBulkWriteError` when an unordered batch had *any* failure — and the
+ * The driver throws `MongoBulkWriteError` when an unordered batch had *any* failure, and the
  * successful writes in that same batch still happened. Catching it without reading `error.result`
  * loses them, so a partly-successful push reported zero inserted and, because `skipped` was
  * inferred by subtraction, reported the failures as captures the archive already held.
@@ -360,7 +360,7 @@ interface BulkWriteFailure {
  * `MongoBulkWriteError` read by shape rather than by `instanceof`.
  *
  * Importing the class would be a value import of `mongodb` in a module that is only allowed to
- * touch the driver dynamically — and the error can also arrive from a different copy of the
+ * touch the driver dynamically, and the error can also arrive from a different copy of the
  * driver in the tree, where `instanceof` is false anyway.
  */
 function asBulkWriteError(error: unknown): BulkWriteFailure | null {

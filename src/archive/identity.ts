@@ -1,5 +1,5 @@
 /**
- * Identity, integrity and redaction — the three things the archive needs before it stores a byte,
+ * Identity, integrity and redaction. The three things the archive needs before it stores a byte,
  * and none of them need the driver.
  *
  * Kept driver-free on purpose: `mongodb` is an optional dependency, so everything that can be
@@ -13,12 +13,12 @@ import type { Snapshot } from '../core/types.js';
 import { assertSafeId } from '../store/ids.js';
 
 /**
- * `<collectorId>:<snapshotId>` — the identity that makes a push idempotent.
+ * `<collectorId>:<snapshotId>`. The identity that makes a push idempotent.
  *
  * Both halves are checked first. Joining two unchecked strings on `:` is not an identity: with
  * ids that may contain the separator, `("a:b", "c")` and `("a", "b:c")` produce the same `_id`,
  * so two distinct captures would collide and the second would be silently discarded as "already
- * held". The disk store has refused `:` in an id since it existed — `assertSafeId` is that same
+ * held". The disk store has refused `:` in an id since it existed. `assertSafeId` is that same
  * rule, now shared, so the archive cannot drift away from it.
  */
 export function documentId(collectorId: string, snapshotId: string): string {
@@ -42,7 +42,7 @@ export function digestOf(snapshot: Snapshot<unknown>): string {
  * JSON with object keys in sorted order.
  *
  * `JSON.stringify` preserves insertion order, so two structurally identical captures that
- * travelled different code paths — one parsed from a file, one built by the normaliser — can
+ * travelled different code paths, one parsed from a file, one built by the normaliser, can
  * serialise differently and would then look like tampering. Sorting the keys makes the digest a
  * function of the content and nothing else.
  */
@@ -65,8 +65,8 @@ export const REDACTED = '<redacted>';
  * A function that removes a connection string, and the password inside it, from any text.
  *
  * The connect path already knew the driver's error messages quote the URI, and dropped them
- * entirely for that reason. Every *other* failure — a write error, an auth error on the first
- * query, a topology error mid-pull — went straight to the CLI, which prints `error.message`
+ * entirely for that reason. Every *other* failure. A write error, an auth error on the first
+ * query, a topology error mid-pull, went straight to the CLI, which prints `error.message`
  * verbatim. So the password was one failed write away from stdout, and the guard was in the one
  * place it was least needed.
  *
@@ -84,7 +84,7 @@ export function createRedactor(uri: string): (text: string) => string {
     secrets.push(userinfo);
     const separator = userinfo.indexOf(':');
     // Only the password. The username is not a secret and scrubbing it makes an auth failure
-    // unreadable — "authentication failed for <redacted>" tells nobody which account to fix.
+    // unreadable: "authentication failed for <redacted>" tells nobody which account to fix.
     if (separator !== -1) {
       const password = userinfo.slice(separator + 1);
       if (password.length >= 3) secrets.push(password);
@@ -96,7 +96,7 @@ export function createRedactor(uri: string): (text: string) => string {
   return (text: string): string => {
     let scrubbed = text;
     for (const secret of longestFirst) scrubbed = scrubbed.split(secret).join(REDACTED);
-    // Catches a second connection string the driver mentions that is not the one we opened —
+    // Catches a second connection string the driver mentions that is not the one we opened,
     // replica-set members arrive in topology errors with their own credentials attached.
     return scrubbed.replace(/(mongodb(?:\+srv)?:\/\/)[^\s@/]*:[^\s@/]*@/gi, `$1${REDACTED}@`);
   };

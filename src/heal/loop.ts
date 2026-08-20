@@ -11,7 +11,7 @@
  *    and every claim the board makes afterwards would be about the wrong thing.
  *
  * 2. **A failed heal is non-destructive, and says so.** Every failure path returns
- *    `mutation: 'none'` with the collector confirmed unchanged — which is not our promise, it is
+ *    `mutation: 'none'` with the collector confirmed unchanged, which is not our promise, it is
  *    the platform's: the CLI's own `print_heal_recovery_note` tells the operator the scraper "is
  *    unchanged and still works as it did before". The one exception is honest rather than
  *    convenient: once the approval POST has been accepted, a later failure reports
@@ -70,7 +70,7 @@ export interface HealLoopOptions {
   /** Defaults to `createDriftWatcher()`. Injected so verification uses the same rules as detection. */
   watcher?: Watcher;
   /**
-   * The approval gate's decision function. Required unless `autoApprove` is set — and validated
+   * The approval gate's decision function. Required unless `autoApprove` is set, and validated
    * before the first billed call, so a missing reviewer costs nothing rather than a wasted heal.
    */
   approver?: Approver;
@@ -86,7 +86,7 @@ export interface HealLoopOptions {
    *
    * `auto_save` is what persists the approved template. Without it the refactor can complete
    * while the collector still runs the old code, and the verify re-run would then measure the
-   * template we did not heal — turning the one measured claim in this project into a
+   * template we did not heal, turning the one measured claim in this project into a
    * coincidence. The flag is exposed only so the behaviour is visible, not because turning it
    * off is a good idea.
    */
@@ -103,7 +103,7 @@ export interface HealLoopOptions {
   /** Heal even though the watcher did not fire. Off by default: do not pay to fix what works. */
   force?: boolean;
   clock?: Clock;
-  /** Progress lines — the cost preflight and the stage markers. The diff is printed by the gate. */
+  /** Progress lines. The cost preflight and the stage markers. The diff is printed by the gate. */
   log?: (line: string) => void;
 }
 
@@ -147,7 +147,7 @@ export async function runHealLoop(options: HealLoopOptions): Promise<HealLoopRes
       ...(options.timeoutSeconds === undefined ? {} : { timeoutSeconds: options.timeoutSeconds }),
     });
   } catch (error) {
-    // The CLI died without leaving a parseable envelope — a network failure, a bad key, a 429
+    // The CLI died without leaving a parseable envelope, a network failure, a bad key, a 429
     // that outlasted its retries. The trigger either never landed or never completed, so the
     // collector is untouched.
     return state.finish('failed', 'none', [
@@ -163,7 +163,7 @@ export async function runHealLoop(options: HealLoopOptions): Promise<HealLoopRes
     const mutated = mutationAfterHealFailure(heal.value, options.autoApprove === true);
     return state.finish('failed', mutated, [
       `The heal did not complete: status "${heal.value.status}"` +
-        (heal.value.error === null ? '.' : ` — ${heal.value.error}`),
+        (heal.value.error === null ? '.' : `, ${heal.value.error}`),
       mutated === 'none' ? untouched(options.collectorId) : unknownMutation(options.collectorId),
     ]);
   }
@@ -230,7 +230,7 @@ export async function runHealLoop(options: HealLoopOptions): Promise<HealLoopRes
   // A verify run that did not itself complete is not evidence that the heal failed. Scoring it
   // would report the CLI's own exit code back as a drift finding and call the board broken on
   // the strength of it, which is the same confusion between "the job" and "the data" that this
-  // whole project exists to argue against — just pointed the other way.
+  // whole project exists to argue against, just pointed the other way.
   if (run.value.status === 'failed') {
     return state.finish('failed', mutation, [
       `The template was changed, but the verify re-run did not complete (status ` +
@@ -252,7 +252,7 @@ export async function runHealLoop(options: HealLoopOptions): Promise<HealLoopRes
       ? `The heal was applied but ${after.watcher} still fires on the re-run: ` +
         `${after.reasons.join('; ')}. The board is NOT correct yet.`
       : `${after.watcher} scores the re-run clean against the same baseline. The board is correct again.`,
-    `Collector id ${options.collectorId} is unchanged across heal, approve and verify — asserted, not assumed.`,
+    `Collector id ${options.collectorId} is unchanged across heal, approve and verify, asserted, not assumed.`,
   ]);
 }
 
@@ -270,12 +270,12 @@ function preflight(options: HealLoopOptions): HealPrompt {
     throw new HealRefusedError('no collector id');
   }
   if (options.urls.length === 0) {
-    throw new HealRefusedError('no URLs to verify against — a heal we cannot verify is a guess');
+    throw new HealRefusedError('no URLs to verify against. A heal we cannot verify is a guess');
   }
   if (options.broken.collectorId !== options.collectorId) {
     throw new HealRefusedError(
       `the broken snapshot belongs to collector ${options.broken.collectorId}, not ` +
-        `${options.collectorId} — healing on another collector's evidence`,
+        `${options.collectorId}, healing on another collector's evidence`,
     );
   }
   if (!options.verdict.fired && options.force !== true) {
@@ -284,12 +284,12 @@ function preflight(options: HealLoopOptions): HealPrompt {
     );
   }
   // `not_supported_in_code_worker` means the collector's frozen worker type cannot do what the
-  // template needs — a browser-only call from a Code worker. No prompt can fix that; it is a
+  // template needs, a browser-only call from a Code worker. No prompt can fix that; it is a
   // rebuild. Healing it anyway bills the heal and the verify re-run for a fix that cannot land.
   if (options.broken.job.errorCode === REBUILD_ERROR_CODE) {
     throw new HealRefusedError(
       `the collector failed with ${REBUILD_ERROR_CODE}: the worker type is frozen at build time, ` +
-        'so this is a rebuild, not a heal — a heal would bill page loads for a fix that cannot land',
+        'so this is a rebuild, not a heal. A heal would bill page loads for a fix that cannot land',
     );
   }
   if (options.autoApprove !== true && options.approver === undefined) {
@@ -351,13 +351,13 @@ interface GateResult {
   approveEnvelope: HealEnvelope | null;
   diff: PreviewDiff | null;
   mutation: TemplateMutation;
-  /** Non-null when the loop is over — rejected or failed. `null` means carry on to verify. */
+  /** Non-null when the loop is over, rejected or failed. `null` means carry on to verify. */
   outcome: HealOutcome | null;
   messages: string[];
 }
 
 /**
- * Show the diff, take a decision, act on it — as many times as the platform asks.
+ * Show the diff, take a decision, act on it, as many times as the platform asks.
  *
  * The multi-round shape is not defensive padding: `handle_approve_scraper` in the pinned CLI
  * explicitly handles a resumed job hitting another approval gate, and a loop that assumed one
@@ -388,7 +388,7 @@ async function runApprovalGate(input: GateInput): Promise<GateResult> {
       diff,
       rendered,
     });
-    messages.push(`Round ${round}: ${decision.approve ? 'APPROVED' : 'REJECTED'} — ${decision.reason}`);
+    messages.push(`Round ${round}: ${decision.approve ? 'APPROVED' : 'REJECTED'}, ${decision.reason}`);
 
     let response;
     try {
@@ -457,7 +457,7 @@ async function runApprovalGate(input: GateInput): Promise<GateResult> {
         messages: [
           ...messages,
           `Approval finished with status "${envelope.status}"` +
-            (envelope.error === null ? '.' : ` — ${envelope.error}`),
+            (envelope.error === null ? '.' : `, ${envelope.error}`),
           unknownMutation(input.collectorId),
         ],
       };
@@ -516,7 +516,7 @@ function untouched(collectorId: string): string {
 function unknownMutation(collectorId: string): string {
   return (
     `MUTATION UNKNOWN. The approval was accepted before the failure, so collector ${collectorId} ` +
-    'may or may not be running the new template. Inspect it before the next scheduled run — ' +
+    'may or may not be running the new template. Inspect it before the next scheduled run, ' +
     'this is deliberately not reported as "unchanged", because we cannot prove that.'
   );
 }

@@ -1,18 +1,18 @@
 /**
- * The seam the detector reaches the archive through — and the ledger row a real heal now writes.
+ * The seam the detector reaches the archive through, and the ledger row a real heal now writes.
  *
  * Two things were true before this file existed. The archive was well tested and nothing on a
  * default path consulted it, so `BASELINE_WINDOW` was still seven nights of whatever one laptop
  * happened to hold. And the heal ledger's only writer was a human typing
- * `npm run archive -- --record-heal` afterwards, which made the hackathon's central claim — the
- * collector id never changes across a heal — a claim recorded by the person making it.
+ * `npm run archive -- --record-heal` afterwards, which made the hackathon's central claim, the
+ * collector id never changes across a heal, a claim recorded by the person making it.
  *
  * Same two invariants as `tests/archive.test.ts`, and they are the reason this is testable at all:
  *
  * 1. **Nothing here needs the `mongodb` driver.** `openArchiveReader` takes its opener as a
  *    dependency, so the whole path runs against `createMemoryArchive`.
  * 2. **Nothing here needs `MONGODB_URI`, and nothing here dials a cluster.** The two spawned cases
- *    pass `MONGODB_URI=''`, which wins over `.env` — so they exercise the real refusal on a machine
+ *    pass `MONGODB_URI=''`, which wins over `.env`, so they exercise the real refusal on a machine
  *    that has a real archive configured.
  */
 
@@ -139,7 +139,7 @@ describe('openArchiveReader', () => {
     expect(message).toContain('npm run archive -- --push');
   });
 
-  it('never falls back to disk — the refusal is the feature', async () => {
+  it('never falls back to disk. The refusal is the feature', async () => {
     const archive = createMemoryArchive({ seed: [night(1)] });
     let opened = false;
 
@@ -338,7 +338,7 @@ describe('recordHealResult', () => {
     expect(event).toMatchObject({ collectorIdAfter: 'c_something_else', collectorIdChanged: true });
   });
 
-  it('records page loads as the loop ceiling, labelled as one — never as a measurement', async () => {
+  it('records page loads as the loop ceiling, labelled as one, never as a measurement', async () => {
     const archive = createMemoryArchive();
 
     await recordHealResult(archive, {
@@ -465,7 +465,7 @@ describe('npm run archive -- --events, over rows the heal loop wrote itself', ()
   });
 });
 
-describe('intoLedger — the guarantee that a heal never dies of bookkeeping', () => {
+describe('intoLedger, the guarantee that a heal never dies of bookkeeping', () => {
   const printed = (): { lines: string[]; out: (line: string) => void } => {
     const lines: string[] = [];
     return { lines, out: (line: string) => void lines.push(line) };

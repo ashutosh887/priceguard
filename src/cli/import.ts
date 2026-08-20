@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /**
- * `npm run import` — rebuild snapshots from captures already on disk.
+ * `npm run import`, rebuild snapshots from captures already on disk.
  *
  * Every `bdata` invocation writes its raw envelope to `docs/runs/` before a byte of it is
  * parsed. This is the command that makes that rule worth something: when the parser is
- * wrong — and on the first live capture it was, the URL turned out to be nested under
- * `input` and all 59 rows failed — the fix costs a re-parse instead of another 59 credits.
+ * wrong: and on the first live capture it was, the URL turned out to be nested under
+ * `input` and all 59 rows failed. The fix costs a re-parse instead of another 59 credits.
  *
  * It spends nothing and can be run as often as you like.
  *
@@ -16,7 +16,7 @@
  * `examples/*.json` hold the same bytes, so they are the default source when `docs/runs/`
  * is absent, and `--from <dir>` points the importer anywhere.
  *
- * The example files are **bare row arrays** — `bdata scraper run -o` writes rows and
+ * The example files are **bare row arrays**. `bdata scraper run -o` writes rows and
  * nothing else, no snapshot id, no collector id, no timestamp (see `SnapshotContext` in
  * `src/brightdata/snapshot.ts`, which exists precisely because identity comes from the
  * caller). For run envelopes the identity is recoverable from the filename; for the
@@ -60,7 +60,7 @@ Any *.json in the directory is read. Spends no credits.
 Exit codes: 0 ok · 2 bad input.
 `.trim();
 
-/** A usage problem the caller can fix — printed as one line, never as a stack. */
+/** A usage problem the caller can fix, printed as one line, never as a stack. */
 export class ImportUsageError extends Error {}
 
 export interface ImportOptions {
@@ -116,7 +116,7 @@ function under(root: string, path: string): string {
  * Where the captures come from.
  *
  * `docs/runs/` wins when it exists so the maintainer's `npm run import` keeps doing exactly
- * what it did — re-parsing the envelopes `bdata` just wrote. On a clone that directory is
+ * what it did, re-parsing the envelopes `bdata` just wrote. On a clone that directory is
  * gitignored and absent, and the committed examples take over, which is the whole point:
  * the board has to be reproducible without it.
  */
@@ -182,7 +182,7 @@ export interface CaptureIdentity {
  *
  * `examples/README.md` documents which collector produced each file and when, in a markdown
  * table. Parsing that table rather than duplicating it into a manifest means the file a
- * judge reads and the file the importer reads are the same file — a wrong date is then a
+ * judge reads and the file the importer reads are the same file. A wrong date is then a
  * visible wrong date, not a silent one.
  *
  * Rows that do not name a `.json` file, a `c_…` collector id and a parseable instant are
@@ -223,8 +223,8 @@ export function readCaptureManifest(dir: string): Map<string, CaptureIdentity> {
 /**
  * Which collector produced a capture.
  *
- * The filename does not say — `scraper run -o` writes a bare row array with no collector id
- * in it — so it is read off the first row's URL instead. That is reliable precisely because
+ * The filename does not say. `scraper run -o` writes a bare row array with no collector id
+ * in it, so it is read off the first row's URL instead. That is reliable precisely because
  * one collector only ever runs one retailer's seed file.
  */
 export function retailerOf(rows: unknown[]): Retailer | null {
@@ -245,7 +245,7 @@ export function retailerOf(rows: unknown[]): Retailer | null {
  * `scraper-run-2026-08-18T18-58-49-643Z.json` back to an ISO instant.
  *
  * `null` when the name carries no timestamp, which is the normal case for a committed
- * example — those get their instant from the manifest instead.
+ * example: those get their instant from the manifest instead.
  */
 export function capturedAtFromFileName(fileName: string): string | null {
   const stamp = basename(fileName, '.json').replace(/^scraper-run-/, '');
@@ -288,7 +288,7 @@ export async function importCaptures(options: ImportOptions): Promise<ImportOutc
     try {
       raw = JSON.parse(readFileSync(join(sourceDir, file), 'utf8'));
     } catch (error) {
-      skipped.push({ file, reason: `not readable JSON — ${(error as Error).message}` });
+      skipped.push({ file, reason: `not readable JSON, ${(error as Error).message}` });
       continue;
     }
 
@@ -315,7 +315,7 @@ export async function importCaptures(options: ImportOptions): Promise<ImportOutc
       capturedAt,
     });
 
-    // The cross-retailer key is ours, not the platform's — see src/seeds/join.ts. Applied
+    // The cross-retailer key is ours, not the platform's, see src/seeds/join.ts. Applied
     // here so everything downstream (baseline, watchers, board) speaks one SKU vocabulary.
     const { snapshot, unmatched } = applySkuJoin(parsed, joinTable);
 
@@ -373,7 +373,7 @@ async function main(): Promise<number> {
     outcome = await importCaptures({ root, from: parsed.from, to: parsed.to });
   } catch (error) {
     if (error instanceof ImportUsageError) {
-      console.error(`\n${RED}import failed${RESET} — ${error.message}\n`);
+      console.error(`\n${RED}import failed${RESET}, ${error.message}\n`);
       return 2;
     }
     throw error;
@@ -383,11 +383,11 @@ async function main(): Promise<number> {
   const to = relative(root, outcome.storeDir) || outcome.storeDir;
   const total = outcome.imported.length + outcome.skipped.length;
   console.log(
-    `\n${BOLD}import${RESET} ${DIM}— ${total} capture file(s) from ${from} → ${to}, no credits spent${RESET}\n`,
+    `\n${BOLD}import${RESET} ${DIM}, ${total} capture file(s) from ${from} → ${to}, no credits spent${RESET}\n`,
   );
 
   for (const skip of outcome.skipped) {
-    console.log(`  ${RED}skip${RESET} ${skip.file} ${DIM}— ${skip.reason}${RESET}`);
+    console.log(`  ${RED}skip${RESET} ${skip.file} ${DIM}, ${skip.reason}${RESET}`);
   }
 
   for (const capture of outcome.imported) {
@@ -396,14 +396,14 @@ async function main(): Promise<number> {
     );
     if (capture.unmatched.length > 0) {
       console.log(
-        `  ${' '.repeat(18)} ${RED}${capture.unmatched.length} URL(s) not in ${JOIN_TABLE}${RESET}${DIM} — they stay as their own board rows${RESET}`,
+        `  ${' '.repeat(18)} ${RED}${capture.unmatched.length} URL(s) not in ${JOIN_TABLE}${RESET}${DIM}. They stay as their own board rows${RESET}`,
       );
       for (const url of capture.unmatched.slice(0, 3)) console.log(`  ${' '.repeat(20)} ${DIM}${url}${RESET}`);
     }
   }
 
   if (outcome.imported.length === 0) {
-    console.log(`  ${RED}nothing imported${RESET} ${DIM}— no capture in ${from} named a retailer we know${RESET}`);
+    console.log(`  ${RED}nothing imported${RESET} ${DIM}, no capture in ${from} named a retailer we know${RESET}`);
     console.log('');
     return 2;
   }

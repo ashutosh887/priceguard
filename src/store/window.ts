@@ -3,7 +3,7 @@
  *
  * `BASELINE_WINDOW` is 7 nights and every consumer built that window the same way: take the
  * collector's history, drop the capture under test, keep the tail. That is correct and it is also
- * the ceiling on the whole detector — Bright Data deletes batch results after **16 days**, so a
+ * the ceiling on the whole detector, Bright Data deletes batch results after **16 days**, so a
  * window sliced out of one laptop's disk can only ever describe the fortnight that happens to
  * still be lying around. The MongoDB archive holds the months before that and satisfies the same
  * `SnapshotReader`, so pointing the window at it is a different *source*, not a different
@@ -40,8 +40,8 @@ export interface BaselineWindow<TRow = ProductRow> {
 /**
  * How far past the window the archive is asked to read.
  *
- * The archive can legitimately hold captures *newer* than the one under test — another machine
- * pushed tonight's capture, or this laptop is a day behind — and those cannot be part of a
+ * The archive can legitimately hold captures *newer* than the one under test, another machine
+ * pushed tonight's capture, or this laptop is a day behind, and those cannot be part of a
  * baseline for tonight. So the read is `size + OVERREAD` and the newer ones are dropped, which
  * tolerates a window's worth of them without materialising a collector's entire history.
  *
@@ -55,7 +55,7 @@ export const ARCHIVE_OVERREAD = 8;
  * The window as every caller has always built it: drop the capture under test, keep the tail.
  *
  * Deliberately the identical `slice` pair rather than a filter on `capturedAt`, so the default
- * path of `watch:once` and `heal` cannot differ from what it did before this module existed —
+ * path of `watch:once` and `heal` cannot differ from what it did before this module existed,
  * including the tie-breaking on two captures that share a timestamp.
  */
 export function windowFromHistory<TRow>(
@@ -101,7 +101,7 @@ export function describeOrigin(origin: BaselineOrigin): string {
 export function describeBaselineWindow(window: BaselineWindow<unknown>): string {
   const source = describeOrigin(window.origin);
   if (window.nights.length === 0) {
-    return `no nights from ${source} — nothing to compare tonight against`;
+    return `no nights from ${source}, nothing to compare tonight against`;
   }
 
   const first = window.nights[0]?.capturedAt.slice(0, 10) ?? '?';

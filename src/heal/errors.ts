@@ -13,7 +13,7 @@ import { BrightDataError } from '../brightdata/index.js';
 /**
  * The collector id moved during the loop. This must never happen, and if it does the run stops.
  *
- * The whole thesis of the submission is that a heal repairs a collector **in place** — the id
+ * The whole thesis of the submission is that a heal repairs a collector **in place**, the id
  * survives, so every snapshot before and after the heal belongs to the same series and the
  * rolling baseline stays valid. If the id changed, then what we healed is not what we measured,
  * the baseline describes a different scraper, and every number the board shows afterwards is
@@ -41,7 +41,7 @@ export class CollectorIdChangedError extends BrightDataError {
 /**
  * The loop refused to start.
  *
- * Raised only *before* the first billed call — a bad prompt, no approver on the attended path, a
+ * Raised only *before* the first billed call, a bad prompt, no approver on the attended path, a
  * cost estimate over the caller's ceiling, a snapshot whose failure is a rebuild rather than a
  * heal. Nothing has been spent and nothing has been touched when this is thrown.
  */

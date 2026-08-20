@@ -101,7 +101,7 @@ describe('parseRupees', () => {
     expect(parseRupees({ value: 51.77, currency: 'GBP' })).toBe(52);
   });
 
-  it('returns null — never 0, never NaN — for everything it cannot read', () => {
+  it('returns null, never 0, never NaN, for everything it cannot read', () => {
     const unreadable: unknown[] = [
       '',
       '   ',
@@ -273,7 +273,7 @@ describe('parseSnapshotEnvelope', () => {
     expect(snapshot.rows).toEqual([]);
     expect(snapshot.status).toBe('unknown');
 
-    // Given an out-of-band status, we use it — but we still never guess one ourselves.
+    // Given an out-of-band status, we use it, but we still never guess one ourselves.
     const informed = parseSnapshotEnvelope([], { ...CTX, platformStatus: 'ready' });
     expect(informed.status).toBe('ready');
   });
@@ -389,7 +389,7 @@ describe('BrightDataCli', () => {
     expect(value.rows).toHaveLength(2);
   });
 
-  describe('run status derivation — the naive baseline must be able to fire', () => {
+  describe('run status derivation. The naive baseline must be able to fire', () => {
     it('records exit 0 with rows as ready', async () => {
       const runsDir = await makeRunsDir();
       const { runner } = fakeRunner(JSON.stringify(HEALTHY_RUN));
@@ -402,7 +402,7 @@ describe('BrightDataCli', () => {
       expect(value.job.errorCode).toBeNull();
     });
 
-    it('records exit 0 with an empty array as ready with zero rows — the thesis', async () => {
+    it('records exit 0 with an empty array as ready with zero rows, the thesis', async () => {
       // This is the headline case, and it is only real because the status is honest:
       // the CLI succeeded, the platform reported nothing wrong, and the rows are gone.
       // A status-polling watcher looking at this snapshot sees `ready` and stays silent.
@@ -545,7 +545,7 @@ describe('BrightDataCli', () => {
       collector_id: 'c_1',
       status: 'awaiting_approval',
       completed_steps: ['refactor'],
-      prompt: 'Price returns null — the selector moved',
+      prompt: 'Price returns null, the selector moved',
       view_url: 'https://brightdata.com/cp/scrapers/c_1',
       next_step: 'bdata scraper approve c_1 --url ...',
       preview_result: [{ title: 'HP 14s', price: { value: 84990, currency: 'INR' } }],
@@ -556,12 +556,12 @@ describe('BrightDataCli', () => {
 
     const { value } = await cli.scraperHeal({
       collectorId: 'c_1',
-      prompt: 'Price returns null — the selector moved',
+      prompt: 'Price returns null, the selector moved',
       url: CROMA_URL,
     });
 
     expect(calls[0]?.slice(4)).toEqual([
-      'scraper', 'heal', 'c_1', 'Price returns null — the selector moved',
+      'scraper', 'heal', 'c_1', 'Price returns null, the selector moved',
       '--json', '--url', CROMA_URL,
       '-o', path.join(runsDir, `scraper-heal-${STAMP}.json`),
     ]);

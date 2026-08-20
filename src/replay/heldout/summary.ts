@@ -1,9 +1,9 @@
 /**
- * The held-out result as **data** — one value that both `npm run heldout` and the website render.
+ * The held-out result as **data**. One value that both `npm run heldout` and the website render.
  *
  * This file exists so that two surfaces cannot disagree about a number. `report.ts` used to
  * compute the score and format it in the same pass, which meant anything else wanting the same
- * figures — a build-time page, a test, a card on the site — had to recompute them and could drift.
+ * figures: a build-time page, a test, a card on the site. Had to recompute them and could drift.
  * Here the computation happens once and returns a plain structure; the terminal output is a pure
  * formatter over it, and so is every other reader.
  *
@@ -40,7 +40,7 @@ export interface HeldOutBucketRow {
   /** `202201`. */
   month: string;
   capturedAt: string;
-  /** Real Wayback timestamps the bucket spans — 14 digits, as archived. */
+  /** Real Wayback timestamps the bucket spans, 14 digits, as archived. */
   firstCapture: string;
   lastCapture: string;
   pages: number;
@@ -90,7 +90,7 @@ export interface HeldOutPolicyResult {
   minHistory: number;
   scoredSteps: number;
   coldStartSteps: number;
-  /** Both halves, always together — a `WatcherScore` cannot be half built. */
+  /** Both halves, always together. A `WatcherScore` cannot be half built. */
   watchers: WatcherScore[];
   /** Watcher name -> first post-migration capture it fired on, or `null`. */
   firstDetection: Record<string, string | null>;
@@ -348,8 +348,8 @@ function caveatsFor(pre: number, post: number): HeldOutCaveat[] {
       id: 'f',
       label: 'We wrote the extractor',
       text:
-        'The pages and the layout change are what nobody here authored — that is the part that ' +
-        'matters — but the five selectors are ours, read off archived 2016/2017 markup. A ' +
+        'The pages and the layout change are what nobody here authored. That is the part that ' +
+        'matters, but the five selectors are ours, read off archived 2016/2017 markup. A ' +
         'different 2016 author might have anchored on different nodes. The raw HTML is not ' +
         'committed either, so re-deriving the marker counts from bytes means refetching the ' +
         'pages from the Internet Archive; the committed sha256 manifest is what lets a verifier ' +

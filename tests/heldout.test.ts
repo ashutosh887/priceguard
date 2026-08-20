@@ -88,12 +88,12 @@ function markersOf(html: string, timestamp: string, url: string): PageMarkers {
 /**
  * Skips a test that needs the migration boundary, saying exactly what is missing.
  *
- * The committed corpus crosses the boundary — all 10 post-migration months in `plan.ts`
- * retrieved — so nothing here skips today, and the assertions below run. The guard stays because
+ * The committed corpus crosses the boundary, all 10 post-migration months in `plan.ts`
+ * retrieved: so nothing here skips today, and the assertions below run. The guard stays because
  * these pages come off the Internet Archive: someone re-running `heldout:build` against a bad
  * network could commit a corpus that no longer contains the break, and the honest failure then is
  * "the corpus is incomplete", not "the detector missed a real break". The suite asserts the
- * complete case too, in `spans a real boundary` — a silent skip cannot hide a shrunken corpus.
+ * complete case too, in `spans a real boundary`. A silent skip cannot hide a shrunken corpus.
  */
 function skipWithoutBoundary(ctx: { skip: () => void }, corpus: HeldOutCorpus): boolean {
   if (corpus.buckets.some((bucket) => bucket.expectBreak)) return false;
@@ -124,12 +124,12 @@ describe('the frozen 2016 extractor', () => {
   it('returns null listPrice when the page shows no struck-through MRP', () => {
     const noSale = OLD_PAGE.replace(/<h4 class="strike">[\s\S]*?<\/h4>/, '');
     const row = extractWithOldTemplate(noSale, OLD_URL, 'x');
-    // The field the drift watcher deliberately does not measure — and the reason it does not.
+    // The field the drift watcher deliberately does not measure, and the reason it does not.
     expect(row.listPrice).toBeNull();
     expect(row.price).toBe(25_994);
   });
 
-  it('produces nothing but nulls on the new template — the break, undiluted', () => {
+  it('produces nothing but nulls on the new template, the break, undiluted', () => {
     const row = extractWithOldTemplate(NEW_PAGE, NEW_URL, 'croma-232506');
     expect(row.title).toBeNull();
     expect(row.price).toBeNull();
@@ -181,7 +181,7 @@ describe('the committed held-out corpus', () => {
     const corpus = await loadHeldOutCorpus();
     expect(corpus.collectorId).toBe(HELDOUT_COLLECTOR_ID);
     // Deliberately a floor on "enough to compute a baseline and then some", not on the eventual
-    // corpus size — the number of months that retrieve is the Internet Archive's business.
+    // corpus size. The number of months that retrieve is the Internet Archive's business.
     expect(corpus.snapshots.length).toBeGreaterThan(DEFAULT_DRIFT_CONFIG.minBaselineSamples);
     expect(corpus.buckets).toHaveLength(corpus.snapshots.length);
     // `loadHeldOutCorpus` throws if a stored label disagrees with its derivation, so reaching
@@ -312,7 +312,7 @@ describe('scoreChronology over the real series', () => {
     ).toThrow(/no label/);
   });
 
-  it('reports both rates or neither — a WatcherScore cannot be half built', async () => {
+  it('reports both rates or neither. A WatcherScore cannot be half built', async () => {
     const corpus = await loadHeldOutCorpus();
     const report = scoreChronology({
       snapshots: corpus.snapshots,
@@ -393,7 +393,7 @@ function boundaryPair(
 // formatter below is pure over it.
 // ---------------------------------------------------------------------------
 
-describe('heldOutReport — the one value both surfaces render', () => {
+describe('heldOutReport, the one value both surfaces render', () => {
   it('carries both policies, both watchers and both halves of every score', async () => {
     const report = await heldOutReport();
     expect(report.collectorId).toBe(HELDOUT_COLLECTOR_ID);

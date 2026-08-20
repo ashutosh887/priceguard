@@ -1,4 +1,4 @@
-# fixtures/snapshots — SYNTHETIC captures
+# fixtures/snapshots: SYNTHETIC captures
 
 **Everything in this directory is invented.**
 
@@ -19,7 +19,7 @@ them at any time with:
 
     npm run fixtures:generate
 
-The output is byte-identical on every machine — the generator is fully seeded — so
+The output is byte-identical on every machine, the generator is fully seeded, so
 `git diff` after regenerating is a real check that the committed files match the code.
 
 ## What they are NOT
@@ -30,8 +30,8 @@ describes invented data and says nothing about how the detector behaves on real 
 must never be removed to make a screenshot look cleaner.
 
 They are also **not a benchmark to tune against**. The corpus models ordinary variation on
-purpose — nightly price movement, stock churn, discount campaigns starting and ending, the odd
-unreadable product page — precisely so the non-breaking mutations are not landing on
+purpose: nightly price movement, stock churn, discount campaigns starting and ending, the odd
+unreadable product page, precisely so the non-breaking mutations are not landing on
 impossibly clean data. Tuning thresholds until this corpus scores well would be fitting the
 detector to a fixture.
 

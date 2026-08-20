@@ -2,7 +2,7 @@
  * The event ledger: what the watchers said, and what a heal did about it, in queryable form.
  *
  * Nothing in this repo persisted a verdict. `scripts/nightly-capture.sh` ran the capture and the
- * watchers and appended stdout to `logs/nightly-YYYY-MM.log`, which is gitignored — so the entire
+ * watchers and appended stdout to `logs/nightly-YYYY-MM.log`, which is gitignored, so the entire
  * operational history of this system lived in one untracked text file plus run envelopes under a
  * gitignored `docs/`. Nothing could answer "how many nights has this collector been quiet", and
  * nothing could answer the question the whole hackathon is about:
@@ -11,7 +11,7 @@
  *
  * That is the thesis, and until now it was a sentence in a README. A heal event carries
  * `collectorIdBefore`, `collectorIdAfter` and `collectorIdChanged`, so the claim is a query with an
- * answer — `{ kind: 'heal', collectorIdChanged: true }` returning nothing is the evidence, and it
+ * answer: `{ kind: 'heal', collectorIdChanged: true }` returning nothing is the evidence, and it
  * is evidence that would survive being wrong.
  *
  * Two write semantics in one collection, and the difference is deliberate:
@@ -20,7 +20,7 @@
  *   The later record supersedes the earlier one, so it upserts. `firstRecordedAt` is kept, so a
  *   re-record is visible rather than invisible.
  * - A **heal** is an attempt that happened, at a time, with a prompt, and it is never re-decided.
- *   It inserts once and is never rewritten — the same rule the snapshots collection follows,
+ *   It inserts once and is never rewritten, the same rule the snapshots collection follows,
  *   for the same reason.
  *
  * Pure: builders only, no driver, no clock, no I/O. The Mongo half is in `mongo.ts` and the
@@ -73,7 +73,7 @@ export interface NightEvent extends LedgerEventBase {
   capturedAt: string;
   status: Snapshot['status'];
   rowCount: number;
-  /** Null when there was not enough history to compute one — a state a reader acts on. */
+  /** Null when there was not enough history to compute one, a state a reader acts on. */
   baseline: { sampleSize: number; rowCountMean: number; computedAt: string } | null;
   /** Every watcher's reading, verbatim: `fired`, its reasons, and the numbers behind the call. */
   verdicts: Verdict[];
@@ -83,7 +83,7 @@ export interface NightEvent extends LedgerEventBase {
    *
    * Recorded beside the verdicts rather than derived from them, so the two can be compared. They
    * are computed by the same watchers over the same store, so a disagreement means the nightly run
-   * and this record did not see the same thing — which is worth knowing and impossible to notice if
+   * and this record did not see the same thing, which is worth knowing and impossible to notice if
    * only one of them is kept.
    */
   nightly: { exitCode: number | null; meaning: string };
@@ -101,7 +101,7 @@ export interface HealEvent extends LedgerEventBase {
    * The thesis, as a boolean.
    *
    * A heal rewrites the collector's template and keeps its id, which is what makes a repaired
-   * scraper the *same* scraper — every downstream reference, every baseline, every row of history
+   * scraper the *same* scraper, every downstream reference, every baseline, every row of history
    * still points at it. `false` on every event is the claim; one `true` falsifies it.
    */
   collectorIdChanged: boolean;
@@ -119,12 +119,12 @@ export interface HealEvent extends LedgerEventBase {
    * The README's credit accounting is partly arrived at by subtracting one `bdata budget` reading
    * from another, because nothing in this repo meters a single operation. A ledger row that said
    * `pageLoads: 38` without saying whether 38 was read off an invoice or computed from the cost
-   * estimate would launder that estimate into a measurement — the one thing a ledger must not do.
+   * estimate would launder that estimate into a measurement. The one thing a ledger must not do.
    *
-   * - `measured` — a human read `bdata budget` before and after, or the platform reported it.
-   * - `upper-bound` — the loop's own ceiling: what it could have billed at most. `heal` writes this,
+   * - `measured`. A human read `bdata budget` before and after, or the platform reported it.
+   * - `upper-bound`, the loop's own ceiling: what it could have billed at most. `heal` writes this,
    *   because the CLI posts `custom_input: []` and the platform decides how many pages to load.
-   * - `unknown` — nothing was recorded, which is what a null means.
+   * - `unknown`. Nothing was recorded, which is what a null means.
    */
   pageLoadsBasis: PageLoadsBasis;
 }
@@ -161,7 +161,7 @@ export interface LedgerWriteResult {
 
 export interface EventLedger {
   record(events: readonly LedgerEvent[]): Promise<LedgerWriteResult>;
-  /** Newest first — the ledger is read to answer "what happened lately". */
+  /** Newest first. The ledger is read to answer "what happened lately". */
   recent(query: LedgerQuery): Promise<LedgerEvent[]>;
 }
 

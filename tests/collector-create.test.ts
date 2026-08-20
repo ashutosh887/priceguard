@@ -115,6 +115,6 @@ describe('ledgerRow', () => {
 
   it('writes an em dash rather than a broken link when the envelope carried no view_url', () => {
     const [plan] = planCreations(SEEDS, AT).plans;
-    expect(ledgerRow(plan!, 'c_abc123', '2026-08-19', 'ready', null)).toContain(' — ');
+    expect(ledgerRow(plan!, 'c_abc123', '2026-08-19', 'ready', null)).toContain('—');
   });
 });

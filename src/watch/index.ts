@@ -6,15 +6,15 @@
  *   break the status poller cannot see: `ready`, no error, zero rows.
  * - `createPlausibilityWatcher` reads the *values*, and catches the break the drift watcher
  *   cannot see: `ready`, no error, every row present, every field populated, the numbers wrong.
- *   Added 19 Aug after both shapes turned up in the first live captures — `FINAL.md` §1 named
+ *   Added 19 Aug after both shapes turned up in the first live captures, `FINAL.md` §1 named
  *   value-plausibility drift as the backup mechanism before either was observed.
  * - `createStalenessWatcher` reads the *previous capture's* rows, and catches the break neither of
  *   the other two can: a cached or not-found template served 200, tonight's rows byte-identical to
- *   last night's. Every value is real, nothing is null, nothing is implausible — the only evidence
+ *   last night's. Every value is real, nothing is null, nothing is implausible, the only evidence
  *   is the comparison, and a `Baseline` is a summary that has already thrown it away.
  *
  * The first two are cumulative: `row-drift` reports everything `status-polling` does and more,
- * so adopting it can never lose you a break. The other two are **complementary, not cumulative** —
+ * so adopting it can never lose you a break. The other two are **complementary, not cumulative**,
  * each answers a different question and returns its own `VerdictClass`, so each result is
  * reported as its own line and never folded into the null-rate detector's score.
  *

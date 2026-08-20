@@ -41,7 +41,7 @@ export class EnvelopeParseError extends BrightDataError {
  * A product URL pointed at a host we have no retailer mapping for.
  *
  * Deliberately fatal. Defaulting an unknown host to some retailer would silently file
- * rows under the wrong column of the price board — the exact class of quiet corruption
+ * rows under the wrong column of the price board, the exact class of quiet corruption
  * this project exists to catch.
  */
 export class UnknownRetailerError extends BrightDataError {

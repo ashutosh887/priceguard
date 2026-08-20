@@ -128,7 +128,7 @@ describe('parseCaptureManifest', () => {
       [
         '| Rule | What it says | Why |',
         '|---|---|---|',
-        '| 01 · Product | `src/board/` — 21 SKUs | One category. |',
+        '| 01 · Product | `src/board/`, 21 SKUs | One category. |',
         '| `croma-capture.json` | not-a-collector-id | 20 | 2026-08-18T18:58:49Z |',
         '| `croma-capture.json` | `c_msz0s41t1e9x7iko4o` | 20 | not-a-date |',
       ].join('\n'),
@@ -179,7 +179,7 @@ describe('per-file identity', () => {
 });
 
 // ===========================================================================================
-// End to end, from the committed examples — the clone path
+// End to end, from the committed examples, the clone path
 // ===========================================================================================
 
 describe('importCaptures from examples/', () => {
@@ -226,7 +226,7 @@ describe('importCaptures from examples/', () => {
     expect(loaded[0]?.rows[0]?.sku).toBe('apple-macbook-air-m5-13-16gb-1tb-midnight');
   });
 
-  it('is idempotent — re-importing overwrites rather than accumulating', async () => {
+  it('is idempotent, re-importing overwrites rather than accumulating', async () => {
     const store = path.join(workspace, 'store');
     await importCaptures({ root: REPO_ROOT, from: EXAMPLES_DIR, to: store });
     await importCaptures({ root: REPO_ROOT, from: EXAMPLES_DIR, to: store });
@@ -292,7 +292,7 @@ describe('fixtures/live', () => {
     }
   });
 
-  it('carries 59 real prices — the README headline, from the clone', async () => {
+  it('carries 59 real prices, the README headline, from the clone', async () => {
     const store = new SnapshotStore(LIVE);
     const snapshots = (
       await Promise.all(Object.values(COLLECTORS).map((id) => store.list(id)))

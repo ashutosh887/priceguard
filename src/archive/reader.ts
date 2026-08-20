@@ -9,7 +9,7 @@
  * history did not have to survive on a laptop.
  *
  * Nothing on a default path imports this. `npm run archive -- --baseline` does, and it is the only
- * caller — so the driver stays optional and the detector keeps running with the archive absent.
+ * caller: so the driver stays optional and the detector keeps running with the archive absent.
  */
 
 import type { ProductRow, Snapshot } from '../core/types.js';

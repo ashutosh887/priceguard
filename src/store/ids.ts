@@ -3,7 +3,7 @@
  *
  * One definition, because there are now two stores. On disk an id becomes a path segment, so
  * anything that could escape the store root or confuse a shell has to be refused. In the MongoDB
- * archive the same two ids are joined into an `_id` — and a rule that lived only in
+ * archive the same two ids are joined into an `_id`, and a rule that lived only in
  * `snapshot-store.ts` left that side unguarded, which is how two distinct captures could have
  * collided on one document (`a:b` + `c` and `a` + `b:c` produce the same `_id`).
  *

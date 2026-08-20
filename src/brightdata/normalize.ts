@@ -3,7 +3,7 @@
  *
  * These are separated from envelope parsing on purpose. They are pure, total functions
  * with no knowledge of Bright Data, which makes them the cheapest thing in the repo to
- * test exhaustively — and price parsing is where a silent bug would do the most damage.
+ * test exhaustively, and price parsing is where a silent bug would do the most damage.
  */
 
 import type { Retailer, SnapshotStatus } from '../core/types.js';
@@ -29,7 +29,7 @@ const BARE_NUMBER = /^\d+(?:\.\d+)?$/;
  * Indian lakh grouping (`1,04,990`) needs no special case: commas are separators
  * wherever they fall, so stripping all of them is both simpler and correct.
  *
- * Anything we cannot read — `""`, `"N/A"`, `"-"`, `"₹84,990 – ₹99,990"`, `null` — is
+ * Anything we cannot read, `""`, `"N/A"`, `"-"`, `"₹84,990 – ₹99,990"`, `null`, is
  * `null`. Never `0` and never `NaN`: a board cell that says "we don't know" is honest,
  * a cell that says "₹0" is a lie that a buyer would act on.
  */
@@ -98,7 +98,7 @@ const OUT_OF_STOCK_TEXT = new Set([
  * recognise → `null`.
  *
  * `null` rather than a guess, because availability text is the field most likely to be
- * rewritten by a redesign — and an unrecognised string is itself a drift signal the
+ * rewritten by a redesign, and an unrecognised string is itself a drift signal the
  * watcher wants to see as a null, not as a confident `false`.
  */
 export function parseStock(input: unknown): boolean | null {
@@ -149,7 +149,7 @@ function hostOf(url: string): string {
 /**
  * Platform status vocabulary → our `SnapshotStatus`.
  *
- * UNVERIFIED: the docs disagree with themselves — `docs/reference/failure-surface.md`
+ * UNVERIFIED: the docs disagree with themselves, `docs/reference/failure-surface.md`
  * records `collecting/digesting/ready` on one page and `scheduled/building/ready/failed`
  * on another, overlapping only on `ready`. Verified from the pinned CLI's own source:
  * `status.js` treats `starting|building|running|pending|queued` as still-running, and
@@ -157,31 +157,31 @@ function hostOf(url: string): string {
  * Everything else here is a superset guess. This table is the single place to correct it.
  */
 const STATUS_BY_PLATFORM_VALUE: Readonly<Record<string, SnapshotStatus>> = {
-  // running — verified against the CLI's RUNNING_STATUSES
+  // running: verified against the CLI's RUNNING_STATUSES
   starting: 'running',
   building: 'running',
   running: 'running',
   pending: 'running',
   queued: 'running',
-  // running — UNVERIFIED, from the docs' other status vocabulary
+  // running: UNVERIFIED, from the docs' other status vocabulary
   scheduled: 'running',
   collecting: 'running',
   digesting: 'running',
   in_progress: 'running',
-  // ready — `done` verified from the CLI, the rest UNVERIFIED
+  // ready: `done` verified from the CLI, the rest UNVERIFIED
   ready: 'ready',
   done: 'ready',
   collected: 'ready',
   finished: 'ready',
   success: 'ready',
-  // failed — `failed|error|cancelled` verified; the AI-flow variants come from the docs
+  // failed: `failed|error|cancelled` verified; the AI-flow variants come from the docs
   failed: 'failed',
   error: 'failed',
   cancelled: 'failed',
   canceled: 'failed',
   ai_trigger_failed: 'failed',
   poll_failed: 'failed',
-  // expired — UNVERIFIED. Batch results are dropped after 16 days, realtime after 7,
+  // expired: UNVERIFIED. Batch results are dropped after 16 days, realtime after 7,
   // but we have never seen what the API calls that state (see the `[]` ambiguity).
   expired: 'expired',
   deleted: 'expired',
@@ -191,7 +191,7 @@ const STATUS_BY_PLATFORM_VALUE: Readonly<Record<string, SnapshotStatus>> = {
  * Map a platform status onto our union, falling back to `'unknown'`.
  *
  * Never throws. An unrecognised status is a Tuesday-night surprise, not a reason to kill
- * the nightly run — and the drift watcher reads the rows anyway, not this field.
+ * the nightly run, and the drift watcher reads the rows anyway, not this field.
  */
 export function mapSnapshotStatus(raw: unknown): SnapshotStatus {
   if (typeof raw !== 'string') return 'unknown';
@@ -200,7 +200,7 @@ export function mapSnapshotStatus(raw: unknown): SnapshotStatus {
 
 /* ------------------------------------------------------------------ shared -- */
 
-/** Narrow `unknown` to a plain object. Arrays are excluded — they are handled separately. */
+/** Narrow `unknown` to a plain object. Arrays are excluded. They are handled separately. */
 export function readRecord(value: unknown): Record<string, unknown> | null {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return null;
   return value as Record<string, unknown>;

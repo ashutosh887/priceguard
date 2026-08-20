@@ -1,5 +1,5 @@
 /**
- * The value-plausibility signal — the second statistic, and the one the first is blind to.
+ * The value-plausibility signal. The second statistic, and the one the first is blind to.
  *
  * `drift-watcher.ts` measures whether data *arrived*: row count, and per-field null rate against
  * a rolling baseline. That statistic is structurally incapable of seeing a break where every row
@@ -30,9 +30,9 @@
  *
  * ## Two rules, because there are two shapes
  *
- * - **Cross-retailer outlier** — one price a long way from the median of the same SKU elsewhere.
+ * - **Cross-retailer outlier**, one price a long way from the median of the same SKU elsewhere.
  *   Catches (1) at ~100x.
- * - **Repeated-price placeholder** — one retailer returning the same exact price for most of its
+ * - **Repeated-price placeholder**, one retailer returning the same exact price for most of its
  *   distinct SKUs. Catches (2), which the outlier rule mostly cannot see: ₹86,990 is a real
  *   laptop price and sits inside 5x of most of the board. Only the repetition is impossible.
  *
@@ -67,7 +67,7 @@ export interface PriceOutlier {
   price: number;
   /** Median across every retailer quoting this SKU, this row included. */
   median: number;
-  /** `max(price / median, median / price)` — always >= 1, so direction never hides size. */
+  /** `max(price / median, median / price)`, always >= 1, so direction never hides size. */
   multiple: number;
   /** How many retailers quoted this SKU, this row included. */
   quoteCount: number;
@@ -99,7 +99,7 @@ export interface PlausibilityAssessment {
 }
 
 export interface PlausibilityInput {
-  /** The rows under judgement — normally one snapshot's. */
+  /** The rows under judgement, normally one snapshot's. */
   rows: readonly ProductRow[];
   /**
    * Rows from *other* collectors, supplying the cross-retailer company `rows` lacks.
@@ -130,7 +130,7 @@ export interface PlausibilityWatcherOptions {
  * Deliberately **not** a superset of the other two, which is the opposite of the relationship
  * `row-drift` has with `status-polling`. It never reports platform trouble and never reports a
  * missing field: those are already covered, reporting them again would double-count the same
- * break in the demo, and — more importantly — every verdict it returns is classed
+ * break in the demo, and, more importantly, every verdict it returns is classed
  * `value-implausible`, so a class it folded a platform error into would be mislabelled. It is a
  * complementary signal, and the replay report presents it as one.
  */
@@ -155,7 +155,7 @@ function evaluatePlausibility(
   // extraction is in flight; on `failed` / `expired` / `unknown` the rows mean nothing and the
   // status watcher has already spoken. Judging any of those would manufacture false alarms.
   if (snapshot.status !== 'ready') {
-    evidence['valuesMeasured'] = 'no — status is not ready';
+    evidence['valuesMeasured'] = 'no, status is not ready';
     return toVerdict(WATCHER_NAME, snapshot, [], evidence, 'value-implausible');
   }
 
@@ -199,7 +199,7 @@ export function assessPlausibility(input: PlausibilityInput): PlausibilityAssess
 
     const group = quotes.get(row.sku);
     // A SKU nobody else stocks has no independent opinion to disagree with. Stated as its own
-    // counter rather than silently dropped — "we could not check 4 of 21 rows" is information.
+    // counter rather than silently dropped, "we could not check 4 of 21 rows" is information.
     if (group === undefined || group.prices.length < config.minCrossRetailerPrices) continue;
     // Comparing rupees against dollars is not a small inaccuracy, it is a fabricated multiple.
     // A null currency is treated as compatible: it is an extraction gap the null-rate watcher
@@ -236,7 +236,7 @@ export function assessPlausibility(input: PlausibilityInput): PlausibilityAssess
 /**
  * One retailer, one price, most of the catalogue.
  *
- * Scoped to `rows` — the snapshot under judgement — and never to the peers, because a
+ * Scoped to `rows`, the snapshot under judgement, and never to the peers, because a
  * placeholder is a property of one collector's extraction and the verdict has to name the
  * collector that owns it.
  *
@@ -286,7 +286,7 @@ export function findRepeatedPricePlaceholders(
  * One line per retailer, not per row.
  *
  * Nineteen near-identical lines saying the same collector is 100x out is not nineteen pieces of
- * evidence, it is one — and at demo speed it is a wall. The worst offender is named in full so
+ * evidence, it is one, and at demo speed it is a wall. The worst offender is named in full so
  * the reader has a concrete number to check against the page.
  */
 function describeOutliers(
@@ -332,7 +332,7 @@ function describePlaceholders(
     return (
       `${found.retailer}: the same price ${found.price} on ${found.skuCount} of ` +
       `${found.distinctSkus} distinct SKUs (${formatPercent(found.share)}, ceiling ` +
-      `${formatPercent(config.maxRepeatedPriceShare)}) — a placeholder, not a catalogue`
+      `${formatPercent(config.maxRepeatedPriceShare)}), a placeholder, not a catalogue`
     );
   });
 }
@@ -354,7 +354,7 @@ interface QuoteGroup {
  *
  * Subject rows win a collision on purpose: if tonight's capture and a peer store both hold a
  * price for the same cell, the one being judged is the one that must appear in its own
- * comparison — otherwise a stale peer could quietly stand in for the value under test.
+ * comparison: otherwise a stale peer could quietly stand in for the value under test.
  */
 function collectQuotes(
   rows: readonly ProductRow[],
@@ -411,7 +411,7 @@ export function medianOf(values: readonly number[]): number {
 /**
  * The most repeated price and how many SKUs carry it.
  *
- * Ties break on the lower price purely so the output is deterministic — with two prices tied for
+ * Ties break on the lower price purely so the output is deterministic, with two prices tied for
  * modal, neither is above the placeholder threshold anyway on any catalogue worth checking.
  */
 function modalPrice(skuPrices: ReadonlyMap<string, number>): { price: number; count: number } | null {

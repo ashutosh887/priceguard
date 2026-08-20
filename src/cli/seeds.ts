@@ -1,5 +1,5 @@
 /**
- * `npm run seeds` — harvest file in, committed collector input out.
+ * `npm run seeds`, harvest file in, committed collector input out.
  *
  * Reads `docs/data/skus.json` (internal, gitignored) and writes `seeds/*.txt` (committed,
  * one URL per line, the format `scraper run --input-file` reads). Prints what one run of
@@ -60,7 +60,7 @@ function main(): void {
   }
 
   // The cross-retailer join, committed beside the seeds. Without it the board cannot put one
-  // laptop's three prices on one line — see src/seeds/join.ts.
+  // laptop's three prices on one line, see src/seeds/join.ts.
   const joinPath = join(root, JOIN_TABLE);
   writeFileSync(joinPath, `${JSON.stringify(joinTableFromHarvest(skus), null, 2)}\n`);
 

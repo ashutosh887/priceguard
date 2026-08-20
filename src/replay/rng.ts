@@ -10,7 +10,7 @@
 /** Uniform in [0, 1). */
 export type Rng = () => number;
 
-/** mulberry32 — small, fast, and good enough for choosing which rows to jitter. */
+/** mulberry32, small, fast, and good enough for choosing which rows to jitter. */
 export function createRng(seed: number): Rng {
   let state = seed >>> 0;
   return () => {
@@ -35,7 +35,7 @@ export function hashString(text: string): number {
 /**
  * Derive a per-(snapshot, mutation) seed from one root seed.
  *
- * Mixing the ids in — rather than reusing the root seed directly — means two different
+ * Mixing the ids in, rather than reusing the root seed directly, means two different
  * captures get different jitter, while re-running the same pair reproduces it exactly.
  */
 export function mixSeed(seed: number, ...parts: string[]): number {
@@ -52,7 +52,7 @@ export function pickOne<T>(rng: Rng, items: readonly T[]): T | undefined {
   return items[Math.floor(rng() * items.length)];
 }
 
-/** Deterministic set of `count` distinct indices in [0, length) — partial Fisher-Yates. */
+/** Deterministic set of `count` distinct indices in [0, length), partial Fisher-Yates. */
 export function pickIndices(rng: Rng, length: number, count: number): Set<number> {
   const pool = Array.from({ length }, (_unused, index) => index);
   const wanted = Math.max(0, Math.min(count, length));

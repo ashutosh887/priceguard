@@ -2,7 +2,7 @@
  * The durable archive: captures somewhere that is not one laptop's disk.
  *
  * Nothing outside this folder and `src/cli/archive.ts` may import `mongodb`, and nothing here
- * imports it at module load — `openMongoArchive` does it dynamically. That is what keeps
+ * imports it at module load. `openMongoArchive` does it dynamically. That is what keeps
  * `dependencies` empty and lets every other command run with the driver absent.
  */
 

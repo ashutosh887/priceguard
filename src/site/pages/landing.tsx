@@ -1,15 +1,15 @@
 /**
- * `/` — the argument, in one screen, before any table.
+ * `/`: the argument, in one screen, before any table.
  *
  * The hero is not a headline over a paragraph: it is the comparison the whole project exists for.
  * Two captures from the same collector ten minutes apart, their three health signals reading
- * *identically* — status ready, full row count, no missing prices — and the price underneath
+ * *identically*, status ready, full row count, no missing prices, and the price underneath
  * differing by two orders of magnitude. Every value in it is read out of the two committed captures
  * at build time; there is no copy here describing a product the evidence does not already say.
  *
  * This page is written for someone who has never read this repository, which is a constraint the
- * page kept failing. It used to carry both score tables — the real corpus *and* the 129-trial
- * staged catalogue, with per-watcher breakdowns and a synthetic disclaimer — which is `/proof`'s
+ * page kept failing. It used to carry both score tables, the real corpus *and* the 129-trial
+ * staged catalogue, with per-watcher breakdowns and a synthetic disclaimer, which is `/proof`'s
  * entire job done twice, in `/proof`'s vocabulary. `row-drift`, `status-polling`, `quarantine
  * baseline`, `null rate on price` and `129 trials · 13 conditions · 10 base captures` are all good
  * names in the code, the CLI and on `/proof`. None of them mean anything to a category buyer, so
@@ -118,7 +118,7 @@ export function renderLanding(input: LandingInput): string {
 /**
  * The signature: two captures, three signals each, all six readings healthy.
  *
- * The panels are the same shape and the same colour down to the last row — nothing distinguishes
+ * The panels are the same shape and the same colour down to the last row, nothing distinguishes
  * them until the price. Only the price line and the verdict carry ink, which is also why the
  * coloured rails that used to run down the two cards are gone: they gave away the answer the
  * panels are supposed to withhold.
@@ -229,7 +229,7 @@ function Hero({ heal }: { heal: HealView }) {
 /**
  * One number, in words a buyer can read.
  *
- * Both halves stay on screen — catches and false alarms — and so do both baseline policies, because
+ * Both halves stay on screen, catches and false alarms, and so do both baseline policies, because
  * quoting only the better of the two would describe a setting rather than a detector. What is gone
  * is the vocabulary: `quarantine` and `rolling` become "when someone acts on the first alert" and
  * "when nobody does", and the watcher ids stay on `/proof` where the table needs them.

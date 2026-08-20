@@ -15,7 +15,7 @@ import { compareByCapturedAt, sortedByCapturedAt } from './chronology.js';
 /**
  * Default threshold for `selectFixtureSet`.
  *
- * On the live board — 3 retailers x 5 extracted fields — the presence grid holds at most 15
+ * On the live board, 3 retailers x 5 extracted fields, the presence grid holds at most 15
  * cells, so 0.15 means **at least three cells had to flip**. One field going quiet at one
  * retailer (an ordinary no-sale or out-of-stock night) scores 1/15 and never qualifies; a
  * retailer's whole column vanishing scores 5/15 and always does.
@@ -34,13 +34,13 @@ export interface FixtureSelectionOptions {
  *
  * > For each collector, take its captures in `capturedAt` order, keeping only real
  * > (non-mutated) captures that reached `ready`. For every consecutive pair in that sequence,
- * > compute the **structural distance** between the two — the share of `retailer.field`
+ * > compute the **structural distance** between the two, the share of `retailer.field`
  * > presence cells that changed. Whenever that distance is at least `minDistance` (0.15 by
  * > default), **both** captures of the pair are selected: the one before the move and the one
  * > after it.
  *
  * Both halves are kept because a fixture set holding only broken captures cannot exercise a
- * detector that works by comparison — the "before" is what the baseline is built from.
+ * detector that works by comparison. The "before" is what the baseline is built from.
  *
  * The measure is deliberately structural rather than numeric: it reads which fields a capture
  * managed to extract at all, never their values. Prices move every night; a price *column*
@@ -82,8 +82,8 @@ export function selectFixtureSet(
  * A stable hash of what a capture managed to extract: for every retailer in the snapshot,
  * which fields came back non-null in at least one of its rows.
  *
- * Values are ignored entirely, so an ordinary night — different prices, a few items out of
- * stock — keeps the same signature, while a selector that stopped matching changes it. A
+ * Values are ignored entirely, so an ordinary night, different prices, a few items out of
+ * stock: keeps the same signature, while a selector that stopped matching changes it. A
  * zero-row capture hashes the empty grid, which is its own distinct, stable signature.
  */
 export function structuralSignature(snapshot: Snapshot): string {
@@ -95,7 +95,7 @@ export function structuralSignature(snapshot: Snapshot): string {
  * How far two captures moved structurally, in [0, 1]: the share of presence cells that are in
  * one capture but not the other (Jaccard distance over the two grids).
  *
- * 0 means identical structure, 1 means nothing in common — the score a full collapse to zero
+ * 0 means identical structure, 1 means nothing in common, the score a full collapse to zero
  * rows earns.
  */
 export function structuralDistance(a: Snapshot, b: Snapshot): number {

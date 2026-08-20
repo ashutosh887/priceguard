@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * `npm run heldout` — the detector against a break nobody here authored.
+ * `npm run heldout`, the detector against a break nobody here authored.
  *
  * Every other number in this repository is measured against a mutation we wrote. This one is
  * measured against Croma migrating its own product pages off a microdata template onto a JSON-LD
@@ -8,7 +8,7 @@
  * touches no network: the detector reads stored rows, and the rows were extracted once and
  * committed.
  *
- * This file is the CLI and nothing else — it loads, prints and exits. The score comes from
+ * This file is the CLI and nothing else. It loads, prints and exits. The score comes from
  * `heldOutReport()` in `summary.ts` and the text from `formatHeldOut()` in `format.ts`, both of
  * which the website also calls, so the page and the terminal cannot disagree about a number.
  */
@@ -19,7 +19,7 @@ import { parseArgs } from 'node:util';
 import { formatHeldOut, formatHeldOutVerdict } from './format.js';
 import { heldOutReport } from './summary.js';
 
-const USAGE = `npm run heldout — score the detector against a real archived layout change
+const USAGE = `npm run heldout, score the detector against a real archived layout change
 
   Reads the committed held-out corpus under fixtures/heldout/ and walks it chronologically:
   Croma's own product pages either side of Croma's own platform migration, with the ground-truth

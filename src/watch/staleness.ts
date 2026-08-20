@@ -1,5 +1,5 @@
 /**
- * The freshness signal — the third statistic, and the one the first two are blind to *by shape*,
+ * The freshness signal. The third statistic, and the one the first two are blind to *by shape*,
  * not by threshold.
  *
  * `drift-watcher.ts` asks whether data arrived. `plausibility.ts` asks whether the numbers can be
@@ -9,11 +9,11 @@
  *
  * > A page begins serving a cached or not-found template with HTTP 200. The rows are last
  * > night's, verbatim. Every field is populated, the row count is normal, every value is a real
- * > price, the job reports `ready` — and nothing on the board is from today.
+ * > price, the job reports `ready`, and nothing on the board is from today.
  *
  * Against a summary that snapshot is indistinguishable from a quiet night, because the summary
  * has already thrown away the only evidence that separates them: the previous capture's actual
- * rows. So this watcher is handed them. It does not widen `Watcher` or `Baseline` to get them —
+ * rows. So this watcher is handed them. It does not widen `Watcher` or `Baseline` to get them,
  * `createPlausibilityWatcher({ peerRows })` established the seam, and this follows it exactly:
  * rows from another snapshot arrive through the factory's options and live in a closure, so
  * `evaluate(snapshot, baseline)` stays the pure, synchronous, two-argument function every harness
@@ -23,7 +23,7 @@
  *
  * One rule, one number. Digest every row down to its group plus the value of every field the
  * schema declares, and compare tonight's multiset of digests against the previous capture's
- * (`valueDistance`). Fire when the distance is at or below `maxRepeatDistance` — zero by default,
+ * (`valueDistance`). Fire when the distance is at or below `maxRepeatDistance`, zero by default,
  * so nothing but a total repeat can trip it. `config.ts` carries the calibration and the argument
  * for it, including what a distance of exactly zero is asserting about a real board.
  *
@@ -37,7 +37,7 @@
  * `createDriftWatcher` is generic over `DriftSchema`; `createPlausibilityWatcher` is not, because
  * it reads `row.price` and `row.retailer` by name and no amount of projection makes a price
  * median mean something in another vertical. This rule needs nothing but the schema's declared
- * fields, so it is generic — a second demonstration that the seam holds, rather than a second
+ * fields, so it is generic. A second demonstration that the seam holds, rather than a second
  * exception to it.
  */
 
@@ -76,7 +76,7 @@ export interface StalenessWatcherOptions<TRow> {
  * Complementary, never cumulative: it reports no platform trouble, no missing field and no
  * implausible value, because all three are already owned elsewhere and every verdict it returns
  * is classed `data-stale`. Folding somebody else's break into that class would mislabel it, and
- * the class is the thing an operator acts on — see `VerdictClass`.
+ * the class is the thing an operator acts on, see `VerdictClass`.
  */
 export function createStalenessWatcher<TRow = ProductRow>(
   options: StalenessWatcherOptions<TRow> = {},
@@ -104,16 +104,16 @@ function evaluateStaleness<TRow>(
   // extraction is in flight; on `failed` / `expired` / `unknown` the rows mean nothing and the
   // status watcher has already spoken. Comparing any of those would manufacture false alarms.
   if (snapshot.status !== 'ready') {
-    evidence['rowsCompared'] = 'no — status is not ready';
+    evidence['rowsCompared'] = 'no, status is not ready';
     return quiet();
   }
 
   const reason = unusablePrior(snapshot, prior);
   if (prior === null || reason !== null) {
     // Cold start, or a previous capture that cannot serve as a comparison. This is the one rule
-    // in the repo that is *only* a comparison, so without a usable prior it has nothing to say —
+    // in the repo that is *only* a comparison, so without a usable prior it has nothing to say,
     // and saying something anyway on night one is how a detector loses its second night.
-    evidence['priorCapture'] = reason ?? 'none — nothing was captured before this';
+    evidence['priorCapture'] = reason ?? 'none. Nothing was captured before this';
     return quiet();
   }
 
@@ -124,12 +124,12 @@ function evaluateStaleness<TRow>(
   const tonight = snapshot.rows.map((row) => schema.project(row));
   const lastNight = prior.rows.map((row) => schema.project(row));
 
-  // Below the floor the measure is dominated by sample size rather than by the page — and this is
+  // Below the floor the measure is dominated by sample size rather than by the page, and this is
   // also what keeps the rule out of the empty-snapshot case, where zero rows against zero rows is
   // a perfect repeat by arithmetic. That break belongs to the row-count rule, which fires on it.
   const comparable = Math.min(tonight.length, lastNight.length);
   if (comparable < config.minComparableRows) {
-    evidence['rowsCompared'] = `no — ${comparable} rows < ${config.minComparableRows}`;
+    evidence['rowsCompared'] = `no, ${comparable} rows < ${config.minComparableRows}`;
     return quiet();
   }
   evidence['rowsCompared'] = 'yes';
@@ -145,7 +145,7 @@ function evaluateStaleness<TRow>(
 
   const reasons = [
     `every one of ${unchanged} rows is value-identical to the previous capture ` +
-      `${prior.snapshotId} (${prior.capturedAt}) — the run reported success and returned ` +
+      `${prior.snapshotId} (${prior.capturedAt}). The run reported success and returned ` +
       `${describeAge(prior.capturedAt, snapshot.capturedAt)} numbers`,
   ];
   return toVerdict(WATCHER_NAME, snapshot, reasons, evidence, 'data-stale');
@@ -162,13 +162,13 @@ function evaluateStaleness<TRow>(
 function unusablePrior<TRow>(snapshot: Snapshot<TRow>, prior: Snapshot<TRow> | null): string | null {
   if (prior === null) return null;
   if (prior.snapshotId === snapshot.snapshotId) {
-    return `${prior.snapshotId} — that is this capture, not the one before it`;
+    return `${prior.snapshotId}, that is this capture, not the one before it`;
   }
   if (prior.status !== 'ready' || prior.rows.length === 0) {
-    return `${prior.snapshotId} — not a healthy capture, so it cannot say what the page looked like`;
+    return `${prior.snapshotId}, not a healthy capture, so it cannot say what the page looked like`;
   }
   if (Date.parse(prior.capturedAt) > Date.parse(snapshot.capturedAt)) {
-    return `${prior.snapshotId} — captured after this one, so it is not the previous capture`;
+    return `${prior.snapshotId}, captured after this one, so it is not the previous capture`;
   }
   return null;
 }
@@ -181,14 +181,14 @@ function unusablePrior<TRow>(snapshot: Snapshot<TRow>, prior: Snapshot<TRow> | n
  * How far two sets of rows moved in *value*, in [0, 1]: a Jaccard distance over per-row value
  * digests, counting duplicates.
  *
- * 0 means every row in one set has an exact value twin in the other — the score a cached template
+ * 0 means every row in one set has an exact value twin in the other, the score a cached template
  * earns, and the only score this watcher speaks at. 1 means nothing in common.
  *
  * Duplicate-aware on purpose (`min`/`max` of the two counts rather than set membership): a
  * catalogue legitimately holds several rows with identical values, and treating them as one cell
  * would let a repeat hide behind them.
  *
- * There is no row *identity* here — no sku, no key, no join. That is what keeps the measure
+ * There is no row *identity* here, no sku, no key, no join. That is what keeps the measure
  * schema-generic, and it costs nothing: two rows swapping values between captures is movement
  * either way, and a row disappearing is movement too.
  */
@@ -209,8 +209,8 @@ export function valueDistance(
     union += Math.max(a, b);
   }
 
-  // Both sides empty: nothing moved because there was nothing to move. Callers never reach this —
-  // `minComparableRows` rejects it first — but a measure that returns NaN is a measure that
+  // Both sides empty: nothing moved because there was nothing to move. Callers never reach this,
+  // `minComparableRows` rejects it first, but a measure that returns NaN is a measure that
   // silently disables the rule that reads it.
   return union === 0 ? 0 : (union - shared) / union;
 }
@@ -260,17 +260,17 @@ function digestCounts(
  * name, in a fixed order.
  *
  * The field list comes from the schema rather than from the projected row's own keys, so a
- * projection that happens to carry something extra cannot quietly join the comparison — a single
+ * projection that happens to carry something extra cannot quietly join the comparison, a single
  * volatile field nobody declared would be enough to hide a repeat behind.
  *
  * Deliberately over `schema.fields` and **not** over `measuredFields(schema)`. The null-rate rule
  * drops the semantically optional fields because there an absent field looks like a broken one;
  * here the direction of the mistake is reversed. Every extra field can only reveal more movement,
- * which can only make this watcher quieter — it can never manufacture a repeat that is not there.
+ * which can only make this watcher quieter. It can never manufacture a repeat that is not there.
  * On the price board that means `listPrice` counts, and a promotion starting or ending is by
  * itself enough to prove the page is alive.
  *
- * `JSON.stringify` rather than `String`, so `null`, `0`, `false` and `"0"` stay distinguishable —
+ * `JSON.stringify` rather than `String`, so `null`, `0`, `false` and `"0"` stay distinguishable,
  * "out of stock" and "we could not read the stock badge" are not the same night.
  */
 function valueDigest(row: MeasuredRow, fields: readonly string[]): string {
@@ -285,7 +285,7 @@ function hoursBetween(from: string, to: string): number {
 }
 
 /**
- * "last night's" / "3-day-old" — the reason line is read by a human in a terminal.
+ * "last night's" / "3-day-old". The reason line is read by a human in a terminal.
  *
  * Only claims "last night" for a gap that plausibly is one. Two captures twenty minutes apart are
  * both from tonight, and a reason line that called the second one "last night's numbers" would be

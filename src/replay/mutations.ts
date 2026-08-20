@@ -1,7 +1,7 @@
 /**
  * The staged-break catalogue.
  *
- * The detector reads *extracted rows*, never live pages — so a break can be staged by editing
+ * The detector reads *extracted rows*, never live pages, so a break can be staged by editing
  * a stored snapshot instead of by breaking a real website. Each entry below models a failure
  * shape taken from the real failure surface (see `docs/reference/failure-surface.md`), and
  * carries ground truth in `breaking`: should a correct detector fire on this, yes or no?
@@ -19,8 +19,8 @@ import { createRng, mixSeed, pickIndices, pickOne, type Rng } from './rng.js';
 export const DEFAULT_SEED = 20260818;
 
 /**
- * A `Mutation` that also accepts an explicit seed, and — for the failures that are only definable
- * relative to last night — the capture before the one being staged on.
+ * A `Mutation` that also accepts an explicit seed, and, for the failures that are only definable
+ * relative to last night, the capture before the one being staged on.
  *
  * `core.Mutation.apply(snapshot)` has neither parameter by design: watchers and the store never
  * need a seed, and nothing outside this harness stages anything. So the contract is widened here
@@ -31,7 +31,7 @@ export interface ReplayMutation extends Mutation {
   applySeeded(snapshot: Snapshot, seed: number): Snapshot;
   /**
    * Stages the failure using the capture immediately before `snapshot` in the same collector's
-   * chronology. Present **only** on mutations that need it — a capability to probe for, exactly as
+   * chronology. Present **only** on mutations that need it, a capability to probe for, exactly as
    * `applySeeded` is, rather than a parameter every mutation has to ignore.
    */
   applyWithPrior?(snapshot: Snapshot, prior: Snapshot, seed: number): Snapshot;
@@ -105,13 +105,13 @@ function setOnEveryRow<K extends keyof ProductRow>(
   for (const row of draft.rows) row[field] = value;
 }
 
-/** Rounded to whole rupees — prices in this domain are integers, and the store keeps them so. */
+/** Rounded to whole rupees, prices in this domain are integers, and the store keeps them so. */
 function movePrice(price: number, fraction: number): number {
   return Math.max(1, Math.round(price * (1 + fraction)));
 }
 
 // ---------------------------------------------------------------------------
-// BREAKING — a correct detector must fire.
+// BREAKING: a correct detector must fire.
 // ---------------------------------------------------------------------------
 
 /**
@@ -144,7 +144,7 @@ const selectorMovedPartial = defineMutation({
 
 /**
  * The honest one. The selector drifted onto the struck-through MRP, so `price` is non-null,
- * plausible, and wrong — a buyer acts on a number that is 10-25% too high.
+ * plausible, and wrong. A buyer acts on a number that is 10-25% too high.
  *
  * Null-rate drift alone CANNOT catch this. It is in the catalogue precisely so the report
  * shows our own blind spot instead of hiding it. (FINAL.md §1 names value-plausibility drift
@@ -188,7 +188,7 @@ const rowsCollapsed = defineMutation({
   },
 });
 
-/** Discovery stopped finding one retailer's PDPs — a third of the board silently disappears. */
+/** Discovery stopped finding one retailer's PDPs, a third of the board silently disappears. */
 const rowsHalved = defineMutation({
   id: 'rows-halved',
   description: "one retailer's rows disappear entirely",
@@ -214,14 +214,14 @@ const titleEmptied = defineMutation({
  * every value is stale.
  *
  * **This mutation used to stage nothing.** It left the rows untouched and advanced `capturedAt` by
- * 24 hours, which relative to its own base is byte-identical to `identity` — an *ordinary* day in
+ * 24 hours, which relative to its own base is byte-identical to `identity`, an *ordinary* day in
  * the same catalogue. Any watcher that caught it by comparing rows had to false-alarm on
  * `identity`, and any watcher that caught it without comparing rows was reading `capturedAt`,
  * which is tuning to the mutation rather than to the failure. It scored 0/10 for both detectors
  * and was reported as a blind spot; the blind spot was real, but this was not the evidence for it.
  *
  * So it now genuinely repeats: the previous capture's rows are copied in wholesale, and the staged
- * snapshot keeps its base's own `capturedAt` — which is already one nightly run after the capture
+ * snapshot keeps its base's own `capturedAt`, which is already one nightly run after the capture
  * it is repeating. That is the failure, stated the way the store would hold it, and it is why this
  * is the one mutation in the catalogue that cannot be staged on the oldest capture in a series.
  */
@@ -236,7 +236,7 @@ const staleRepeat = defineMutation({
 });
 
 // ---------------------------------------------------------------------------
-// BREAKING, AND OBSERVED LIVE ON 19 AUG — held apart from the catalogue above.
+// BREAKING, AND OBSERVED LIVE ON 19 AUG, held apart from the catalogue above.
 //
 // These two are staged from defects that actually happened, on the first real
 // captures, rather than from the failure surface we reasoned our way to. They
@@ -249,7 +249,7 @@ const staleRepeat = defineMutation({
 // Both share a shape the null-rate statistic is structurally blind to: every
 // row arrives, every field is populated, the job reports `ready`, and the
 // values are wrong. Both are scoped to ONE retailer, because that is how they
-// occurred — one collector per retailer, and one collector's description was
+// occurred: one collector per retailer, and one collector's description was
 // at fault. A mutation that scaled all three would move the cross-retailer
 // median with them and be undetectable by any method, which would be staging a
 // break nobody could catch and calling it a test.
@@ -263,7 +263,7 @@ const staleRepeat = defineMutation({
  * wrong, all self-consistent, zero nulls, job green. `list_price` went with it, so even the
  * internal price-vs-MRP relationship still looked sane.
  *
- * Healed the same night — `docs/notes/collectors.md` — and staged here so the shape stays in the
+ * Healed the same night, `docs/notes/collectors.md`, and staged here so the shape stays in the
  * corpus rather than living only in a war story.
  */
 const priceScaled100x = defineMutation({
@@ -285,8 +285,8 @@ const priceScaled100x = defineMutation({
 /**
  * Vijay Sales, 19 Aug: one hard-coded price returned for the whole catalogue.
  *
- * ₹86,990 sits beside "Lorem ipsum dolor sit amet" in a best-selling widget on every PDP —
- * including the 404 — and it is the *first* rupee value in the DOM, ahead of the real price. A
+ * ₹86,990 sits beside "Lorem ipsum dolor sit amet" in a best-selling widget on every PDP,
+ * including the 404, and it is the *first* rupee value in the DOM, ahead of the real price. A
  * positional selector returns it for all 20 SKUs.
  *
  * The placeholder is set to the retailer's own **median** price rather than to a literal, which
@@ -317,7 +317,7 @@ const placeholderPriceRepeated = defineMutation({
 });
 
 // ---------------------------------------------------------------------------
-// NON-BREAKING — an ordinary day. A detector that fires here is crying wolf.
+// NON-BREAKING: an ordinary day. A detector that fires here is crying wolf.
 // ---------------------------------------------------------------------------
 
 /** Prices move a few percent overnight. This is the most common ordinary day there is. */
@@ -364,7 +364,7 @@ const discontinuedSku = defineMutation({
  *
  * Nothing is on sale today, so the struck-through MRP is simply absent from the page and
  * `listPrice` is legitimately null on most rows. A naive whole-snapshot null-rate detector
- * fires here — a false alarm on a completely healthy run. The drift watcher has to survive it.
+ * fires here. A false alarm on a completely healthy run. The drift watcher has to survive it.
  */
 const noDiscountToday = defineMutation({
   id: 'no-discount-today',
@@ -385,7 +385,7 @@ const noDiscountToday = defineMutation({
  * A detector that calls this a defect gets switched off within a week, and then it is not there
  * for the 100x.
  *
- * 65% off is 2.9x from the cross-retailer median — the deepest discount this domain plausibly
+ * 65% off is 2.9x from the cross-retailer median, the deepest discount this domain plausibly
  * produces, and still comfortably inside the threshold.
  */
 const clearanceAtOneRetailer = defineMutation({
@@ -410,7 +410,7 @@ const clearanceAtOneRetailer = defineMutation({
  * genuine ~2x gap between two entirely correct prices. That is a bad row in our join table, not
  * a broken scraper, and healing the collector over it would be worse than useless.
  *
- * Staged on a single SKU because that is how a join error occurs — one line of the table, not
+ * Staged on a single SKU because that is how a join error occurs, one line of the table, not
  * the whole retailer.
  */
 const joinedConfigMismatch = defineMutation({
@@ -437,7 +437,7 @@ const identity = defineMutation({
 });
 
 /**
- * The pre-registered catalogue — **frozen.**
+ * The pre-registered catalogue, **frozen.**
  *
  * Eight breaking shapes and five ordinary ones. Over the ten-night corpus that is the 79 breaks
  * and 50 ordinary trials the null-rate detector's headline number was registered against, before
@@ -448,7 +448,7 @@ const identity = defineMutation({
  * 79 rather than 80 because `stale-repeat` is prior-relative: it cannot be staged on the oldest
  * capture in the series, so it contributes nine trials to a ten-capture corpus and the table's
  * TRIALS column says so per row. That is the cost of the mutation staging the failure it names
- * instead of staging nothing — the number moved by one trial, and it is now a trial that means
+ * instead of staging nothing. The number moved by one trial, and it is now a trial that means
  * something.
  *
  * Ordered breaking-first so the printed table reads top-to-bottom as
@@ -473,7 +473,7 @@ export const MUTATIONS: ReplayMutation[] = [
 /**
  * The staleness shape, scored as its own block for the same reason the two above are.
  *
- * One entry, and it is already in `MUTATIONS` — it has been in the frozen catalogue since before
+ * One entry, and it is already in `MUTATIONS`. It has been in the frozen catalogue since before
  * any of this was measured, as a break both pre-registered watchers miss, and it stays there
  * missed. What is new is a watcher that catches it, and the honest place to show that is a block
  * with its own denominators: `row-freshness` scored against the ordinary days, beside the three
@@ -505,7 +505,7 @@ export const ORDINARY_MUTATIONS: ReplayMutation[] = MUTATIONS.filter(
 /** Both catalogues. Ids are unique across the two, so lookups never need to know which. */
 export const ALL_MUTATIONS: ReplayMutation[] = [...MUTATIONS, ...PLAUSIBILITY_MUTATIONS];
 
-/** Look up a mutation by id — used by the CLI's `--break` flag and by tests. */
+/** Look up a mutation by id, used by the CLI's `--break` flag and by tests. */
 export function getMutation(id: string): ReplayMutation | undefined {
   return ALL_MUTATIONS.find((mutation) => mutation.id === id);
 }
@@ -542,7 +542,7 @@ function isSeedable(mutation: Mutation | ReplayMutation): mutation is ReplayMuta
  * Whether this mutation's failure is defined relative to the previous capture.
  *
  * The probe every caller uses: the scorer to know a trial cannot be staged on the oldest capture,
- * and `applyMutation` to know where to route. Same shape as `isSeedable` — a capability asked
+ * and `applyMutation` to know where to route. Same shape as `isSeedable`, a capability asked
  * about, never a list of mutation ids kept in somebody's head.
  */
 export function isPriorRelative(mutation: Mutation | ReplayMutation): mutation is ReplayMutation {
