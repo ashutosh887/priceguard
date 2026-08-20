@@ -305,10 +305,11 @@ function Masthead({ view, rows }: { view: BoardView; rows: readonly RowCompariso
         }
         title="Competitor price board"
         aside={
-          <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2">
-            <Badge variant={view.latestStatus === 'ready' ? 'default' : 'destructive'}>
-              Last run: {status}
-            </Badge>
+          <div className="mt-6 flex flex-wrap items-baseline gap-x-3 gap-y-2 text-[0.8125rem]">
+            <span className="text-muted-foreground">Last run: {status}</span>
+            <span className="text-muted-foreground/50" aria-hidden="true">
+              &middot;
+            </span>
             <span
               className={cn(
                 'tnum text-xs',

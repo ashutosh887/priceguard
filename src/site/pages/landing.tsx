@@ -174,10 +174,10 @@ function Hero({ heal }: { heal: HealView }) {
         <p className="text-muted-foreground font-mono text-[0.6875rem] tracking-[0.11em] uppercase">
           Into the Scrape-Verse &middot; Bright Data &times; WeMakeDevs
         </p>
-        <h1 className="text-display mt-4 max-w-[24ch] font-mono text-balance">
+        <h1 className="text-display mt-5 max-w-[22ch] text-balance">
           A broken scraper and a working one look identical from outside.
         </h1>
-        <div className="text-muted-foreground mt-5 max-w-[56ch] space-y-3 text-[0.9375rem] leading-relaxed">
+        <div className="text-muted-foreground text-lede mt-6 max-w-[52ch] space-y-4">
           <p>
             A buyer sets tomorrow's laptop prices at 09:00 off three competitor sites. Last night
             one of those retailers redesigned theirs, and the scraper{' '}

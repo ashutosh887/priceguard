@@ -63,10 +63,23 @@
   --font-mono: ui-monospace, SFMono-Regular, "SF Mono", "Cascadia Mono", Menlo, Consolas,
     "Liberation Mono", monospace;
 
-  --text-display: clamp(2rem, 4vw, 2.75rem);
-  --text-display--line-height: 1.04;
-  --text-display--letter-spacing: -0.04em;
-  --text-display--font-weight: 600;
+  /* The type carries the personality, because no web font is fetched and none ever will be: a
+     test asserts the site loads nothing from another origin. So the display face is the system
+     stack, and what makes it a headline rather than body copy is scale, weight and tracking.
+     Monospace is reserved for the things that are literally machine output: a price, a
+     collector id, a timestamp, a command. */
+  --text-display: clamp(2.375rem, 4.6vw, 3.375rem);
+  --text-display--line-height: 1.05;
+  --text-display--letter-spacing: -0.042em;
+  --text-display--font-weight: 680;
+
+  --text-title: 1.6875rem;
+  --text-title--line-height: 1.2;
+  --text-title--letter-spacing: -0.028em;
+  --text-title--font-weight: 640;
+
+  --text-lede: 1.0625rem;
+  --text-lede--line-height: 1.55;
 }
 
 :root {
@@ -117,8 +130,8 @@
     background-color: hsl(var(--background));
     color: hsl(var(--foreground));
     font-family: var(--font-sans);
-    font-size: 0.875rem;
-    line-height: 1.55;
+    font-size: 0.9375rem;
+    line-height: 1.6;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }

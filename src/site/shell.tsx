@@ -103,7 +103,7 @@ export function renderPage(options: PageOptions, body: React.ReactNode): string 
           Skip to content
         </a>
         <Topbar current={options.current} />
-        <main id="main" className="mx-auto w-full max-w-[76rem] px-5 pt-9 pb-20 sm:px-8">
+        <main id="main" className="mx-auto w-full max-w-[68rem] px-5 pt-14 pb-24 sm:px-8">
           {body}
         </main>
         <SiteFooter />
@@ -117,11 +117,11 @@ export function renderPage(options: PageOptions, body: React.ReactNode): string 
 function Topbar({ current }: { current: PageId }) {
   return (
     <header className="bg-background/95 border-b">
-      <div className="mx-auto flex w-full max-w-[76rem] flex-wrap items-baseline gap-x-6 gap-y-1 px-5 py-3.5 sm:px-8">
-        <a href="/" className="font-mono text-[0.9375rem] font-semibold tracking-tight">
+      <div className="mx-auto flex w-full max-w-[68rem] flex-wrap items-baseline gap-x-6 gap-y-1 px-5 py-4 sm:px-8">
+        <a href="/" className="text-[1.0625rem] font-bold tracking-[-0.03em]">
           PriceGuard
         </a>
-        <p className="text-muted-foreground border-border hidden border-l pl-3 text-xs sm:block">
+        <p className="text-muted-foreground hidden text-[0.8125rem] sm:block">
           Finds the scraper that reported success and returned nothing
         </p>
         <nav className="-mb-3.5 ml-auto flex flex-wrap gap-x-5" aria-label="Pages">
@@ -131,7 +131,7 @@ function Topbar({ current }: { current: PageId }) {
               href={item.href}
               aria-current={item.id === current ? 'page' : undefined}
               className={cn(
-                'border-b-2 border-transparent pb-3 text-[0.8125rem]',
+                'border-b-2 border-transparent pb-3.5 text-[0.875rem]',
                 item.id === current
                   ? 'border-foreground text-foreground font-medium'
                   : 'text-muted-foreground hover:text-foreground',
@@ -149,7 +149,7 @@ function Topbar({ current }: { current: PageId }) {
 function SiteFooter() {
   return (
     <footer className="bg-muted/30 mt-8">
-      <div className="text-muted-foreground mx-auto grid w-full max-w-[76rem] gap-x-10 gap-y-3 px-5 py-6 text-xs sm:px-8 md:grid-cols-[13rem_minmax(0,1fr)]">
+      <div className="text-muted-foreground mx-auto grid w-full max-w-[68rem] gap-x-10 gap-y-3 px-5 py-8 text-xs sm:px-8 md:grid-cols-[minmax(0,1fr)_auto]">
         <p className="font-mono text-[0.6875rem] tracking-[0.1em] uppercase">Into the Scrape-Verse</p>
         <div className="max-w-[86ch] space-y-1.5">
           <p>
@@ -173,10 +173,11 @@ function SiteFooter() {
 export interface BandProps {
   id?: string | undefined;
   /**
-   * What kind of thing the gutter names: `read from`, `computed by`, `captured`.
+   * What kind of thing the provenance names: `read from`, `computed by`, `measured on`.
    *
-   * Optional, with `source`, because four provenance labels down one page stop being a claim and
-   * start being furniture. It belongs on a band whose numbers a reader might want to check.
+   * Optional, with `source`. Five of these down one page stopped being a claim and became a
+   * device, and holding a 13rem column open for two lines of 11px mono made every page read as a
+   * spec with margin notes rather than as a product.
    */
   sourceKind?: string | undefined;
   /** The file or the call. Set in mono; this is the thing a reader can go and check. */
@@ -184,22 +185,20 @@ export interface BandProps {
   title: React.ReactNode;
   /** One sentence. If it restates the table underneath, it does not belong here. */
   lede?: React.ReactNode;
-  /** Sits opposite the title. A badge, a count, a switch. */
+  /** Sits opposite the title: a badge, a count, a switch. */
   aside?: React.ReactNode;
   children: React.ReactNode;
   className?: string | undefined;
 }
 
 /**
- * One band of the page: a provenance label in the left margin, and the content.
+ * One band of the page: a heading, the content, and a line saying where the content came from.
  *
- * There used to be a hairline across the top of every one of these. Six bands meant six rules
- * before a single table had drawn one, and they were the loudest thing on a page whose argument is
- * made of numbers. The gutter label and the space above it say "new section" perfectly well.
- *
- * The gutter is the site's structural device and it encodes the one property the whole project
- * rests on. It is not numbering and it is not decoration: every number on screen came out of a
- * committed file, and the margin says which one.
+ * The provenance survives, because it is the one property this whole project rests on. What
+ * changed is where it sits. It used to own a fixed left column on every section, which pushed the
+ * content into two thirds of the page and left a tall empty margin down the side of all five
+ * pages. It is now one quiet line beneath the block it describes, which is also where a reader
+ * looks once they want to check something rather than before they have read it.
  */
 export function Band({
   id,
@@ -212,46 +211,29 @@ export function Band({
   className,
 }: BandProps) {
   return (
-    <section
-      id={id}
-      className={cn(
-        'mt-16 grid gap-x-10 gap-y-4 md:grid-cols-[13rem_minmax(0,1fr)]',
-        className,
-      )}
-    >
-      <div className="md:pt-px">
-        {sourceKind === undefined ? null : (
-          <p className="text-muted-foreground font-mono text-[0.6875rem] tracking-[0.11em] uppercase">
-            {sourceKind}
-          </p>
-        )}
-        {source === undefined ? null : (
-          <p className="text-muted-foreground/85 mt-0.5 font-mono text-[0.6875rem] break-words">
-            {source}
-          </p>
-        )}
-      </div>
-      <div className="min-w-0">
-        <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
-          <div className="min-w-0">
-            <h2 className="text-[1.0625rem] leading-snug font-semibold tracking-[-0.015em]">
-              {title}
-            </h2>
-            {lede === undefined ? null : (
-              <p className="text-muted-foreground rich mt-1.5 max-w-[74ch] text-[0.8125rem]">
-                {lede}
-              </p>
-            )}
-          </div>
-          {aside}
+    <section id={id} className={cn('mt-20 first:mt-0', className)}>
+      <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-3">
+        <div className="min-w-0">
+          <h2 className="text-title max-w-[34ch] text-balance">{title}</h2>
+          {lede === undefined ? null : (
+            <p className="text-muted-foreground rich mt-2.5 max-w-[68ch] text-[0.9375rem]">
+              {lede}
+            </p>
+          )}
         </div>
-        <div className="mt-4">{children}</div>
+        <div className="shrink-0 pt-1.5">{aside}</div>
       </div>
+      <div className="mt-7">{children}</div>
+      {sourceKind === undefined && source === undefined ? null : (
+        <p className="text-muted-foreground/80 mt-4 font-mono text-[0.6875rem]">
+          {sourceKind === undefined ? null : <span className="uppercase tracking-[0.09em]">{sourceKind} </span>}
+          {source}
+        </p>
+      )}
     </section>
   );
 }
 
-/** The page's one display heading, plus its lede. Mono, because every headline here is a reading. */
 export function PageHead({
   kicker,
   title,
@@ -264,19 +246,15 @@ export function PageHead({
   aside?: React.ReactNode;
 }) {
   return (
-    <header className="grid gap-x-10 gap-y-5 md:grid-cols-[13rem_minmax(0,1fr)]">
-      <p className="text-muted-foreground font-mono text-[0.6875rem] tracking-[0.11em] uppercase md:pt-2">
+    <header className="mb-4">
+      <p className="text-muted-foreground font-mono text-[0.6875rem] tracking-[0.11em] uppercase">
         {kicker}
       </p>
-      <div className="min-w-0">
-        <h1 className="font-mono text-display max-w-[30ch] text-balance">{title}</h1>
-        {children === undefined ? null : (
-          <div className="text-muted-foreground rich mt-4 max-w-[68ch] text-[0.9375rem] leading-relaxed">
-            {children}
-          </div>
-        )}
-        {aside}
-      </div>
+      <h1 className="text-display mt-5 max-w-[26ch] text-balance">{title}</h1>
+      {children === undefined ? null : (
+        <div className="text-muted-foreground rich text-lede mt-6 max-w-[58ch]">{children}</div>
+      )}
+      {aside}
     </header>
   );
 }

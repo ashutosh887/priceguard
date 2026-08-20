@@ -56,7 +56,7 @@ export function TableHead({ className, ...props }: React.ComponentProps<'th'>) {
     <th
       data-slot="table-head"
       className={cn(
-        'text-muted-foreground px-4 pt-1 pb-2 text-xs font-medium whitespace-nowrap',
+        'text-muted-foreground/80 px-4 pt-1 pb-2.5 text-[0.6875rem] font-medium tracking-[0.07em] uppercase whitespace-nowrap',
         className,
       )}
       {...props}
