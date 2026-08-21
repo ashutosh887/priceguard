@@ -420,6 +420,79 @@ export const CLIENT_SOURCE = String.raw`
     button.addEventListener('click', trigger);
   }
 
+  /* ---- ordering the grid ------------------------------------------------------------------- */
+
+  /* The chips the board rendered for re-ordering its rows, dead in the markup until here. Sorting
+     reads the cells the page already rendered: a price is its digits, the gap is the first number
+     in the verdict column. Nothing is recomputed and no fact is invented. */
+  var sortBar = document.querySelector('[data-sort-bar]');
+  var sortTbody = sortBar ? document.querySelector('table.grid-table tbody') : null;
+  var sortRows = sortTbody
+    ? Array.prototype.slice.call(sortTbody.querySelectorAll('tr'))
+    : [];
+  var sortKey = 'default';
+
+  function digits(text) {
+    var n = Number(String(text).replace(/[^0-9]/g, ''));
+    return isFinite(n) ? n : Infinity;
+  }
+
+  function priceOf(tr, retailer) {
+    var cell = tr.querySelector('[data-retailer="' + retailer + '"]');
+    var p = cell ? cell.querySelector('[data-cell-price]') : null;
+    var t = p && p.textContent ? p.textContent : '';
+    if (t === '' || t.indexOf('no price') !== -1) return Infinity;
+    return digits(t);
+  }
+
+  function gapOf(tr) {
+    var g = tr.querySelector('[data-verdict-gap]');
+    if (!g) return 0;
+    return digits(g.textContent) || 0;
+  }
+
+  function applySort() {
+    if (!sortTbody || !sortBar) return;
+
+    /* Brand order is the order the projection decided, group headers included. */
+    if (sortKey === 'default') {
+      for (var i = 0; i < sortRows.length; i += 1) {
+        sortRows[i].style.display = '';
+        sortTbody.appendChild(sortRows[i]);
+      }
+      return;
+    }
+
+    var skus = [];
+    for (var j = 0; j < sortRows.length; j += 1) {
+      if (sortRows[j].className.indexOf('sku-row') !== -1) skus.push(sortRows[j]);
+      else sortRows[j].style.display = 'none';
+    }
+    skus.sort(function (a, b) {
+      if (sortKey === 'gap') return gapOf(b) - gapOf(a);
+      return priceOf(a, sortKey.slice(6)) - priceOf(b, sortKey.slice(6));
+    });
+    for (var k = 0; k < skus.length; k += 1) sortTbody.appendChild(skus[k]);
+  }
+
+  if (sortBar && sortTbody && sortRows.length > 0) {
+    sortBar.hidden = false;
+    var chips = sortBar.querySelectorAll('[data-sort-key]');
+    for (var c = 0; c < chips.length; c += 1) {
+      chips[c].addEventListener('click', function (event) {
+        var key = event.currentTarget.getAttribute('data-sort-key') || 'default';
+        sortKey = key;
+        for (var d = 0; d < chips.length; d += 1) {
+          chips[d].setAttribute(
+            'aria-pressed',
+            chips[d] === event.currentTarget ? 'true' : 'false',
+          );
+        }
+        applySort();
+      });
+    }
+  }
+
   loadStatus();
 })();
 `.trimStart();

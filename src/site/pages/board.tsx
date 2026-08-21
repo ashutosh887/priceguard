@@ -229,6 +229,7 @@ export function renderBoardPage(view: BoardView, options: BoardPageOptions = {})
           // rewrite them. `POST /api/refresh` returns the two strings already formatted.
           live={options.live === true}
         >
+          {options.live === true ? <SortBar retailers={view.retailers} /> : null}
           <BoardGrid view={view} rows={rows} />
         </Surface>
         <Footnote>
@@ -541,6 +542,39 @@ export interface RepairNote {
 // ---------------------------------------------------------------------------
 // The grid
 // ---------------------------------------------------------------------------
+
+/**
+ * Order chips for the grid.
+ *
+ * Rendered `hidden` on purpose: with the script blocked this is a dead control, so it stays out
+ * of the markup a no-JS visitor sees until the script that operates it is also there. The keys
+ * name facts the page already rendered (a price cell per retailer, the gap column), so the
+ * browser sorts by reading cells rather than by recomputing anything.
+ */
+function SortBar({ retailers }: { retailers: readonly Retailer[] }) {
+  return (
+    <div className="sort-bar" data-sort-bar hidden>
+      <span className="sort-label">Order by</span>
+      <button type="button" className="sort-chip" data-sort-key="default" aria-pressed="true">
+        Brand
+      </button>
+      {retailers.map((retailer) => (
+        <button
+          key={retailer}
+          type="button"
+          className="sort-chip"
+          data-sort-key={`price:${retailer}`}
+          aria-pressed="false"
+        >
+          {RETAILER_LABELS[retailer]}
+        </button>
+      ))}
+      <button type="button" className="sort-chip" data-sort-key="gap" aria-pressed="false">
+        Biggest gap
+      </button>
+    </div>
+  );
+}
 
 /**
  * The grid itself, exported so the overview page can show a few rows of the real board without a

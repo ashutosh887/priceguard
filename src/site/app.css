@@ -506,6 +506,51 @@
   background-image: linear-gradient(hsl(var(--muted) / 0.5), hsl(var(--muted) / 0.5));
 }
 
+/* --- ordering the grid -------------------------------------------------------------------------
+ * Chips above the grid that re-order its rows. Rendered server-side and dead: the markup carries
+ * them `hidden`, and the one script reveals them and makes them work, which is the same contract
+ * the refresh button follows. A visitor with the script blocked gets the brand-ordered grid and
+ * no controls that pretend otherwise. Same visual vocabulary as the capture switch: quiet chip,
+ * and the active one lifts onto the surface ground with an inset accent underline.
+ * ------------------------------------------------------------------------------------------ */
+.sort-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.5rem 0.875rem;
+  background: hsl(var(--surface-bar));
+  box-shadow: inset 0 -1px 0 0 hsl(var(--surface-ring));
+}
+.sort-label {
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: hsl(var(--muted-foreground));
+  margin-right: 0.125rem;
+}
+.sort-chip {
+  border: 0;
+  border-radius: calc(var(--radius) - 3px);
+  padding: 0.25rem 0.625rem;
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: hsl(var(--muted-foreground));
+  background: hsl(var(--muted) / 0.55);
+  cursor: pointer;
+}
+.sort-chip:hover {
+  color: hsl(var(--foreground));
+  background: hsl(var(--muted));
+}
+.sort-chip[aria-pressed='true'] {
+  color: hsl(var(--foreground));
+  background: hsl(var(--surface));
+  box-shadow: 0 0 0 1px hsl(var(--surface-ring)), inset 0 -2px 0 0 hsl(var(--signal));
+}
+
 /* --- the charts ------------------------------------------------------------------------------
  * Dark mode is selected rather than flipped: the light inks sit outside the validator's
  * lightness band against a dark surface, so the chart steps are their own. The pair still lands
