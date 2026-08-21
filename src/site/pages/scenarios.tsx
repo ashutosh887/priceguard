@@ -36,6 +36,37 @@ function anchor(id: string): string {
   return `try-${id}`;
 }
 
+/**
+ * Marks the one tab whose shape is on stage, and recedes the rest.
+ *
+ * CSS cannot walk from a `:target` back up to the link that points at it, so the matching rule
+ * per shape is generated here from the same ids the tab row prints. It is constant for a given
+ * build, ships as plain CSS, and keeps every tab's state expressible without a script.
+ */
+function tabStateStyles(scenarios: readonly Scenario[]): string {
+  const pressed =
+    'opacity:1;color:hsl(var(--background));background:hsl(var(--foreground));box-shadow:none';
+  const perShape = scenarios
+    .map((scenario) => {
+      const id = anchor(scenario.id);
+      return `.scn-scope:has(#${id}:target) .scn-tab[href="#${id}"]{${pressed}}`;
+    })
+    .join('');
+  return [
+    /* The sticky bar would otherwise cover the heading the fragment scrolled to. */
+    '.scn-panel:target{scroll-margin-top:4.5rem}',
+    /* With a panel staged, the other tabs step back; pointing or focusing restores one. */
+    '.scn-scope:has(.scn-panel:target) .scn-tab{opacity:.55}',
+    `.scn-scope:has(.scn-panel:target) .scn-tab:hover,.scn-scope:has(.scn-panel:target) .scn-tab:focus-visible{opacity:1}`,
+    /* Nothing staged yet, first load: the tab for the panel showing by default is pressed. */
+    `.scn-scope:not(:has(.scn-panel:target)) .scn-tab:first-child{${pressed}}`,
+    /* The same half-pixel press every other control on the site answers with. */
+    '.scn-scope .scn-tab:active{transform:translateY(0.5px)}',
+    perShape,
+    /* Joined by newlines: a stray semicolon between rules makes Chrome drop the next one. */
+  ].join('\n');
+}
+
 export function renderScenarios(input: ScenariosPageInput): string {
   const breaks = input.scenarios.filter((scenario) => scenario.breaking);
   const ordinary = input.scenarios.filter((scenario) => !scenario.breaking);
@@ -102,25 +133,31 @@ export function renderScenarios(input: ScenariosPageInput): string {
             </AlertDescription>
           </Alert>
         ) : null}
-        <nav className="scn-tabs flex flex-wrap gap-1.5" aria-label="Failure shapes">
-          {input.scenarios.map((scenario) => (
-            <a
-              key={scenario.id}
-              href={`#${anchor(scenario.id)}`}
-              className={cn(
-                'scn-tab rounded-full px-3 py-1 font-mono text-[0.71875rem]',
-                scenario.breaking ? 'scn-tab-break' : 'scn-tab-ordinary',
-              )}
-            >
-              {scenario.id}
-            </a>
-          ))}
-        </nav>
+        <div className="scn-scope">
+          <style dangerouslySetInnerHTML={{ __html: tabStateStyles(input.scenarios) }} />
+          <p className="text-muted-foreground mb-3 text-[0.8125rem]">
+            Click any shape to see its four verdicts below.
+          </p>
+          <nav className="scn-tabs flex flex-wrap gap-1.5" aria-label="Failure shapes">
+            {input.scenarios.map((scenario) => (
+              <a
+                key={scenario.id}
+                href={`#${anchor(scenario.id)}`}
+                className={cn(
+                  'scn-tab rounded-full px-3 py-1 font-mono text-[0.71875rem]',
+                  scenario.breaking ? 'scn-tab-break' : 'scn-tab-ordinary',
+                )}
+              >
+                {scenario.id}
+              </a>
+            ))}
+          </nav>
 
-        <div className="scn mt-7">
-          {input.scenarios.map((scenario) => (
-            <Panel key={scenario.id} scenario={scenario} command={input.command} />
-          ))}
+          <div className="scn mt-7">
+            {input.scenarios.map((scenario) => (
+              <Panel key={scenario.id} scenario={scenario} command={input.command} />
+            ))}
+          </div>
         </div>
       </Band>
     </>,
