@@ -1,0 +1,21 @@
+# Seeds for the dice collector. One URL per line, first URL generates the template.
+# Curated head: verified in docs/notes/vertical-two-recognisable.md (19 Aug 2026).
+# Tail: harvested from the listing endpoint that note names, re-verified 22 Aug 2026 (HTTP 200 + JobPosting JSON-LD, raw HTML).
+https://www.dice.com/job-detail/01c29728-416e-4dba-b373-27d1b4515289
+https://www.dice.com/job-detail/1923b2f6-3171-4d33-a785-f50285a54e75
+https://www.dice.com/job-detail/05d5df0a-d8e9-4a43-9b98-6dbc32a4aeaf
+https://www.dice.com/job-detail/17fcce8d-df3d-4868-9e8d-a7077eacdcf4
+https://www.dice.com/job-detail/226f7584-cc06-4140-b6b6-6a8edd37e8fd
+https://www.dice.com/job-detail/1d081ebe-f695-40ea-b09f-aa8764418d54
+https://www.dice.com/job-detail/07cd8267-69d8-4479-8249-fda4298ceffa
+https://www.dice.com/job-detail/0a601145-c4d0-4c1b-8aec-995243d4e63f
+https://www.dice.com/job-detail/0ee50a3a-db4b-4bf0-8d83-94d3907d7c27
+https://www.dice.com/job-detail/0f5df533-2663-4025-8b8a-9800ca9a4644
+https://www.dice.com/job-detail/121aeb5e-b7ee-4596-ad92-3915271303d8
+https://www.dice.com/job-detail/1f8609de-0d75-4d4c-b57c-44889e6f55e4
+https://www.dice.com/job-detail/29884bf2-efdd-4663-bed9-a7e46d5c3a2a
+https://www.dice.com/job-detail/36a51eb5-9625-4b45-8f3f-4460ccca616b
+https://www.dice.com/job-detail/3cb20ae2-c648-422c-9b7b-8adec2e2c03c
+https://www.dice.com/job-detail/405692e7-1cb0-498e-930e-bc6980c527a0
+https://www.dice.com/job-detail/5bbf8a4a-195e-45fc-a448-ed9b78dfe4ac
+https://www.dice.com/job-detail/60ed856e-f2a3-4fed-a240-40b3c4eb0189

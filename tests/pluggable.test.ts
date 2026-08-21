@@ -19,7 +19,7 @@ import { createDriftWatcher } from '../src/watch/drift-watcher.js';
 
 const CLOCK = (): Date => new Date('2026-08-19T02:14:00.000Z');
 
-function posting(board: string, n: number, overrides: Partial<JobRow> = {}): JobRow {
+function posting(board: JobRow['board'], n: number, overrides: Partial<JobRow> = {}): JobRow {
   return {
     jobKey: `${board}-${n}`,
     board,
@@ -28,7 +28,10 @@ function posting(board: string, n: number, overrides: Partial<JobRow> = {}): Job
     company: 'Acme',
     locality: 'Bengaluru',
     employmentType: 'FULL_TIME',
-    salaryMonthlyMin: 180000,
+    postedAt: '2026-08-01',
+    salaryMin: 180000,
+    salaryMax: 220000,
+    salaryUnit: 'YEAR',
     validThrough: '2026-10-01',
     ...overrides,
   };
@@ -37,7 +40,7 @@ function posting(board: string, n: number, overrides: Partial<JobRow> = {}): Job
 /** A night with `perBoard` postings from each of the three boards. */
 function night(id: string, perBoard: number, overrides: Partial<JobRow> = {}): Snapshot<JobRow> {
   const rows = JOB_BOARD_SCHEMA.groups.flatMap((board) =>
-    Array.from({ length: perBoard }, (_, i) => posting(board, i, overrides)),
+    Array.from({ length: perBoard }, (_, i) => posting(board as JobRow['board'], i, overrides)),
   );
   return {
     snapshotId: id,
@@ -61,10 +64,12 @@ describe('a second domain through the unmodified drift watcher', () => {
     const baseline = jobBaseline();
 
     expect(baseline.rowCount.mean).toBe(30);
-    expect(baseline.rowCountByGroup['apna']?.mean).toBe(10);
-    // Every declared field gets a rate, and none of them is a price.
+    expect(baseline.rowCountByGroup['wellfound']?.mean).toBe(10);
+    // Every declared field gets a rate, and none of them is a price. `validThrough` and
+    // `salaryUnit` are deliberately absent: structurally null on one whole board each
+    // (Wellfound and Dice respectively), so measuring either would fire forever.
     expect(Object.keys(baseline.nullRate).sort()).toEqual(
-      ['company', 'employmentType', 'locality', 'salaryMonthlyMin', 'title', 'validThrough'],
+      ['company', 'employmentType', 'locality', 'postedAt', 'salaryMin', 'title'],
     );
   });
 
@@ -77,17 +82,17 @@ describe('a second domain through the unmodified drift watcher', () => {
 
   it('fires when one board goes dark, and names it in that domain the words', () => {
     const broken = night('17', 10);
-    broken.rows = broken.rows.filter((row) => row.board !== 'apna');
+    broken.rows = broken.rows.filter((row) => row.board !== 'wellfound');
 
     const verdict = watcher.evaluate(broken, jobBaseline());
 
     expect(verdict.fired).toBe(true);
     const reasons = verdict.reasons.join(' ');
-    expect(reasons).toContain('apna returned 0 rows');
+    expect(reasons).toContain('wellfound returned 0 rows');
     // The consequence sentence comes from the schema, not from a literal in the watcher.
     expect(reasons).toContain('that board contributes nothing to the shortlist');
     expect(reasons).not.toContain('column on the board is blank');
-    expect(verdict.evidence['boardRowCount.apna']).toBe(0);
+    expect(verdict.evidence['boardRowCount.wellfound']).toBe(0);
   });
 
   it('fires when a field stops extracting while the rows keep arriving', () => {
@@ -97,12 +102,16 @@ describe('a second domain through the unmodified drift watcher', () => {
     expect(verdict.reasons.join(' ')).toContain('company null on 30/30 rows');
   });
 
-  it('stays quiet when the semantically optional field goes null across the catalogue', () => {
-    // Most Indian postings do not publish a salary. A null rate over `salaryMonthlyMin`
-    // measures employer disclosure habits, never extraction health, the same argument
+  it('stays quiet when the semantically optional fields go null across the catalogue', () => {
+    // Employers omit pay on 10 of 72 postings sampled across these boards, and remote roles
+    // legitimately have no city (12 of those 15 locality-nulls carry TELECOMMUTE). A null
+    // rate over either measures disclosure habits, never extraction health, the same argument
     // `listPrice` forced on the price board, now carried by the schema rather than by a
     // constant the watcher imports.
-    const verdict = watcher.evaluate(night('17', 10, { salaryMonthlyMin: null }), jobBaseline());
+    const verdict = watcher.evaluate(
+      night('17', 10, { salaryMin: null, locality: null }),
+      jobBaseline(),
+    );
 
     expect(verdict.fired).toBe(false);
     expect(verdict.reasons).toEqual([]);

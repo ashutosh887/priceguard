@@ -1,0 +1,21 @@
+# Seeds for the builtin collector. One URL per line, first URL generates the template.
+# Curated head: verified in docs/notes/vertical-two-recognisable.md (19 Aug 2026).
+# Tail: harvested from the listing endpoint that note names, re-verified 22 Aug 2026 (HTTP 200 + JobPosting JSON-LD, raw HTML).
+https://builtin.com/job/autonomy-and-remote-control-product-manager/9556416
+https://builtin.com/job/autonomy-software-engineer/9297188
+https://builtin.com/job/billing-analytics-software-engineer/9112107
+https://builtin.com/job/data-analytics-partner-people-analytics/10735677
+https://builtin.com/job/compliance-product-manager-vice-president/10729934
+https://builtin.com/job/data-engineer-iii-python-aws-sql/10441846
+https://builtin.com/job/forward-deployed-software-engineer/10361412
+https://builtin.com/job/associate-software-engineer-java-distributed-systems-and-databases/10692123
+https://builtin.com/job/back-end-software-engineer-java-spring-webflux/9336054
+https://builtin.com/job/cmas-software-engineer-iii/10461504
+https://builtin.com/job/director-software-engineer-global-payment-network/10625156
+https://builtin.com/job/lead-java-software-engineer/10792794
+https://builtin.com/job/lead-java-software-engineer/10792934
+https://builtin.com/job/lead-java-software-engineer/10793048
+https://builtin.com/job/senior-java-software-engineer/10433515
+https://builtin.com/job/senior-java-software-engineer/10433604
+https://builtin.com/job/software-engineer-3-networking-observability/10792631
+https://builtin.com/job/software-engineer-3-sensor-platform-api-remote/10793330

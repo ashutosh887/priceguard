@@ -148,7 +148,7 @@ describe('schemas/price-board.json against the hard-coded PRICE_BOARD_SCHEMA', (
 });
 
 describe('schemas/job-board.json against the hard-coded JOB_BOARD_SCHEMA', () => {
-  function posting(board: string, n: number, overrides: Partial<JobRow> = {}): JobRow {
+  function posting(board: JobRow['board'], n: number, overrides: Partial<JobRow> = {}): JobRow {
     return {
       jobKey: `${board}-${n}`,
       board,
@@ -157,7 +157,10 @@ describe('schemas/job-board.json against the hard-coded JOB_BOARD_SCHEMA', () =>
       company: 'Acme',
       locality: 'Bengaluru',
       employmentType: 'FULL_TIME',
-      salaryMonthlyMin: 180000,
+      postedAt: '2026-08-01',
+      salaryMin: 180000,
+      salaryMax: 220000,
+      salaryUnit: 'YEAR',
       validThrough: '2026-10-01',
       ...overrides,
     };
@@ -170,7 +173,7 @@ describe('schemas/job-board.json against the hard-coded JOB_BOARD_SCHEMA', () =>
       capturedAt: `2026-08-${id.padStart(2, '0')}T02:00:00.000Z`,
       status: 'ready',
       rows: JOB_BOARD_SCHEMA.groups.flatMap((board) =>
-        Array.from({ length: perBoard }, (_, i) => posting(board, i, overrides)),
+        Array.from({ length: perBoard }, (_, i) => posting(board as JobRow['board'], i, overrides)),
       ),
       job: { pageLoads: null, errorCode: null, errorMessage: null },
     };
@@ -180,19 +183,22 @@ describe('schemas/job-board.json against the hard-coded JOB_BOARD_SCHEMA', () =>
 
   /**
    * The cases that actually separate two schemas: a board going dark (the group key), a field
-   * that stopped extracting (the projection), and the semantically optional field going null
+   * that stopped extracting (the projection), and the semantically optional fields going null
    * across the catalogue (the one list a null count cannot infer for itself).
    */
   const cases: { label: string; snapshot: Snapshot<JobRow> }[] = [
     { label: 'an ordinary night', snapshot: night('17', 10) },
     { label: 'a field that stopped extracting', snapshot: night('17', 10, { company: null }) },
-    { label: 'the optional field gone', snapshot: night('17', 10, { salaryMonthlyMin: null }) },
+    {
+      label: 'the optional fields gone',
+      snapshot: night('17', 10, { salaryMin: null, locality: null }),
+    },
     { label: 'nothing at all', snapshot: night('17', 0) },
     {
       label: 'one board dark',
       snapshot: {
         ...night('17', 10),
-        rows: night('17', 10).rows.filter((row) => row.board !== 'apna'),
+        rows: night('17', 10).rows.filter((row) => row.board !== 'wellfound'),
       },
     },
   ];

@@ -36,49 +36,80 @@ export const PRICE_BOARD_SCHEMA: DriftSchema<ProductRow> = {
   }),
 };
 
+/** The three global tech boards on the second board. All three verified server-rendered, 19 Aug 2026. */
+export type JobBoard = 'dice' | 'builtin' | 'wellfound';
+
 /**
- * Job postings across three Indian boards, the second vertical, and the test of whether the
- * seam above is real.
- *
- * Nothing in `src/watch/` mentions this schema, and nothing in it had to change for this schema
- * to exist. That is the claim `tests/watch.test.ts` checks rather than asserts in prose.
+ * One PDP extraction: a single posting on a single board.
  *
  * The vocabulary shares no field with the price board: no price, no currency, no stock. What it
- * does share is the *shape* of the problem. A grouping dimension whose column can go blank, and
- * a field whose absence is information rather than breakage.
+ * shares is the *shape* of the problem, a grouping dimension whose column can go blank and
+ * fields whose absence is information rather than breakage, which is what makes it the test of
+ * whether the seam above is real.
+ *
+ * Salary is stored **verbatim from the source, never normalised**, because normalisation is
+ * where the price board's own 100x bug lived. Dice publishes `baseSalary.value` with no
+ * `unitText` at all and puts `30` (hour) and `181000` (year) in the same path, an 8080x spread
+ * measured across 24 pages in `docs/notes/vertical-two-recognisable.md`; a field called
+ * `salaryMonthlyMin` would have to guess, and the guess is exactly the bug this repo exists to
+ * catch. Hence `salaryMin`/`salaryMax`/`salaryUnit`, kept apart.
  */
 export interface JobRow {
   /** Key we assign, shared across boards so the same role can be compared. */
   jobKey: string;
-  board: string;
+  board: JobBoard;
   url: string;
   title: string | null;
+  /** `hiringOrganization.name`. Present on 72 / 72 pages sampled. */
   company: string | null;
-  locality: string | null;
-  employmentType: string | null;
   /**
-   * Monthly minimum salary, normalised. `null` where the employer declined to publish one,
-   * which is most postings, and is the reason this field is semantically optional.
+   * `jobLocation.address.addressLocality`.
+   * `null` on 20.8% of postings because the role is remote, not because extraction failed.
    */
-  salaryMonthlyMin: number | null;
-  /** When the posting stops being valid. Lets a stale repeat be caught with no history at all. */
+  locality: string | null;
+  /** FULL_TIME / PART_TIME / CONTRACTOR / INTERN. Present on 72 / 72 pages sampled. */
+  employmentType: string | null;
+  /** `datePosted`, ISO 8601. Built In re-stamps it daily, so its value carries nothing; its presence still does. */
+  postedAt: string | null;
+  /**
+   * Advertised floor pay, verbatim. `null` means the employer declined to disclose, an ordinary
+   * Tuesday on every one of these boards (10 / 72 sampled), never evidence of a broken selector.
+   */
+  salaryMin: number | null;
+  /** Advertised ceiling pay, verbatim, where the board publishes a range. */
+  salaryMax: number | null;
+  /**
+   * `baseSalary.value.unitText` where the board publishes one. `null` on every Dice row, which
+   * is structural, not breakage, and beside a non-null `salaryMin` is the whole 8080x story in
+   * two columns. Built In has published `$140000/HOUR` on a live page; copied verbatim here,
+   * disputed by the plausibility layer, never silently converted.
+   */
+  salaryUnit: string | null;
+  /**
+   * `validThrough`, ISO 8601, when the posting stops being valid. Structurally absent on
+   * Wellfound (0 / 24), so it is deliberately **not** in the measured fields below: a field
+   * that is 100% null on one group and 0% on the others is per-board structure, and measuring
+   * it would fire permanently on one column.
+   */
   validThrough: string | null;
 }
 
+// TODO(vertical-two): `validThrough < capturedAt` closes stale-repeat outright for the two boards
+// that carry it; it needs a fifth watcher reading row-level expiry, not a tweak to these four.
+
 /**
- * `salaryMonthlyMin` plays exactly the role `listPrice` plays on the price board: absent as
- * information, not as failure. Indian job boards encode "employer declined to say" three
- * different ways, omitted entirely, a literal "Not Disclosed" string, or a zero, so a null
- * rate over it measures employer disclosure habits, never extraction health. Measuring it would
- * produce a confident nightly alert about nothing, which is the single failure mode that makes
- * a detector worse than the status polling it replaces.
+ * `salaryMin` plays exactly the role `listPrice` plays on the price board, and `locality` earns
+ * its optional slot by corroboration: 12 of the 15 locality-null postings sampled carry
+ * `jobLocationType: TELECOMMUTE`, so a null there means "remote", not "broken". A null rate
+ * over either measures employer disclosure habits, never extraction health. The cost is stated
+ * rather than hidden: if a salary selector genuinely breaks, nothing here notices.
  */
 export const JOB_BOARD_SCHEMA: DriftSchema<JobRow> = {
   name: 'job-board',
   groupLabel: 'board',
-  groups: ['cutshort', 'shine', 'apna'],
-  fields: ['title', 'company', 'locality', 'employmentType', 'salaryMonthlyMin', 'validThrough'],
-  optionalFields: ['salaryMonthlyMin'],
+  groups: ['dice', 'builtin', 'wellfound'],
+  fields: ['title', 'company', 'locality', 'employmentType', 'postedAt', 'salaryMin'],
+  optionalFields: ['locality', 'salaryMin'],
   blankGroupConsequence: 'that board contributes nothing to the shortlist',
   project: (row: JobRow): MeasuredRow => ({
     group: row.board,
@@ -87,8 +118,8 @@ export const JOB_BOARD_SCHEMA: DriftSchema<JobRow> = {
       company: row.company,
       locality: row.locality,
       employmentType: row.employmentType,
-      salaryMonthlyMin: row.salaryMonthlyMin,
-      validThrough: row.validThrough,
+      postedAt: row.postedAt,
+      salaryMin: row.salaryMin,
     },
   }),
 };

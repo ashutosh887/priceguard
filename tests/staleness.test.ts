@@ -332,13 +332,16 @@ describe('the measure itself', () => {
 describe('the same rule on a second domain', () => {
   const jobRow = (index: number): JobRow => ({
     jobKey: `job-${index}`,
-    board: (JOB_BOARD_SCHEMA.groups[index % JOB_BOARD_SCHEMA.groups.length] ?? 'apna') as string,
+    board: (JOB_BOARD_SCHEMA.groups[index % JOB_BOARD_SCHEMA.groups.length] ?? 'wellfound') as JobRow['board'],
     url: `https://example.test/j/${index}`,
     title: `Backend Engineer ${index}`,
     company: `Company ${index}`,
     locality: 'Bengaluru',
     employmentType: 'FULL_TIME',
-    salaryMonthlyMin: index % 3 === 0 ? null : 120_000 + index * 1_000,
+    postedAt: '2026-08-01',
+    salaryMin: index % 3 === 0 ? null : 120_000 + index * 1_000,
+    salaryMax: null,
+    salaryUnit: index % 3 === 0 ? null : 'YEAR',
     validThrough: '2026-09-30',
   });
 
@@ -364,7 +367,10 @@ describe('the same rule on a second domain', () => {
     const moved = structuredClone(prior.rows);
     const first = moved[0];
     if (first === undefined) throw new Error('fixture has no rows');
-    first.validThrough = '2026-10-31';
+    // One real value movement must break the repeat. The field has to be one the schema
+    // declares: `validThrough` was dropped from JOB_BOARD_SCHEMA's measured fields because it
+    // is structurally null on Wellfound, so a change to it alone cannot count as movement.
+    first.salaryMin = (first.salaryMin ?? 120_000) + 1;
     expect(watcherFor(prior).evaluate(jobs({ rows: moved }), null).fired).toBe(false);
   });
 });

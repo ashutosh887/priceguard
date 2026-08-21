@@ -22,18 +22,20 @@ expression language, on purpose. A program in a config file is a program nobody 
 npm run watch:once -- --schema schemas/job-board.json
 ```
 
-It names the schema on screen, `grouping by board over 3 groups`, measuring five fields, with
-`salaryMonthlyMin` listed as absent-as-information and not measured. On a fresh clone there is
-no real store on disk, so it falls back to the committed SYNTHETIC corpus and says so in a
-banner before any number.
+It names the schema on screen, `grouping by board over 3 groups`, measuring four fields, with
+`locality` and `salaryMin` listed as absent-as-information and not measured. On a fresh clone
+there is no real store on disk, so it falls back to the committed SYNTHETIC corpus and says so
+in a banner before any number.
 
 ## Why `optionalFields` exists
 
 A struck-through MRP only exists while a SKU is discounted, so `listPrice` is legitimately
 null on most rows some days and broken-null on others, and no threshold separates those. The
-rule is switched off for that field rather than tuned. `salaryMonthlyMin` plays the same part
-on the job board. The cost is stated rather than hidden. If the `listPrice` selector genuinely
-breaks, nothing here notices.
+rule is switched off for that field rather than tuned. On the job board two fields earn the
+same exemption by measurement: employers omit pay on 10 of 72 postings sampled (`salaryMin`),
+and remote roles have no city, corroborated by a `TELECOMMUTE` location type on 12 of the 15
+locality-null rows (`locality`). The cost is stated rather than hidden. If a selector for one
+of these genuinely breaks, nothing here notices.
 
 ## What it does not prove
 

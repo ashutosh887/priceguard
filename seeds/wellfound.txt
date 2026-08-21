@@ -1,0 +1,21 @@
+# Seeds for the wellfound collector. One URL per line, first URL generates the template.
+# Curated head: verified in docs/notes/vertical-two-recognisable.md (19 Aug 2026).
+# Tail: harvested from the listing endpoint that note names, re-verified 22 Aug 2026 (HTTP 200 + JobPosting JSON-LD, raw HTML).
+https://wellfound.com/jobs/1304789-senior-software-engineer
+https://wellfound.com/jobs/1593220-data-scientist
+https://wellfound.com/jobs/2453713-2-senior-product-manager
+https://wellfound.com/jobs/2513946-principal-software-engineer
+https://wellfound.com/jobs/1985731-software-engineer
+https://wellfound.com/jobs/1285438-data-scientist
+https://wellfound.com/jobs/3188951-software-engineer
+https://wellfound.com/jobs/3208453-2-software-engineer-integrations
+https://wellfound.com/jobs/3317746-software-engineer
+https://wellfound.com/jobs/3517129-senior-software-engineer-mobile
+https://wellfound.com/jobs/3685218-senior-software-engineer
+https://wellfound.com/jobs/3895480-software-engineer
+https://wellfound.com/jobs/3933982-applied-ai-engineer
+https://wellfound.com/jobs/3933989-staff-software-engineer
+https://wellfound.com/jobs/3995229-senior-software-engineer
+https://wellfound.com/jobs/4131392-senior-software-engineer-care-delivery
+https://wellfound.com/jobs/4171890-lead-software-engineer
+https://wellfound.com/jobs/4185263-staff-software-engineer
