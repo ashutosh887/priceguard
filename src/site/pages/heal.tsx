@@ -148,9 +148,9 @@ function Switcher({ view }: { view: HealView }) {
         </div>
 
         <div className="mt-5">
-          <span className="text-muted-foreground mb-3 block font-mono text-[0.6875rem] tracking-[0.11em] uppercase">
+          <h3 className="text-muted-foreground mb-3 block font-mono text-[0.6875rem] font-normal tracking-[0.11em] uppercase">
             Health signals · unchanged by the switch
-          </span>
+          </h3>
           <div className="grid gap-4 sm:grid-cols-3">
             <Signal label="Job status" value="ready" />
             <Signal
@@ -173,9 +173,9 @@ function Switcher({ view }: { view: HealView }) {
 
           <div className="mt-6">
             <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-              <span className="text-muted-foreground font-mono text-[0.6875rem] tracking-[0.11em] uppercase">
+              <h3 className="text-muted-foreground font-mono text-[0.6875rem] font-normal tracking-[0.11em] uppercase">
                 All {view.rows.length} rows · joined on the product URL
-              </span>
+              </h3>
               <span className="text-[0.8125rem]">
                 <span data-when={BEFORE}>
                   <Badge variant="broken">
@@ -215,7 +215,7 @@ function Switcher({ view }: { view: HealView }) {
   );
 }
 
-/** A label and a reading. Neither is a sentence, so neither is a paragraph. */
+/** A label and a reading. */
 function Signal({
   label,
   value,
@@ -418,16 +418,11 @@ function clock(iso: string): string {
 }
 
 /**
- * One line out of the ledger, and deliberately not the ledger.
+ * One line out of the ledger, and deliberately not the ledger: a table of our own run history is
+ * named twice on the do-not-build list, so what survives is the single number each event is about.
  *
- * The first version of this was a table of every night watched and every heal run. Arena's
- * DO-NOT-BUILD list names that twice: "run history, saved sessions or a past-results list. It is
- * the system looking at itself", and "an analytics dashboard of the system's own internals". Both
- * are right, and I built it anyway. A table of our own events is one layer below the artifact.
- *
- * What survives is the single number the event is actually about. Bright Data deletes batch results
- * after 16 days and judging runs into September, so the record of what was repaired outlives the
- * platform only because MongoDB holds it. And across every heal in that record, the collector id is
+ * Bright Data deletes batch results after 16 days and judging runs into September, so this record
+ * outlives the platform only because MongoDB holds it. Across every heal in it, the collector id is
  * unchanged, which is the difference between a repair and a rebuild.
  */
 function Ledger({ ledger }: { ledger: LedgerView }) {

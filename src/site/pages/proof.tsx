@@ -10,10 +10,9 @@
  * works and nothing more. Blocks are never merged: a signal registered later must not quietly
  * improve an earlier claim, so each carries its own denominators.
  *
- * The synthetic warning used to be a page-level band above the topbar, which put "these numbers
- * are not measured evidence" above the real archived-Croma number it does not describe. It is now
- * attached to the staged tables it is about, and it is the loudest thing on the page in the only
- * place where being loud is correct.
+ * The synthetic warning is attached to the staged tables it describes, never to the page as a
+ * whole: a page-level banner would sit above the real archived-Croma number it does not describe.
+ * It is the loudest thing on the page in the only place where being loud is correct.
  */
 
 import type * as React from 'react';
@@ -188,8 +187,7 @@ export function renderProof(input: ProofPageInput): string {
 /**
  * The one loud element on the page, sitting on the tables it describes.
  *
- * `role="alert"` comes from `Alert variant="loud"`. It stays disqualifyingly explicit, the
- * complaint it answers was about where it sat, not about what it said.
+ * `role="alert"` comes from `Alert variant="loud"`.
  */
 function SyntheticWarning({ blocks }: { blocks: readonly ProofBlock[] }) {
   const collectors = [...new Set(blocks.flatMap((block) => block.report.baseCollectorIds))].join(', ');
@@ -352,8 +350,8 @@ function timelineLanes(real: RealCorpusInput): TimelineLane[] {
 /**
  * One baseline policy's score, with the two facts that make it comparable to the other.
  *
- * The two cards used to carry a red and a green rail, which said "this one is the bad policy" in
- * furniture. The fractions inside already say it in the only place a reader checks.
+ * No coloured rail on these cards: a rail would stamp "the good policy"/"the bad policy" in
+ * furniture, and the fractions already carry the verdict in the only place a reader checks.
  */
 function Policy({
   title,
@@ -473,12 +471,9 @@ function ScoreLine({ label, children }: { label: string; children: React.ReactNo
 }
 
 /**
- * Every watcher's two halves, as one small table.
- *
- * This was a grid of cards, up to four of them per block, three blocks to the page, which is
- * where ten of `/proof`'s cards came from. A card is supposed to mark one thing; four cards holding
- * the same two statistics are a table that has been taken apart. So it is a table, the claim is
- * named in a badge rather than in a coloured rail, and the ink is on the fractions.
+ * Every watcher's two halves, as one small table rather than a card per watcher: a card marks one
+ * thing, and four of them holding the same two statistics are a table taken apart. The claim is
+ * named in a badge, never a coloured rail, and the ink stays on the fractions.
  */
 function Scoreboard({ block }: { block: ProofBlock }) {
   return (
@@ -546,9 +541,8 @@ function caughtVerdict(score: WatcherScore, claim: string): Verdict {
 /**
  * Every condition, with its score, and what it models tucked into a disclosure.
  *
- * The description used to sit on the row and made a thirteen-row table read like a page of prose.
- * It is still there, still exact, one keystroke away, and the table is now scannable. The rounded
- * card that used to box it in is gone: a table already has edges.
+ * The descriptions stay exact but sit one click down, so a thirteen-row table reads as a table.
+ * There is no card around it either: a table already has edges.
  */
 function ConditionTable({
   block,
@@ -705,7 +699,7 @@ function TotalsRow({
 /**
  * The misses, named, and read off the table rather than asserted beside it.
  *
- * Two railed cards became a list. The red on `0/N caught` is the datum; the box around it was not.
+ * The red on `0/N caught` is the datum; there is deliberately no card around it.
  */
 function BlindSpots({ block }: { block: ProofBlock }) {
   const missed = block.report.byMutation.filter(

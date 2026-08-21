@@ -8,7 +8,7 @@
  * spending somebody's credits to decorate a web page.
  */
 
-import { ansiToHtml } from '../ansi.js';
+import { ansiToHtml, stripAnsi } from '../ansi.js';
 import { Alert, AlertDescription, AlertTitle } from '../ui/index.js';
 import { Band, Footnote, PageHead, renderPage, Rich, Terminal } from '../shell.js';
 
@@ -31,12 +31,8 @@ export interface CommandDoc {
    */
   exits?: string | undefined;
   /**
-   * Open on load. Nothing sets it any more.
-   *
-   * `watch:once --break rows-halved` used to open, on the argument that a first-time reader should
-   * see one command running. It is 439 words of output above the rest of the page, and the page is
-   * a list of commands to scan, so every transcript is now closed and the reader opens the one they
-   * came for. Kept because a page with a single command on it would be right to open it.
+   * Open on load. Nothing sets it: every transcript stays closed so the page reads as a list to
+   * scan, and a page carrying a single command would be right to open it.
    */
   open?: boolean | undefined;
 }
@@ -106,6 +102,27 @@ export function renderCli(input: CliPageInput): string {
   );
 }
 
+/**
+ * The summary line a closed transcript needs to earn the click.
+ *
+ * A bare "captured output" says nothing about what opening costs or shows, so for those notes the
+ * specifics are read off the transcript itself: how many checks it reports, and how many lines it
+ * runs. Derived at render time, so a recaptured transcript can never leave the summary stale.
+ */
+function summaryNote(doc: CommandDoc): string {
+  if (doc.note !== 'captured output') return doc.note;
+  const lines = stripAnsi(doc.transcript)
+    .split('\n')
+    .filter((line) => line.trim() !== '');
+  const passes = lines.filter((line) => /^pass\b/.test(line.trim())).length;
+  const warnings = lines.filter((line) => /^warn\b/.test(line.trim())).length;
+  const parts = [
+    passes + warnings > 0 ? `${passes} of ${passes + warnings} checks pass` : null,
+    `${lines.length} ${lines.length === 1 ? 'line' : 'lines'}`,
+  ];
+  return ['captured output', ...parts.filter((part) => part !== null)].join(' · ');
+}
+
 function Command({ doc }: { doc: CommandDoc }) {
   return (
     <article>
@@ -116,7 +133,7 @@ function Command({ doc }: { doc: CommandDoc }) {
       />
       <Terminal
         command={doc.command}
-        note={doc.note}
+        note={summaryNote(doc)}
         html={ansiToHtml(doc.transcript)}
         open={doc.open}
       />
@@ -125,7 +142,7 @@ function Command({ doc }: { doc: CommandDoc }) {
   );
 }
 
-/** The precondition worth stating once, rather than under every credit-spending command. */
+/** Rendered once per group whose commands can spend credits, never under each command. */
 function CreditsNote() {
   return (
     <Alert className="mb-5">
