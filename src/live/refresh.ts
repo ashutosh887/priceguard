@@ -272,7 +272,7 @@ function done(input: {
     collectors: input.collectors,
     newestCapturedAt: view.latestCapturedAt,
     skus: view.rows.length,
-    pricesConfirmed: view.totals.fresh,
+    pricesConfirmed: view.totals.reconfirmed,
     pricesTotal: view.totals.cells,
     changedCells: changed,
     nextRefreshAllowedAt: input.nextRefreshAllowedAt,
@@ -325,15 +325,15 @@ export function patchOf(view: BoardView): BoardPatch {
       },
       {
         key: 'confirmed',
-        value: `${view.totals.fresh}`,
+        value: `${view.totals.reconfirmed}`,
         unit: `of ${view.totals.cells} prices`,
         verdict: 'none',
       },
       {
-        key: 'stale',
-        value: `${view.totals.stale}`,
+        key: 'moved',
+        value: `${view.totals.moved}`,
         unit: 'prices',
-        verdict: view.totals.stale > 0 ? 'quiet' : 'none',
+        verdict: 'none',
       },
       {
         key: 'never-priced',

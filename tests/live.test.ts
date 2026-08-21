@@ -146,7 +146,7 @@ describe('POST /api/refresh with no archive configured', () => {
       'gap-rows',
       'widest-gap',
       'confirmed',
-      'stale',
+      'moved',
       'never-priced',
       'untracked',
     ]);

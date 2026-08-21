@@ -108,6 +108,18 @@ export interface BoardTotals {
   cells: number;
   fresh: number;
   stale: number;
+  /**
+   * Priced cells whose price is the retailer's own latest word, whatever its age.
+   *
+   * `fresh` folds two unrelated facts together: "this is the shop's current number" and
+   * "that number is young". Only the second decays overnight, so on a board whose captures
+   * are a day old `fresh` reads 0 of 63 and a healthy board tells every visitor it is broken.
+   * `reconfirmed` keeps the first fact separately, because it is the one that says whether
+   * extraction worked.
+   */
+  reconfirmed: number;
+  /** Priced cells whose value differs from the capture before it. Ordinary motion, counted once. */
+  moved: number;
   /** Tracked cells nothing in the window ever priced. The blank worth investigating. */
   neverConfirmed: number;
   /** Cells no capture ever carried a URL for. Not in the basket, not a failure. */

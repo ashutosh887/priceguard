@@ -437,6 +437,10 @@ function totalsFor(rows: readonly BoardRow[]): BoardTotals {
     cells: cells.length,
     fresh: cells.filter((cell) => cell.state === 'fresh').length,
     stale: cells.filter((cell) => cell.state === 'stale').length,
+    reconfirmed: cells.filter(
+      (cell) => cell.state !== 'missing' && cell.staleReason !== 'unconfirmed-in-latest-run',
+    ).length,
+    moved: cells.filter((cell) => cell.changed).length,
     neverConfirmed: cells.filter((cell) => cell.state === 'missing' && cell.tracked).length,
     untracked: cells.filter((cell) => !cell.tracked).length,
     undercutRows: rows.filter((row) => row.undercut).length,

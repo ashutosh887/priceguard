@@ -491,7 +491,10 @@ describe('the board page', () => {
   });
 
   it("labels the counters in a buyer's words", () => {
-    expect(html).toContain('Confirmed by the last run');
+    // "Current on each shop's page", not "confirmed by the last run": the old label counted
+    // freshness, so a one-day-old board printed 0 of 63 and told a healthy extraction it failed.
+    expect(html).toContain('Current on each shop’s page');
+    expect(html).toContain('Moved since the night before');
     expect(html).toContain('Not sold at that shop');
     expect(html).not.toContain('not in the basket');
     expect(html).not.toContain('Never confirmed');

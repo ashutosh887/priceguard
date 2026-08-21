@@ -159,7 +159,7 @@ function TheBoard({ input }: { input: LandingInput }) {
       {board.synthetic ? <SyntheticWarning view={board} /> : null}
       <Surface
         path={`${board.rows.length} laptop SKUs · three Indian retailers`}
-        meta={`${board.totals.fresh} of ${board.totals.cells} prices confirmed by the last run`}
+        meta={`${board.totals.reconfirmed} of ${board.totals.cells} prices current on each shop’s page`}
       >
         <BoardPreview view={board} count={input.previewRows} />
       </Surface>

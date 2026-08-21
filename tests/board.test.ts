@@ -456,6 +456,8 @@ describe('projectBoard totals', () => {
       cells: 6,
       fresh: 2,
       stale: 1,
+      reconfirmed: 2,
+      moved: 0,
       neverConfirmed: 1,
       untracked: 2,
       undercutRows: 1,

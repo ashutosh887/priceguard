@@ -373,8 +373,8 @@ export const CLIENT_SOURCE = String.raw`
       var lines =
         'Recomputed at ' + new Date(body.refreshedAt).toUTCString() + ' from ' + read + ': ' +
         body.skus + ' SKUs, ' + body.pricesConfirmed + ' of ' + body.pricesTotal +
-        ' prices confirmed by the last run, ' + body.changedCells +
-        ' moved since the capture before. No retailer page was loaded, so no Bright Data credit ' +
+        ' prices current on each shop’s page, ' + body.changedCells +
+        ' moved since the night before. No retailer page was loaded, so no Bright Data credit ' +
         'was spent.';
       if (report.reshaped > 0) {
         lines += ' ' + plural(report.reshaped, 'row', 'rows') + ' changed shape rather than value; ' +

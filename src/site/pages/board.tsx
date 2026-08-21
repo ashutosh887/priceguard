@@ -300,17 +300,19 @@ function Masthead({
       verdict: widest > 0 ? 'bad' : undefined,
     },
     {
+      // `fresh` folds "the shop's current number" into "that number is young", and only the
+      // second decays overnight. A one-day-old board would print 0 of 63 and tell every visitor
+      // a healthy extraction had failed, so this tile reports the first fact on its own.
       id: 'confirmed',
-      label: 'Confirmed by the last run',
-      value: `${view.totals.fresh}`,
+      label: 'Current on each shop’s page',
+      value: `${view.totals.reconfirmed}`,
       unit: `of ${view.totals.cells} prices`,
     },
     {
-      id: 'stale',
-      label: 'Older than the last run',
-      value: `${view.totals.stale}`,
+      id: 'moved',
+      label: 'Moved since the night before',
+      value: `${view.totals.moved}`,
       unit: 'prices',
-      verdict: view.totals.stale > 0 ? 'quiet' : undefined,
     },
     {
       id: 'never-priced',
