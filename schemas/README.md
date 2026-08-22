@@ -10,7 +10,11 @@ code it mirrors.
 
 Each file has seven required keys, `name`, `groupLabel`, `groups`, `fields`, `optionalFields`,
 `blankGroupConsequence` and `project`, whose `group` and `fields` are dot-separated paths into
-a source row. `description` is optional and never read. An unknown key is refused rather than
+a source row. `description` is optional and never read. One more key is optional:
+`expiryField`, written `{ "as": <projected key>, "reads": <dotted path> }`, declares the field
+the row-expiry watcher reads. The projected field is deliberately not added to `fields`, so a
+validity date that one whole board never publishes stays absent-as-information instead of
+becoming a nightly null-rate alarm. An unknown key is refused rather than
 ignored, because `feilds` accepted quietly would leave the real list unset. A path that reads
 nothing yields absent, which the null-rate rule already counts, so a typo shows up as that
 field being null on 100% of rows instead of switching a rule off in silence. There is no

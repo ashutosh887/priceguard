@@ -20,8 +20,8 @@ import { parseArgs } from 'node:util';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
-import { projectBoard, renderBoard } from '../board/index.js';
-import type { BoardView } from '../board/index.js';
+import { parseOwnPriceBook, projectBoard, renderBoard } from '../board/index.js';
+import type { BoardView, OwnPriceBook } from '../board/index.js';
 import type { Baseline, Snapshot } from '../core/types.js';
 import { JOB_BOARD_SCHEMA, type JobRow } from '../core/domains.js';
 import type { DriftSchema } from '../core/schema.js';
@@ -151,7 +151,17 @@ async function loadBoardView(root: string): Promise<BoardView> {
     snapshots,
     asOf: new Date(),
     displayNames: await readDisplayNames(),
+    ownPrices: await loadOwnPrices(),
   });
+}
+
+async function loadOwnPrices(): Promise<OwnPriceBook> {
+  try {
+    const file = path.join(repoRoot(), 'seeds', 'own-prices.demo.json');
+    return parseOwnPriceBook(JSON.parse(await readFile(file, 'utf8')));
+  } catch {
+    return new Map();
+  }
 }
 
 /** Short product names from the committed cross-retailer join, keyed by SKU. */
@@ -664,6 +674,7 @@ async function main(): Promise<number> {
       renderBoard(board, {
         // The deployed page has `/api/status` behind it; `npm run board` does not.
         live: true,
+        ownPricesPath: 'seeds/own-prices.demo.json',
         // The one repair that really happened, attached to the retailer it happened to.
         repair: {
           retailer: 'reliance_digital',
@@ -683,8 +694,8 @@ async function main(): Promise<number> {
         synthetic: scenarios.root === parsed.replay,
         expiry: {
           scenarios: expiryScenarios,
-          command: 'npm run replay',
-          source: 'the synthetic job board `npm run replay` scores as block 4',
+          command: 'npm run watch:once -- --schema schemas/job-board.json --store fixtures/jobs-synthetic --break <id>',
+          source: 'the synthetic job board under fixtures/jobs-synthetic',
         },
       }),
     ],

@@ -66,6 +66,7 @@ const ACCEPTED_KEYS = [
   'optionalFields',
   'blankGroupConsequence',
   'project',
+  'expiryField',
 ] as const;
 
 /**
@@ -198,6 +199,7 @@ export function buildDriftSchema(filePath: string, value: unknown): DriftSchema<
   const fields = requireFields(fail, value['fields']);
   const optionalFields = requireOptionalFields(fail, value['optionalFields'], fields);
   const { groupPath, fieldPaths } = requireProjection(fail, value['project'], fields);
+  const expiry = requireExpiryField(fail, value['expiryField'], fields);
 
   return {
     name,
@@ -206,11 +208,53 @@ export function buildDriftSchema(filePath: string, value: unknown): DriftSchema<
     fields,
     optionalFields,
     blankGroupConsequence: consequence,
+    // The expiry field is projected but deliberately not measured: a validity date absent from
+    // one whole board is that board's ordinary Tuesday, not a null-rate alarm.
+    ...(expiry === null ? {} : { expiryField: { path: expiry.as } }),
     project: (row: unknown): MeasuredRow => ({
       group: groupKeyOf(walk(row, groupPath)),
-      fields: Object.fromEntries(fieldPaths.map(([field, path]) => [field, walk(row, path)])),
+      fields: Object.fromEntries([
+        ...fieldPaths.map(([field, path]) => [field, walk(row, path)] as const),
+        ...(expiry === null ? [] : [[expiry.as, walk(row, expiry.reads)] as const]),
+      ]),
     }),
   };
+}
+
+/**
+ * `expiryField`, the one key outside the null-rate rule.
+ *
+ * `{ "as": "validThrough", "reads": "validThrough" }`: the projected key the row-expiry watcher
+ * reads, and the dotted path into the raw row it comes from. Absent means this domain declares
+ * no validity date and the fifth watcher reports itself not-applicable rather than guessing one.
+ */
+function requireExpiryField(
+  fail: Fail,
+  raw: unknown,
+  fields: readonly string[],
+): { as: string; reads: CompiledPath } | null {
+  if (raw === undefined) return null;
+  if (!isRecord(raw)) {
+    return fail(
+      '`expiryField` must be an object `{ "as": <projected key>, "reads": <dotted path> }`; ' +
+        `got ${render(raw)}.`,
+    );
+  }
+  const unknownKeys = Object.keys(raw).filter((key) => key !== 'as' && key !== 'reads');
+  if (unknownKeys.length > 0) {
+    return fail(`\`expiryField\` accepts only \`as\` and \`reads\`, got ${list(unknownKeys)}.`);
+  }
+  if (typeof raw['as'] !== 'string' || raw['as'].length === 0) {
+    return fail('`expiryField.as` must be a non-empty string naming the projected field.');
+  }
+  if (fields.includes(raw['as'])) {
+    return fail(
+      `\`expiryField.as\` is ${JSON.stringify(raw['as'])}, which \`fields\` already measures. A ` +
+        'validity date is absent-as-information on boards that never publish one; measuring its ' +
+        'null rate would fire every night on exactly those boards.',
+    );
+  }
+  return { as: raw['as'], reads: requirePath(fail, 'expiryField.reads', raw['reads']) };
 }
 
 /**

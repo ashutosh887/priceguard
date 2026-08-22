@@ -69,9 +69,10 @@ export const VALUE_WATCHERS: readonly WatcherName[] = [
  * did not run rather than reporting a verdict it could not have earned.
  *
  * `row-expiry` is also schema-generic but absent here, for a different stated reason: it judges
- * only schemas that declare an `expiryField`, which no schema file format carries yet, so on
- * every domain this set serves it would report itself not-applicable. Composing it into
- * `watch:once` is the CLI's decision to make when a file can declare one.
+ * only schemas that declare an `expiryField`, and these sets score the price board, whose
+ * built-in schema declares none. A schema file may declare one (`expiryField` in the JSON), and
+ * `watch:once --schema <file>` composes the watcher itself when it does; the composition
+ * decision sits with the caller, where the domain is actually known.
  */
 export const SCHEMA_GENERIC_WATCHERS: readonly WatcherName[] = [
   'status-polling',

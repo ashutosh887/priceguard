@@ -48,6 +48,7 @@ import type { BaselineWindow, SnapshotReader } from '../store/index.js';
 import { archiveFlagHelp, ArchiveNotUsableError, openArchiveReader } from './archive-seam.js';
 import {
   createDriftWatcher,
+  createExpiryWatcher,
   createPlausibilityWatcher,
   createStalenessWatcher,
   statusWatcher,
@@ -56,6 +57,7 @@ import {
   ALL_MUTATIONS,
   applyMutation,
   DEFAULT_SEED,
+  EXPIRY_MUTATIONS,
   getMutation,
   isPriorRelative,
 } from '../replay/index.js';
@@ -91,14 +93,21 @@ Usage: npm run watch:once -- [options]
                           price board, see schemas/README.md. Rows are then read as opaque
                           JSON and the schema's paths are the only claim about their shape,
                           so this also works on a collector this repo has never seen.
+  --store <dir>           read captures from that store instead of snapshots/ (repo-root
+                          relative). The job-board demo: --store fixtures/jobs together
+                          with --schema schemas/job-board.json.
 ${archiveFlagHelp(24).split('\n').map((line) => `  ${line}`).join('\n')}
   --help
 
-Mutation ids:
+Mutation ids (price board):
 ${wrap(ALL_MUTATIONS.map((m) => m.id).join(' '), 72).map((line) => `  ${line}`).join('\n')}
 
+Job-board ids, which need --schema schemas/job-board.json and --store fixtures/jobs:
+${wrap(EXPIRY_MUTATIONS.map((m) => m.id).join(' '), 72).map((line) => `  ${line}`).join('\n')}
+
 Exit codes: 0 quiet · 1 extraction break, heal it · 2 bad input · 3 implausible value, look
-first · 4 capture repeats the previous one, check what the URL is serving.
+first · 4 capture repeats the previous one or its validity windows have lapsed, check what
+the URL is serving.
 `.trim();
 
 /**
@@ -241,13 +250,28 @@ function renderPlausibility(verdict: Verdict): string {
  * run and a rule that ran and found the board alive must not look the same on screen.
  */
 function renderFreshness(verdict: Verdict): string {
-  const head = verdict.fired
-    ? `${YELLOW}${BOLD}STALE${RESET}  ${DIM}(data-stale, nothing to heal; check what the URL is serving)${RESET}`
-    : `${GREEN}fresh${RESET}`;
+  return renderVerdictBlock(verdict, {
+    fired: `${YELLOW}${BOLD}STALE${RESET}  ${DIM}(data-stale, nothing to heal; check what the URL is serving)${RESET}`,
+    quiet: `${GREEN}fresh${RESET}`,
+  });
+}
+
+function renderExpiry(verdict: Verdict): string {
+  return renderVerdictBlock(verdict, {
+    fired: `${YELLOW}${BOLD}EXPIRED${RESET}  ${DIM}(data-stale, nothing to heal; the bytes predate their own expiry stamps)${RESET}`,
+    quiet: `${GREEN}current${RESET}`,
+  });
+}
+
+function renderVerdictBlock(
+  verdict: Verdict,
+  head: { fired: string; quiet: string },
+): string {
+  const top = verdict.fired ? head.fired : head.quiet;
   const rows = [
     `  ${BOLD}${verdict.watcher}${RESET}  ${DIM}[${verdictClassOf(verdict)}]${RESET}`,
     `  ${'─'.repeat(76)}`,
-    `  ${head}`,
+    `  ${top}`,
   ];
 
   for (const reason of verdict.reasons) {
@@ -325,6 +349,8 @@ interface Evaluation {
   plausibility: Verdict | null;
   /** Schema-driven like `drift`, so it runs on any domain and is never null. */
   freshness: Verdict;
+  /** Runs only when the schema declares an expiryField; null means this domain has none. */
+  expiry: Verdict | null;
 }
 
 async function evaluateLatest(
@@ -367,40 +393,49 @@ async function evaluateLatest(
   // A staged break rewrites the newest capture before any watcher sees it. Every watcher gets
   // the identical mutated snapshot. The comparison stays honest, and the mutation is named on
   // screen so nobody mistakes it for something the site did.
-  const mutation = stagedBreak === null ? undefined : getMutation(stagedBreak);
-  if (mutation !== undefined && priceRows === null) {
+  const priceMutation = stagedBreak === null ? undefined : getMutation(stagedBreak);
+  const expiryMutation =
+    stagedBreak === null ? undefined : EXPIRY_MUTATIONS.find((m) => m.id === stagedBreak);
+  if (priceMutation !== undefined && priceRows === null) {
     return {
       skipped:
-        `--break ${mutation.id} stages a price-board failure, it edits price, listPrice and ` +
+        `--break ${priceMutation.id} stages a price-board failure, it edits price, listPrice and ` +
         `retailer: and these rows are described by the ${schema.name} schema instead`,
     };
   }
   // `stale-repeat` stages "tonight's rows are last night's", so on a store holding a single
   // capture there is nothing to repeat. Refusing beats staging something else under that name.
   const previousPriceRows = previous === null ? null : asProductRows(previous.rows);
-  if (mutation !== undefined && isPriorRelative(mutation) && previousPriceRows === null) {
+  if (priceMutation !== undefined && isPriorRelative(priceMutation) && previousPriceRows === null) {
     return {
       skipped:
-        `--break ${mutation.id} stages a capture that repeats the one before it, and there is no ` +
-        'usable capture before this one to repeat',
+        `--break ${priceMutation.id} stages a capture that repeats the one before it, and there ` +
+        'is no usable capture before this one to repeat',
     };
   }
-  const staged =
-    mutation === undefined || priceRows === null
-      ? null
-      : applyMutation(
-          { ...captured, rows: priceRows },
-          mutation,
-          DEFAULT_SEED,
-          previous === null || previousPriceRows === null
-            ? null
-            : { ...previous, rows: previousPriceRows },
-        );
+  let staged: Snapshot<unknown> | null = null;
+  if (expiryMutation !== undefined) {
+    staged = applyMutation(
+      captured,
+      expiryMutation as unknown as Parameters<typeof applyMutation>[1],
+      DEFAULT_SEED,
+      previous,
+    ) as unknown as Snapshot<unknown>;
+  } else if (priceMutation !== undefined && priceRows !== null) {
+    staged = applyMutation(
+      { ...captured, rows: priceRows },
+      priceMutation,
+      DEFAULT_SEED,
+      previous === null || previousPriceRows === null
+        ? null
+        : { ...previous, rows: previousPriceRows },
+    );
+  }
 
   const latest: Snapshot<unknown> = staged ?? captured;
   // The plausibility watcher must see the *mutated* rows when a break is staged, or the two
   // columns above it would be judging a different snapshot from the block below them.
-  const valueRows = staged?.rows ?? priceRows;
+  const valueRows: ProductRow[] | null = staged?.rows != null ? (staged.rows as ProductRow[]) : priceRows;
 
   let baseline: Baseline | null = null;
   if (window.length > 0) {
@@ -426,8 +461,13 @@ async function evaluateLatest(
     Verdict,
   ];
 
-  if (valueRows === null) {
-    return { snapshot: latest, baseline, window: nights, status, drift, plausibility: null, freshness };
+  const expiry =
+    schema.expiryField === undefined
+      ? null
+      : createExpiryWatcher({ schema }).evaluate(latest, baseline);
+
+  if (valueRows === null || valueRows === undefined) {
+    return { snapshot: latest, baseline, window: nights, status, drift, plausibility: null, freshness, expiry };
   }
 
   const peerRows = await peerRowsFor(store, collectors, collectorId);
@@ -435,7 +475,7 @@ async function evaluateLatest(
     { ...latest, rows: valueRows },
     baseline,
   );
-  return { snapshot: latest, baseline, window: nights, status, drift, plausibility, freshness };
+  return { snapshot: latest, baseline, window: nights, status, drift, plausibility, freshness, expiry };
 }
 
 /**
@@ -469,12 +509,42 @@ function stagedBreakFromArgv(): string | null {
   const index = process.argv.indexOf('--break');
   if (index === -1) return null;
 
+  const catalogue = [...ALL_MUTATIONS, ...EXPIRY_MUTATIONS];
   const id = process.argv[index + 1];
-  if (id === undefined || !ALL_MUTATIONS.some((m) => m.id === id)) {
-    console.error(`\n  --break needs one of: ${ALL_MUTATIONS.map((m) => m.id).join(', ')}\n`);
+  if (id === undefined || !catalogue.some((m) => m.id === id)) {
+    console.error(`\n  --break needs one of: ${catalogue.map((m) => m.id).join(', ')}\n`);
     process.exit(2);
   }
   return id;
+}
+
+/**
+ * `--store <dir>`, for pointing the run at a store that is not snapshots/.
+ *
+ * The job-board collectors write under fixtures/jobs, and a domain whose rows are read through
+ * a schema file has no reason to pretend they live beside the price board's.
+ */
+function storeFromArgv(): string | null {
+  const swallowedByNpm = process.env['npm_config_store'];
+  if (swallowedByNpm !== undefined && !process.argv.includes('--store')) {
+    const suggestion = swallowedByNpm === 'true' ? '<dir>' : swallowedByNpm;
+    console.error(
+      `\n  npm swallowed --store. It needs its own separator:\n\n` +
+        `      npm run watch:once -- --store ${suggestion}\n\n` +
+        `  Without it this reads the price board's store while looking like it read yours.\n`,
+    );
+    process.exit(2);
+  }
+
+  const index = process.argv.indexOf('--store');
+  if (index === -1) return null;
+
+  const dir = process.argv[index + 1];
+  if (dir === undefined || dir.startsWith('--')) {
+    console.error(`\n  --store needs a directory, e.g. fixtures/jobs.\n`);
+    process.exit(2);
+  }
+  return dir;
 }
 
 /**
@@ -613,7 +683,9 @@ async function main(): Promise<void> {
   }
 
   const root = repoRoot();
-  const { dir, synthetic } = chooseStore(root);
+  const storeDir = storeFromArgv();
+  const { dir, synthetic } =
+    storeDir === null ? chooseStore(root) : { dir: join(root, storeDir), synthetic: false };
   const collectors = collectorsIn(dir);
   const stagedBreak = stagedBreakFromArgv();
   const schemaPath = schemaPathFromArgv();
@@ -677,7 +749,7 @@ async function main(): Promise<void> {
       continue;
     }
 
-    const { snapshot, baseline, window, status, drift, plausibility, freshness } = result;
+    const { snapshot, baseline, window, status, drift, plausibility, freshness, expiry } = result;
     const rows = snapshot.rows.length;
     console.log(
       `  ${DIM}snapshot ${snapshot.snapshotId} · captured ${snapshot.capturedAt} · status ${snapshot.status} · ${rows} rows` +
@@ -696,11 +768,17 @@ async function main(): Promise<void> {
     );
     console.log('');
     console.log(renderFreshness(freshness));
+    if (expiry !== null) {
+      console.log('');
+      console.log(renderExpiry(expiry));
+    }
 
     // `row-drift` is a strict superset of `status-polling`, so it alone decides this.
     if (drift.fired) anyBreak = true;
     if (plausibility?.fired === true) anyImplausible = true;
     if (freshness.fired) anyStale = true;
+    // Same class as the freshness verdict: what needs looking at is what the URL is serving.
+    if (expiry?.fired === true) anyStale = true;
   }
 
   console.log('');

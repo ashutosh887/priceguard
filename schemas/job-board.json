@@ -16,5 +16,6 @@
       "postedAt": "posted_at",
       "salaryMin": "salary_min"
     }
-  }
+  },
+  "expiryField": { "as": "validThrough", "reads": "validThrough" }
 }

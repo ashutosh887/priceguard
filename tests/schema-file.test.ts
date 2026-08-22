@@ -375,6 +375,38 @@ describe('the loader refuses a schema it cannot measure', () => {
     );
   });
 
+  it('accepts an expiryField and projects it without measuring it', () => {
+    const schema = parseDriftSchema('test.json', JSON.stringify({
+      ...validFile(),
+      expiryField: { as: 'expiresOn', reads: 'meta.expires_on' },
+    }));
+
+    expect(schema.expiryField).toEqual({ path: 'expiresOn' });
+    const measured = schema.project({ g: 'a', meta: { expires_on: '2026-08-01' } });
+    expect(measured.fields['expiresOn']).toBe('2026-08-01');
+    // Outside the null-rate rule: the field list itself stays as declared.
+    expect(schema.fields).not.toContain('expiresOn');
+  });
+
+  it('rejects an expiryField whose projected key is already measured', () => {
+    const reason = refusal({
+      ...validFile(),
+      fields: ['sku', 'quantity'],
+      optionalFields: ['quantity'],
+      project: { group: 'g', fields: { sku: 'sku', quantity: 'qty' } },
+      expiryField: { as: 'quantity', reads: 'valid_through' },
+    });
+
+    expect(reason).toMatch(/already measures/);
+  });
+
+  it('rejects an expiryField with unknown keys or an empty name', () => {
+    expect(refusal({ ...validFile(), expiryField: { path: 'x' } })).toMatch(/only `as` and `reads`/);
+    expect(refusal({ ...validFile(), expiryField: { as: '', reads: 'x' } })).toMatch(
+      /non-empty string/,
+    );
+  });
+
   it('rejects the reserved group name', () => {
     expect(refusal({ ...validFile(), groups: ['mumbai', UNREADABLE_GROUP] })).toContain('reserved');
   });

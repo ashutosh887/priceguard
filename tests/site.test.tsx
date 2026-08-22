@@ -939,11 +939,11 @@ describe('the break explorer', () => {
       command: 'x',
       source: 'x',
       synthetic: false,
-      expiry: { scenarios, command: 'npm run replay', source: 'the synthetic job board' },
+      expiry: { scenarios, command: 'npm run watch:once -- --schema schemas/job-board.json --store fixtures/jobs-synthetic --break <id>', source: 'the synthetic job board under fixtures/jobs-synthetic' },
     });
     expect(html).toContain('The check that needs no history');
-    expect(html).toContain('npm run replay');
-    expect(html).toContain('the synthetic job board');
+    expect(html).toContain('--store fixtures/jobs-synthetic');
+    expect(html).toContain('the synthetic job board under fixtures/jobs-synthetic');
     expect(html).toContain(`id="try-${scenarios[0]!.id}"`);
   });
 });
