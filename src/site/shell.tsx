@@ -295,8 +295,8 @@ function SiteFooter() {
             </a>
           </div>
 
-          <nav aria-label="Pages" className="min-w-0">
-            <p className="text-muted-foreground/80 font-mono text-[0.625rem] tracking-[0.11em] uppercase">
+          <nav aria-label="Site pages" className="min-w-0">
+            <p className="text-muted-foreground font-mono text-[0.625rem] tracking-[0.11em] uppercase">
               Pages
             </p>
             <ul className="mt-3 grid gap-x-10 gap-y-1.5 sm:grid-cols-2">

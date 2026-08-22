@@ -38,7 +38,7 @@ export function renderHeal(view: HealView, ledger: LedgerView | null = null): st
     {
       title: 'The repair',
       description:
-        'Nineteen rows, status ready, zero nulls, every price 100x too large, and the one bdata scraper heal that fixed it in place without changing the collector id.',
+        'Nineteen rows, status ready, zero nulls, every price 100× too large, and the one bdata scraper heal that fixed it in place without changing the collector id.',
       current: 'heal',
     },
     <>
@@ -250,7 +250,7 @@ function Signal({
 /**
  * The rows, before and after.
  *
- * Nineteen rows every one of which reads "100x too large" is one fact written nineteen times. Four
+ * Nineteen rows every one of which reads "100× too large" is one fact written nineteen times. Four
  * of them plus the two extremes make the point on the page; `skip` renders the rest inside a
  * disclosure so the evidence is still all there, without nineteen lines of the same sentence.
  */
