@@ -39,9 +39,9 @@
         [2m<!-- DEMO_VIDEO_URL --> is still unfilled[0m
         [1m→[0m Fill it or delete the sentence around it. CLAUDE.md makes this a submission gate: it must return nothing before you submit.
   [32mpass[0m  The test count in the README matches the suite
-        [2mREADME says 1094 tests, and so does `npm test`[0m
+        [2mREADME says 1097 tests, and so does `npm test`[0m
   [32mpass[0m  Committed transcripts still say what the commands say
-        [2mevery transcript count agrees with the 1094-test suite[0m
+        [2mevery transcript count agrees with the 1097-test suite[0m
 
 [33m[1m1 weak[0m, nothing disqualifying. Fix before submitting, not before committing.
 
