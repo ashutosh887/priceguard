@@ -12,8 +12,35 @@
  */
 
 import { Alert, AlertDescription, AlertTitle, Badge, cn } from '../ui/index.js';
-import { Band, PageHead, renderPage } from '../shell.js';
+import { Band, Disclosure, PageHead, renderPage } from '../shell.js';
 import type { Scenario } from '../scenarios.js';
+
+/** Evidence rows a card prints before the remainder folds into its disclosure. */
+const INLINE_EVIDENCE = 5;
+
+/**
+ * Keys whose value differs anywhere across a watcher's panels are the only keys that could have
+ * driven any call it made. A key that reads the same on every shape cannot decide anything, so
+ * it folds; the moving few lead the card in the watcher's own order.
+ */
+function decidingKeysByWatcher(scenarios: readonly Scenario[]): Map<string, ReadonlySet<string>> {
+  const seen = new Map<string, Map<string, string>>();
+  const deciding = new Map<string, Set<string>>();
+  for (const scenario of scenarios) {
+    for (const verdict of scenario.verdicts) {
+      const known = seen.get(verdict.watcher) ?? new Map<string, string>();
+      const moving = deciding.get(verdict.watcher) ?? new Set<string>();
+      for (const [key, value] of verdict.evidence) {
+        const previous = known.get(key);
+        if (previous === undefined) known.set(key, value);
+        else if (previous !== value) moving.add(key);
+      }
+      seen.set(verdict.watcher, known);
+      deciding.set(verdict.watcher, moving);
+    }
+  }
+  return deciding;
+}
 
 export interface ScenarioGroup {
   scenarios: readonly Scenario[];
@@ -73,6 +100,7 @@ export function renderScenarios(input: ScenariosPageInput): string {
 
   const expiryBreaks = input.expiry.scenarios.filter((scenario) => scenario.breaking);
   const total = input.scenarios.length + input.expiry.scenarios.length;
+  const deciding = decidingKeysByWatcher([...input.scenarios, ...input.expiry.scenarios]);
   const checks = [
     ...new Set(
       [...input.scenarios, ...input.expiry.scenarios].flatMap((scenario) =>
@@ -145,6 +173,7 @@ export function renderScenarios(input: ScenariosPageInput): string {
         <Explorer
           scenarios={input.scenarios}
           command={input.command}
+          deciding={deciding}
           intro={`Select any shape to see its ${input.scenarios[0]?.verdicts.length ?? 4} verdicts below.`}
         />
       </Band>
@@ -157,7 +186,7 @@ export function renderScenarios(input: ScenariosPageInput): string {
           expiryBreaks.length
         } of these ${input.expiry.scenarios.length} shapes must fire; all five checks read every one.`}
       >
-        <Explorer scenarios={input.expiry.scenarios} command={input.expiry.command} />
+        <Explorer scenarios={input.expiry.scenarios} command={input.expiry.command} deciding={deciding} />
       </Band>
     </>,
   );
@@ -167,10 +196,12 @@ export function renderScenarios(input: ScenariosPageInput): string {
 function Explorer({
   scenarios,
   command,
+  deciding,
   intro,
 }: {
   scenarios: readonly Scenario[];
   command: string;
+  deciding: ReadonlyMap<string, ReadonlySet<string>>;
   intro?: string;
 }) {
   return (
@@ -196,7 +227,7 @@ function Explorer({
 
       <div className="scn mt-7">
         {scenarios.map((scenario) => (
-          <Panel key={scenario.id} scenario={scenario} command={command} />
+          <Panel key={scenario.id} scenario={scenario} command={command} deciding={deciding} />
         ))}
       </div>
     </div>
@@ -234,7 +265,15 @@ function Figure({
  * watcher is compared against it rather than against a guess, so a watcher that is wrong here is
  * visibly wrong rather than merely coloured.
  */
-function Panel({ scenario, command }: { scenario: Scenario; command: string }) {
+function Panel({
+  scenario,
+  command,
+  deciding,
+}: {
+  scenario: Scenario;
+  command: string;
+  deciding: ReadonlyMap<string, ReadonlySet<string>>;
+}) {
   const expectation = scenario.breaking ? 'must fire' : 'must stay quiet';
   return (
     <section id={anchor(scenario.id)} className="scn-panel">
@@ -253,6 +292,12 @@ function Panel({ scenario, command }: { scenario: Scenario; command: string }) {
       <div className="mt-5 grid gap-4 md:grid-cols-2">
         {scenario.verdicts.map((verdict) => {
           const rightCall = verdict.fired === scenario.breaking;
+          const moving = deciding.get(verdict.watcher);
+          const lead =
+            moving === undefined
+              ? verdict.evidence.slice(0, INLINE_EVIDENCE)
+              : verdict.evidence.filter(([key]) => moving.has(key)).slice(0, INLINE_EVIDENCE);
+          const rest = verdict.evidence.filter(([key]) => !lead.some(([led]) => led === key));
           return (
             <div key={verdict.watcher} className="bg-muted/40 rounded-xl px-4 py-3.5">
               <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
@@ -288,13 +333,29 @@ function Panel({ scenario, command }: { scenario: Scenario; command: string }) {
               )}
 
               <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-0.5 font-mono text-[0.6875rem]">
-                {verdict.evidence.map(([key, value]) => (
+                {lead.map(([key, value]) => (
                   <div key={key} className="col-span-2 flex gap-3">
                     <dt className="text-muted-foreground min-w-[10rem] flex-none">{key}</dt>
                     <dd className="min-w-0 break-words">{value}</dd>
                   </div>
                 ))}
               </dl>
+
+              {rest.length === 0 ? null : (
+                <Disclosure
+                  summary={`${rest.length} more evidence keys`}
+                  label={`The ${rest.length} evidence keys that read the same on every shape`}
+                >
+                  <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-0.5 font-mono text-[0.6875rem]">
+                    {rest.map(([key, value]) => (
+                      <div key={key} className="col-span-2 flex gap-3">
+                        <dt className="text-muted-foreground min-w-[10rem] flex-none">{key}</dt>
+                        <dd className="min-w-0 break-words">{value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </Disclosure>
+              )}
             </div>
           );
         })}
