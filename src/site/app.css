@@ -505,6 +505,51 @@
 .cell-own {
   background-image: linear-gradient(hsl(var(--muted) / 0.5), hsl(var(--muted) / 0.5));
 }
+/* The hero preview is a shape, not a ledger: its stamps live in the provenance disclosure. */
+.hero-surface .cell-confirmed {
+  display: none;
+}
+
+/* --- the overview's atmosphere ----------------------------------------------------------------
+ * Two quiet layers behind the hero: a pool of signal light at the top edge, and a technical grid
+ * that fades out before it can compete with the board. Both are decoration the page states as such.
+ * ------------------------------------------------------------------------------------------ */
+.hero-glow {
+  position: absolute;
+  top: -14rem;
+  left: 50%;
+  width: 64rem;
+  height: 42rem;
+  transform: translateX(-50%);
+  background: radial-gradient(ellipse at center, hsl(var(--signal) / 0.12), transparent 65%);
+  filter: blur(70px);
+  pointer-events: none;
+}
+.hero-grid-bg {
+  position: absolute;
+  inset: -2rem 0 auto;
+  height: 34rem;
+  background-image:
+    linear-gradient(hsl(var(--foreground) / 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, hsl(var(--foreground) / 0.04) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse 75% 90% at 50% 0%, black, transparent);
+  pointer-events: none;
+}
+/* Poster treatment for the one sentence the whole submission rests on: ink that thins toward the
+   baseline instead of a flat fill. */
+.hero-headline {
+  background: linear-gradient(180deg, hsl(var(--foreground)) 52%, hsl(var(--foreground) / 0.68));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.stat-bar {
+  display: block;
+  width: 2.5rem;
+  height: 2px;
+  background: hsl(var(--signal));
+}
 
 /* --- ordering the grid -------------------------------------------------------------------------
  * Chips above the grid that re-order its rows. Rendered server-side and dead: the markup carries

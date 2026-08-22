@@ -105,13 +105,17 @@ export function renderLanding(input: LandingInput): string {
 function Hero({ input }: { input: LandingInput }) {
   const { board } = input;
   return (
-    <header>
+    <header className="relative">
+      <div aria-hidden="true" className="hero-glow" />
+      <div aria-hidden="true" className="hero-grid-bg" />
       <div className="hero-grid">
         <div>
           <p className="text-muted-foreground font-mono text-[0.6875rem] tracking-[0.11em] uppercase">
-            Into the Scrape-Verse &middot; Bright Data &times; WeMakeDevs
+            <span className="border-border/60 hover:border-border rounded-full border px-3 py-1 transition-colors">
+              Into the Scrape-Verse &middot; Bright Data &times; WeMakeDevs
+            </span>
           </p>
-          <h1 className="text-display mt-5 max-w-[24ch] text-balance">
+          <h1 className="text-display hero-headline mt-5 max-w-[24ch] text-balance">
             Bright Data repairs a broken scraper. Something has to notice it broke.
           </h1>
           <p className="text-lede text-muted-foreground mt-6 max-w-[46ch]">
@@ -257,7 +261,8 @@ function TheNumber({ real }: { real: RealCorpusInput }) {
 
   const line = (value: string, label: string, ink?: string) => (
     <div>
-      <p className={cn('tnum text-[1.875rem] leading-none font-semibold tracking-[-0.03em]', ink)}>
+      <span aria-hidden="true" className="stat-bar" />
+      <p className={cn('tnum mt-3 text-[1.875rem] leading-none font-semibold tracking-[-0.03em]', ink)}>
         {value}
       </p>
       <p className="text-muted-foreground mt-2 max-w-[26ch] text-[0.8125rem]">{label}</p>
