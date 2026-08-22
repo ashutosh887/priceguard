@@ -23,8 +23,11 @@ import path from 'node:path';
 import { projectBoard, renderBoard } from '../board/index.js';
 import type { BoardView } from '../board/index.js';
 import type { Baseline, Snapshot } from '../core/types.js';
+import { JOB_BOARD_SCHEMA, type JobRow } from '../core/domains.js';
+import type { DriftSchema } from '../core/schema.js';
 import {
   DEFAULT_SEED,
+  EXPIRY_MUTATIONS,
   HELDOUT_DRIFT_WATCHER,
   HELDOUT_STATUS_WATCHER,
   heldOutReport,
@@ -35,9 +38,11 @@ import {
   STALENESS_MUTATIONS,
 } from '../replay/index.js';
 import type { ReplayReport } from '../replay/index.js';
+import { generateSyntheticJobCorpus } from '../replay/synthetic.js';
 import { BASELINE_WINDOW, computeBaseline, SnapshotStore } from '../store/index.js';
 import {
   createDriftWatcher,
+  createExpiryWatcher,
   createPlausibilityWatcher,
   createStalenessWatcher,
   statusWatcher,
@@ -364,12 +369,36 @@ function blockNote(report: ReplayReport): string {
     .join(' ');
 }
 
-function baselineFor(snapshots: readonly Snapshot[]): Baseline | null {
+function baselineFor<TRow>(snapshots: readonly Snapshot<TRow>[]): Baseline | null {
   try {
     return computeBaseline(snapshots.slice(-BASELINE_WINDOW));
   } catch {
     return null;
   }
+}
+
+function stageExpiryScenarios(): Scenario[] {
+  const corpus = generateSyntheticJobCorpus();
+  const snapshot = corpus[corpus.length - 1];
+  if (snapshot === undefined) throw new BuildError('The synthetic job corpus came back empty.');
+  const prior = corpus.length > 1 ? corpus[corpus.length - 2] ?? null : null;
+
+  return projectScenarios<JobRow>({
+    snapshot,
+    prior,
+    baseline: baselineFor(corpus),
+    mutations: EXPIRY_MUTATIONS,
+    watchers: ({ prior: priorCapture }) => [
+      statusWatcher,
+      createDriftWatcher(),
+      createPlausibilityWatcher(),
+      createStalenessWatcher<JobRow>({
+        prior: priorCapture,
+        schema: JOB_BOARD_SCHEMA as DriftSchema<JobRow>,
+      }),
+      createExpiryWatcher<JobRow>({ schema: JOB_BOARD_SCHEMA as DriftSchema<JobRow> }),
+    ],
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -595,16 +624,18 @@ async function main(): Promise<number> {
     return 0;
   }
 
-  const [board, reports, heal, commands, heldOut, scenarios, ledger] = await Promise.all([
-    loadBoardView(parsed.board),
-    loadReports(parsed.replay),
-    loadHealView(),
-    loadCommands(),
-    // Real archived pages, read off disk. No network, and the same value `npm run heldout` prints.
-    heldOutReport(repoRoot()),
-    loadScenarios(parsed.replay, parsed.board),
-    loadLedger(),
-  ]);
+  const [board, reports, heal, commands, heldOut, scenarios, expiryScenarios, ledger] =
+    await Promise.all([
+      loadBoardView(parsed.board),
+      loadReports(parsed.replay),
+      loadHealView(),
+      loadCommands(),
+      // Real archived pages, read off disk. No network, and the same value `npm run heldout` prints.
+      heldOutReport(repoRoot()),
+      loadScenarios(parsed.replay, parsed.board),
+      Promise.resolve(stageExpiryScenarios()),
+      loadLedger(),
+    ]);
 
   const registered = reports.registered;
 
@@ -650,6 +681,11 @@ async function main(): Promise<number> {
         command: 'npm run watch:once -- --break <id>',
         source: scenarios.root,
         synthetic: scenarios.root === parsed.replay,
+        expiry: {
+          scenarios: expiryScenarios,
+          command: 'npm run replay',
+          source: 'the synthetic job board `npm run replay` scores as block 4',
+        },
       }),
     ],
     [

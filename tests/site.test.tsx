@@ -862,7 +862,13 @@ describe('the break explorer', () => {
   });
 
   const page = () =>
-    renderScenarios({ scenarios, command: 'npm run watch:once -- --break <id>', source: 'x', synthetic: true });
+    renderScenarios({
+      scenarios,
+      command: 'npm run watch:once -- --break <id>',
+      source: 'x',
+      synthetic: true,
+      expiry: { scenarios: [], command: 'npm run replay', source: 'y' },
+    });
 
   it('stages every shape in the catalogue and scores each one with every watcher', () => {
     expect(scenarios.length).toBeGreaterThan(10);
@@ -915,10 +921,30 @@ describe('the break explorer', () => {
   });
 
   it('labels the corpus when the captures behind the panels are generated', () => {
-    expect(page()).toContain('the board is not');
+    expect(page()).toContain('the boards are not');
     expect(
-      renderScenarios({ scenarios, command: 'x', source: 'y', synthetic: false }),
-    ).not.toContain('the board is not');
+      renderScenarios({
+        scenarios,
+        command: 'x',
+        source: 'y',
+        synthetic: false,
+        expiry: { scenarios: [], command: 'npm run replay', source: 'z' },
+      }),
+    ).not.toContain('the boards are not');
+  });
+
+  it('gives the job-board group its own staged-on line, repro command and panel addresses', () => {
+    const html = renderScenarios({
+      scenarios: [],
+      command: 'x',
+      source: 'x',
+      synthetic: false,
+      expiry: { scenarios, command: 'npm run replay', source: 'the synthetic job board' },
+    });
+    expect(html).toContain('The check that needs no history');
+    expect(html).toContain('npm run replay');
+    expect(html).toContain('the synthetic job board');
+    expect(html).toContain(`id="try-${scenarios[0]!.id}"`);
   });
 });
 

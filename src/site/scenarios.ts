@@ -1,14 +1,15 @@
 /**
- * The break explorer's data: every staged failure shape, run through all four watchers.
+ * The break explorer's data: every staged failure shape, run through every watcher that applies
+ * to it.
  *
- * This is `npm run watch:once -- --break <id>` for all seventeen shapes at once, computed during
- * the build against the committed live captures. Nothing is transcribed and nothing is invented:
- * each panel is a real `Verdict` object, with the reasons and the evidence the watcher itself
+ * This is `npm run watch:once -- --break <id>` for the whole catalogue at once, computed during
+ * the build against committed captures. Nothing is transcribed and nothing is invented: each
+ * panel is a real `Verdict` object, with the reasons and the evidence the watcher itself
  * produced, so the page cannot drift from the command a reader runs to check it.
  *
  * It exists because the site could show what the detector had already decided and not what it
  * decides. A reader could read a scoreboard and a transcript, but could not put a shape in and
- * watch four watchers disagree about it, which is the only thing that makes the argument land.
+ * watch the watchers disagree about it, which is the only thing that makes the argument land.
  */
 
 import type { Baseline, ProductRow, Snapshot, Verdict, Watcher } from '../core/types.js';
@@ -38,22 +39,22 @@ export interface Scenario {
   /** The collector the shape was staged on, and the capture it was staged from. */
   collectorId: string;
   snapshotId: string;
-  /** Rows and prices after staging, so a reader can see what changed. */
+  /** Rows after staging, so a reader can see what changed. */
   rowsAfter: number;
-  nullPricesAfter: number;
   verdicts: readonly ScenarioVerdict[];
   /** Which watchers a correct detector needed here, and whether any of them fired. */
   caught: boolean;
 }
 
-export interface ScenarioInput {
+export interface ScenarioInput<TRow = ProductRow> {
   /** The capture every shape is staged on. The newest one for its collector. */
-  snapshot: Snapshot<ProductRow>;
+  snapshot: Snapshot<TRow>;
   /** The capture before it, for the shapes that are only definable against last night. */
-  prior: Snapshot<ProductRow> | null;
+  prior: Snapshot<TRow> | null;
   baseline: Baseline | null;
+  mutations?: readonly ReplayMutation<TRow>[];
   /** Built per scenario, because the freshness watcher closes over the prior capture. */
-  watchers: (context: { prior: Snapshot<ProductRow> | null }) => readonly Watcher[];
+  watchers: (context: { prior: Snapshot<TRow> | null }) => readonly Watcher<TRow>[];
 }
 
 /** `evidence` is a record; the page needs a stable order and printable values. */
@@ -76,10 +77,12 @@ function flatten(verdict: Verdict): ScenarioVerdict {
  * nothing: the harness refuses in the same situation, and a panel showing a shape the catalogue
  * did not actually stage would be the one dishonest thing on the site.
  */
-export function projectScenarios(input: ScenarioInput): Scenario[] {
+export function projectScenarios<TRow = ProductRow>(input: ScenarioInput<TRow>): Scenario[] {
   const scenarios: Scenario[] = [];
+  const mutations: readonly ReplayMutation<TRow>[] =
+    input.mutations ?? (ALL_MUTATIONS as unknown as readonly ReplayMutation<TRow>[]);
 
-  for (const mutation of ALL_MUTATIONS as readonly ReplayMutation[]) {
+  for (const mutation of mutations) {
     if (isPriorRelative(mutation) && input.prior === null) continue;
 
     const staged = applyMutation(input.snapshot, mutation, DEFAULT_SEED, input.prior);
@@ -95,7 +98,6 @@ export function projectScenarios(input: ScenarioInput): Scenario[] {
       collectorId: staged.collectorId,
       snapshotId: staged.snapshotId,
       rowsAfter: staged.rows.length,
-      nullPricesAfter: staged.rows.filter((row) => row.price === null).length,
       verdicts,
       caught: verdicts.some((verdict) => verdict.fired),
     });
