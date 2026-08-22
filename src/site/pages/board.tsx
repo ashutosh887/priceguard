@@ -183,6 +183,7 @@ export interface BoardPageOptions {
    * the deployed page, where `/api/status` exists.
    */
   live?: boolean | undefined;
+  ownPricesPath?: string | undefined;
 }
 
 export function renderBoardPage(view: BoardView, options: BoardPageOptions = {}): string {
@@ -232,6 +233,13 @@ export function renderBoardPage(view: BoardView, options: BoardPageOptions = {})
           {options.live === true ? <SortBar retailers={view.retailers} /> : null}
           <BoardGrid view={view} rows={rows} />
         </Surface>
+        {options.ownPricesPath !== undefined && view.ownPriceSource === 'file' ? (
+          <Footnote>
+            The Yours column reads <code>{options.ownPricesPath}</code>, an illustrative book
+            derived from the demo corpus. Point it at your real prices and every gap on this page
+            is yours.
+          </Footnote>
+        ) : null}
         <Footnote>
           A price stays current for {view.freshWithinHours}h after the run that confirmed it. Open
           any price for the capture behind it. All times UTC.
@@ -480,7 +488,27 @@ function TheFrame({
         <p className="text-muted-foreground font-mono text-[0.75rem]">{entry.variant}</p>
       )}
 
-      <div className="mt-5 grid gap-x-8 gap-y-5 sm:grid-cols-3">
+      <div
+        className={cn(
+          'mt-5 grid gap-x-8 gap-y-5',
+          entry.row.own === null ? 'sm:grid-cols-3' : 'sm:grid-cols-4',
+        )}
+      >
+        {entry.row.own !== null ? (
+          <div>
+            <p className="text-muted-foreground text-[0.8125rem]">Yours</p>
+            <p className="tnum mt-1 text-[1.5rem] leading-none font-semibold tracking-[-0.03em]">
+              {entry.row.ownPriceLabel}
+            </p>
+            <p className="text-muted-foreground mt-1.5 text-[0.6875rem]">
+              {entry.row.undercut ? (
+                <span className="text-danger-ink font-medium">undercut on this SKU</span>
+              ) : (
+                'your price'
+              )}
+            </p>
+          </div>
+        ) : null}
         {entry.row.cells.map((each) => {
           const isMover = each === cell;
           const untracked = each.price === null;
