@@ -106,7 +106,7 @@ npm run heldout                               # the real number, off archived Cr
 npm run replay                                # the staged harness, 318 trials
 npm run board -- --root fixtures/live         # the board, from committed captures
 npm run watch:once -- --break rows-halved     # one of 17 stageable shapes; --help lists them
-npm test                                      # 1091 tests in 27 files
+npm test                                      # 1094 tests in 27 files
 ```
 
 Run them one at a time: `watch:once --break` exits non-zero by design, so `&&` stops there. The three
@@ -271,7 +271,7 @@ Every script `package.json` defines. [Quickstart](#quickstart) covers the ones w
 | `npm run seeds` | Seed lists and SKU join. **Needs `docs/`** | no |
 | `npm run budget` | The account's USD balance | no |
 | `npm run fixtures:generate` | Regenerates the synthetic fixtures | no |
-| `npm test` · `test:watch` · `typecheck` | 1091 tests, 27 files, strict TypeScript | no |
+| `npm test` · `test:watch` · `typecheck` | 1094 tests, 27 files, strict TypeScript | no |
 
 Most take `--help`; `fixtures:generate` and `seeds` do not. The three that spend credits refuse without
 `BRIGHTDATA_API_KEY`, a guard added after an audit run spent 39 credits proving it was needed.

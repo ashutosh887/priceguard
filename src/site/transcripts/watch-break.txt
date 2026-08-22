@@ -3,80 +3,8 @@
 [2m  Applied to the newest capture before either watcher reads it. Both see the same rows.[0m
 
 [1m  c_msz0s41t1e9x7iko4o[0m
-  [2msnapshot scraper-run-2026-08-20T12-59-54-776Z~rows-halved · captured 2026-08-20T13:03:04.760Z · status ready · 0 rows[0m
-  [2mbaseline 1 night from this disk, 2026-08-18[0m
-
-  [1mstatus-polling[0m                            [1mrow-drift[0m
-  ──────────────────────────────────────    ──────────────────────────────────────
-  [32mquiet[0m                                     [31m[1mFIRED[0m
-                                            
-  [2mstatus: ready[0m                             zero rows on a ready snapshot. The run
-  [2merrorCode: —[0m                              reported success and returned nothing
-  [2merrorMessage: —[0m                           
-                                            [2mstatus: ready[0m
-                                            [2merrorCode: —[0m
-                                            [2mrowCount: 0[0m
-                                            [2mbaselineSamples: 1[0m
-                                            [2mbaselineMeanRows: 20[0m
-                                            [2mbaselineStdDevRows: 0[0m
-                                            [2mbaseline: too few samples (1 < 3)[0m
-
-  [31m[1mThe job reported healthy. The extraction did not.[0m This is the case status polling cannot see.
-
-  [1mvalue-plausibility[0m  [2m[value-implausible][0m
-  ────────────────────────────────────────────────────────────────────────────
-  [32mplausible[0m
-
-  [2mstatus: ready  ·  rowCount: 0  ·  valuesMeasured: yes  ·  pricedRows: 0  · [0m
-  [2mcomparableRows: 0  ·  uncomparableRows: 0[0m
-
-  [1mrow-freshness[0m  [2m[data-stale][0m
-  ────────────────────────────────────────────────────────────────────────────
-  [32mfresh[0m
-
-  [2mstatus: ready  ·  rowCount: 0  ·  priorCapture: run-2026-08-18T18-58-49-643Z[0m
-  [2m·  priorCapturedAt: 2026-08-18T18:58:49.643Z  ·  hoursSincePrior: 42.1  · [0m
-  [2mrowsCompared: no, 0 rows < 8[0m
-
-[1m  c_msz0s665f574kacpo[0m
-  [2msnapshot scraper-run-2026-08-20T13-04-05-562Z~rows-halved · captured 2026-08-20T13:05:15.209Z · status ready · 0 rows[0m
-  [2mbaseline 1 night from this disk, 2026-08-18[0m
-
-  [1mstatus-polling[0m                            [1mrow-drift[0m
-  ──────────────────────────────────────    ──────────────────────────────────────
-  [32mquiet[0m                                     [31m[1mFIRED[0m
-                                            
-  [2mstatus: ready[0m                             zero rows on a ready snapshot. The run
-  [2merrorCode: —[0m                              reported success and returned nothing
-  [2merrorMessage: —[0m                           
-                                            [2mstatus: ready[0m
-                                            [2merrorCode: —[0m
-                                            [2mrowCount: 0[0m
-                                            [2mbaselineSamples: 1[0m
-                                            [2mbaselineMeanRows: 20[0m
-                                            [2mbaselineStdDevRows: 0[0m
-                                            [2mbaseline: too few samples (1 < 3)[0m
-
-  [31m[1mThe job reported healthy. The extraction did not.[0m This is the case status polling cannot see.
-
-  [1mvalue-plausibility[0m  [2m[value-implausible][0m
-  ────────────────────────────────────────────────────────────────────────────
-  [32mplausible[0m
-
-  [2mstatus: ready  ·  rowCount: 0  ·  valuesMeasured: yes  ·  pricedRows: 0  · [0m
-  [2mcomparableRows: 0  ·  uncomparableRows: 0[0m
-
-  [1mrow-freshness[0m  [2m[data-stale][0m
-  ────────────────────────────────────────────────────────────────────────────
-  [32mfresh[0m
-
-  [2mstatus: ready  ·  rowCount: 0  ·  priorCapture: run-2026-08-18T19-00-42-066Z[0m
-  [2m·  priorCapturedAt: 2026-08-18T19:00:42.066Z  ·  hoursSincePrior: 42.1  · [0m
-  [2mrowsCompared: no, 0 rows < 8[0m
-
-[1m  c_msz0s7tt1xi6d8igif[0m
-  [2msnapshot scraper-run-2026-08-20T13-03-04-763Z~rows-halved · captured 2026-08-20T13:04:05.560Z · status ready · 0 rows[0m
-  [2mbaseline 2 nights from this disk, 2026-08-18[0m
+  [2msnapshot scraper-run-2026-08-22T11-36-07-261Z~rows-halved · captured 2026-08-22T11:39:09.271Z · status ready · 0 rows[0m
+  [2mbaseline 2 nights from this disk, 2026-08-18 to 2026-08-20[0m
 
   [1mstatus-polling[0m                            [1mrow-drift[0m
   ──────────────────────────────────────    ──────────────────────────────────────
@@ -89,7 +17,7 @@
                                             [2merrorCode: —[0m
                                             [2mrowCount: 0[0m
                                             [2mbaselineSamples: 2[0m
-                                            [2mbaselineMeanRows: 19[0m
+                                            [2mbaselineMeanRows: 20[0m
                                             [2mbaselineStdDevRows: 0[0m
                                             [2mbaseline: too few samples (2 < 3)[0m
 
@@ -106,7 +34,83 @@
   ────────────────────────────────────────────────────────────────────────────
   [32mfresh[0m
 
-  [2mstatus: ready  ·  rowCount: 0  ·  priorCapture: run-2026-08-18T19-10-15-134Z[0m
-  [2m·  priorCapturedAt: 2026-08-18T19:10:15.134Z  ·  hoursSincePrior: 41.9  · [0m
-  [2mrowsCompared: no, 0 rows < 8[0m
+  [2mstatus: ready  ·  rowCount: 0  ·  priorCapture:[0m
+  [2mscraper-run-2026-08-20T12-59-54-776Z  ·  priorCapturedAt:[0m
+  [2m2026-08-20T13:03:04.760Z  ·  hoursSincePrior: 46.6  ·  rowsCompared: no, 0[0m
+  [2mrows < 8[0m
+
+[1m  c_msz0s665f574kacpo[0m
+  [2msnapshot scraper-run-2026-08-22T11-39-45-409Z~rows-halved · captured 2026-08-22T11:40:33.635Z · status ready · 0 rows[0m
+  [2mbaseline 2 nights from this disk, 2026-08-18 to 2026-08-20[0m
+
+  [1mstatus-polling[0m                            [1mrow-drift[0m
+  ──────────────────────────────────────    ──────────────────────────────────────
+  [32mquiet[0m                                     [31m[1mFIRED[0m
+                                            
+  [2mstatus: ready[0m                             zero rows on a ready snapshot. The run
+  [2merrorCode: —[0m                              reported success and returned nothing
+  [2merrorMessage: —[0m                           
+                                            [2mstatus: ready[0m
+                                            [2merrorCode: —[0m
+                                            [2mrowCount: 0[0m
+                                            [2mbaselineSamples: 2[0m
+                                            [2mbaselineMeanRows: 20[0m
+                                            [2mbaselineStdDevRows: 0[0m
+                                            [2mbaseline: too few samples (2 < 3)[0m
+
+  [31m[1mThe job reported healthy. The extraction did not.[0m This is the case status polling cannot see.
+
+  [1mvalue-plausibility[0m  [2m[value-implausible][0m
+  ────────────────────────────────────────────────────────────────────────────
+  [32mplausible[0m
+
+  [2mstatus: ready  ·  rowCount: 0  ·  valuesMeasured: yes  ·  pricedRows: 0  · [0m
+  [2mcomparableRows: 0  ·  uncomparableRows: 0[0m
+
+  [1mrow-freshness[0m  [2m[data-stale][0m
+  ────────────────────────────────────────────────────────────────────────────
+  [32mfresh[0m
+
+  [2mstatus: ready  ·  rowCount: 0  ·  priorCapture:[0m
+  [2mscraper-run-2026-08-20T13-04-05-562Z  ·  priorCapturedAt:[0m
+  [2m2026-08-20T13:05:15.209Z  ·  hoursSincePrior: 46.6  ·  rowsCompared: no, 0[0m
+  [2mrows < 8[0m
+
+[1m  c_msz0s7tt1xi6d8igif[0m
+  [2msnapshot scraper-run-2026-08-22T11-39-09-272Z~rows-halved · captured 2026-08-22T11:39:45.408Z · status ready · 0 rows[0m
+  [2mbaseline 3 nights from this disk, 2026-08-18 to 2026-08-20[0m
+
+  [1mstatus-polling[0m                            [1mrow-drift[0m
+  ──────────────────────────────────────    ──────────────────────────────────────
+  [32mquiet[0m                                     [31m[1mFIRED[0m
+                                            
+  [2mstatus: ready[0m                             zero rows on a ready snapshot. The run
+  [2merrorCode: —[0m                              reported success and returned nothing
+  [2merrorMessage: —[0m                           
+                                            [2mstatus: ready[0m
+                                            [2merrorCode: —[0m
+                                            [2mrowCount: 0[0m
+                                            [2mbaselineSamples: 3[0m
+                                            [2mbaselineMeanRows: 19[0m
+                                            [2mbaselineStdDevRows: 0[0m
+                                            [2mrowsMeasured: yes[0m
+                                            [2mnullRatesMeasured: no, 0 rows < 8[0m
+
+  [31m[1mThe job reported healthy. The extraction did not.[0m This is the case status polling cannot see.
+
+  [1mvalue-plausibility[0m  [2m[value-implausible][0m
+  ────────────────────────────────────────────────────────────────────────────
+  [32mplausible[0m
+
+  [2mstatus: ready  ·  rowCount: 0  ·  valuesMeasured: yes  ·  pricedRows: 0  · [0m
+  [2mcomparableRows: 0  ·  uncomparableRows: 0[0m
+
+  [1mrow-freshness[0m  [2m[data-stale][0m
+  ────────────────────────────────────────────────────────────────────────────
+  [32mfresh[0m
+
+  [2mstatus: ready  ·  rowCount: 0  ·  priorCapture:[0m
+  [2mscraper-run-2026-08-20T13-03-04-763Z  ·  priorCapturedAt:[0m
+  [2m2026-08-20T13:04:05.560Z  ·  hoursSincePrior: 46.6  ·  rowsCompared: no, 0[0m
+  [2mrows < 8[0m
 
