@@ -61,8 +61,7 @@ export function renderLanding(input: LandingInput): string {
       live: true,
     },
     <>
-      <Hero />
-      <TheBoard input={input} />
+      <Hero input={input} />
       <TheTrap heal={input.heal} />
       <TheNumber real={input.real} />
       <Band title="Three commands, on a fresh clone, no API key">
@@ -92,79 +91,79 @@ export function renderLanding(input: LandingInput): string {
   );
 }
 
-/** What this is, what goes wrong, and where to go. Three answers, no paragraph to parse. */
-function Hero() {
-  return (
-    <header>
-      <p className="text-muted-foreground font-mono text-[0.6875rem] tracking-[0.11em] uppercase">
-        Into the Scrape-Verse &middot; Bright Data &times; WeMakeDevs
-      </p>
-      <h1 className="text-display mt-5 max-w-[28ch] text-balance">
-        Bright Data repairs a broken scraper. Something has to notice it broke.
-      </h1>
-      <figure className="border-border mt-6 max-w-[62ch] border-l-2 pl-4">
-        <blockquote className="text-lede">
-          &ldquo;You are the detector. The CLI never decides on its own that a scraper is broken
-          &mdash; you inspect the run output and decide.&rdquo;
-        </blockquote>
-        <figcaption className="text-muted-foreground mt-2 text-xs">
-          Bright Data&rsquo;s own CLI. Verify it:{' '}
-          <code>npx -p @brightdata/cli@0.3.5 bdata scraper heal --help</code>
-        </figcaption>
-      </figure>
-      <div className="text-muted-foreground text-lede mt-6 max-w-[60ch] space-y-4">
-        <p>
-          PriceGuard is that detector. It reads the rows a run came back with, not the job status,
-          because a scraper that broke overnight still reports{' '}
-          <strong className="text-foreground font-semibold">success</strong> and still returns a
-          normal number of rows.
-        </p>
-        <p>
-          On 396 archived pages spanning a retailer&rsquo;s platform migration nobody here staged, it
-          caught 10 of 10 breaks and cried wolf on none of the 9 ordinary months in between. The
-          check every scraper already has caught 0 of 10.
-        </p>
-      </div>
-      <Footnote>
-        10 of 10 is the score when somebody acts on the first alert. Left alone, the broken pages
-        become the new normal and it catches 6 of 10. <a href="/proof">Both numbers, and the 7
-        things this does not prove</a>.
-      </Footnote>
-      <p className="mt-8 flex flex-wrap gap-2.5">
-        <ButtonLink href="/board">Open the board</ButtonLink>
-        <ButtonLink href="/proof" variant="outline">
-          How it was measured
-        </ButtonLink>
-        <ButtonLink href="/cli" variant="outline">
-          Run it yourself
-        </ButtonLink>
-      </p>
-    </header>
-  );
-}
-
 /**
- * The product, shown as a product.
+ * The first screen: what this is, what goes wrong, and where to click.
  *
- * The board used to be a bare table in the flow of a text page, four sections down, which is a
- * strange way to treat the one artifact the whole project exists to protect. It is the first thing
- * under the headline now, on its own surface, with the route and the confirmation time in the bar.
- * Nothing in that bar is a costume: the path is the page this really is and the time is read off
- * the capture behind the rows.
+ * The copy is one column (kicker, headline, one lede, the actions) and the trust material is a
+ * second, narrower column beside it on wide screens: the sponsor's words and the honest caveat,
+ * both quiet, so the product leads. Under both sits the board itself as the hero image, on its
+ * own surface with the entrance rise defined in `app.css`.
  */
-function TheBoard({ input }: { input: LandingInput }) {
+function Hero({ input }: { input: LandingInput }) {
   const { board } = input;
   return (
-    <section className="mt-14">
+    <header>
+      <div className="hero-grid">
+        <div>
+          <p className="text-muted-foreground font-mono text-[0.6875rem] tracking-[0.11em] uppercase">
+            Into the Scrape-Verse &middot; Bright Data &times; WeMakeDevs
+          </p>
+          <h1 className="text-display mt-5 max-w-[16ch] text-balance">
+            Bright Data repairs a broken scraper. Something has to notice it broke.
+          </h1>
+          <p className="text-lede text-muted-foreground mt-6 max-w-[46ch]">
+            PriceGuard reads the rows a run came back with, not the job status, because a scraper
+            that broke overnight still reports{' '}
+            <strong className="text-foreground font-semibold">success</strong> and still returns a
+            normal row count.
+          </p>
+          <p className="mt-8 flex flex-wrap items-center gap-2.5">
+            <ButtonLink href="/board" className="hero-cta h-11 px-5 text-[0.9375rem] font-semibold">
+              Open the board
+              <span aria-hidden="true" className="hero-cta-arrow">
+                &rarr;
+              </span>
+            </ButtonLink>
+            <ButtonLink href="/proof" variant="outline" className="hero-cta-quiet">
+              How it was measured
+            </ButtonLink>
+            <ButtonLink href="/cli" variant="ghost" className="hero-cta-quiet">
+              Run it yourself
+            </ButtonLink>
+          </p>
+        </div>
+
+        <aside className="hero-aside">
+          <figure>
+            <blockquote className="text-muted-foreground max-w-[34ch] text-[0.9375rem] leading-relaxed">
+              &ldquo;You are the detector. The CLI never decides on its own that a scraper is broken
+              &mdash; you inspect the run output and decide.&rdquo;
+            </blockquote>
+            <figcaption className="text-muted-foreground/80 mt-2.5 font-mono text-[0.6875rem] leading-relaxed">
+              Bright Data&rsquo;s own CLI. Verify it:{' '}
+              <code>npx -p @brightdata/cli@0.3.5 bdata scraper heal --help</code>
+            </figcaption>
+          </figure>
+          <Footnote className="mt-7">
+            Measured on 396 archived pages from a retailer&rsquo;s platform migration nobody here
+            staged: caught 10 of 10 breaks, cried wolf on none of the 9 ordinary months in between.
+            10 of 10 assumes somebody acts on the first alert; left alone, the broken pages become
+            the new normal and it catches 6 of 10.{' '}
+            <a href="/proof">Both numbers, and the 7 things this does not prove</a>.
+          </Footnote>
+        </aside>
+      </div>
+
       {board.synthetic ? <SyntheticWarning view={board} /> : null}
       <Surface
+        className="hero-surface"
         path={`${board.rows.length} laptop SKUs · three Indian retailers`}
         meta={`${board.totals.reconfirmed} of ${board.totals.cells} prices current on each shop’s page`}
       >
         <BoardPreview view={board} count={input.previewRows} />
       </Surface>
       <LiveControl />
-    </section>
+    </header>
   );
 }
 
