@@ -54,8 +54,12 @@ export const REPRODUCE_COMMAND = 'npm run replay';
  * seconds; a false negative publishes a live key to a public repo, and the account it bills
  * is the one funding the submission.
  */
-const SECRET_PATTERNS: ReadonlyArray<{ label: string; pattern: RegExp }> = [
-  { label: 'bright data api token (uuid-shaped)', pattern: /\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b/i },
+const SECRET_PATTERNS: ReadonlyArray<{ label: string; pattern: RegExp; unless?: (text: string, index: number) => boolean }> = [
+  {
+    label: 'bright data api token (uuid-shaped)',
+    pattern: /\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b/i,
+    unless: isPublicPathId,
+  },
   { label: 'long opaque hex token', pattern: /\b[0-9a-f]{40,}\b/gi },
   { label: 'assigned api key', pattern: /BRIGHTDATA_API_KEY\s*[=:]\s*["']?[^\s"'<]{8,}/i },
   { label: 'bearer header', pattern: /Authorization\s*:\s*Bearer\s+[A-Za-z0-9._-]{16,}/i },
@@ -74,6 +78,19 @@ const SECRET_PATTERNS: ReadonlyArray<{ label: string; pattern: RegExp }> = [
  * shaped like a token is still a token.
  */
 const DIGEST_FIELD = /["']?(?:sha1|sha256|sha512|digest|integrity|checksum|hash)["']?\s*[:=]\s*["']?$/i;
+
+/**
+ * A uuid that is a path segment of a public URL, not a credential.
+ *
+ * Dice job ids are uuids printed in the open on every listing page:
+ * `https://www.dice.com/job-detail/01c29728-...`. A token is handed over in a query string
+ * or a request body; a path segment names a resource anyone's browser can open without
+ * authenticating. Narrow on purpose: only when the match is preceded by a slash, so a bare
+ * uuid pasted into a config value still reports.
+ */
+function isPublicPathId(text: string, index: number): boolean {
+  return text[index - 1] === '/';
+}
 
 function isContentDigest(text: string, index: number): boolean {
   return DIGEST_FIELD.test(text.slice(Math.max(0, index - 32), index));
@@ -146,12 +163,13 @@ export function noSecretIsTracked(facts: RepoFacts): CheckResult {
 
   for (const [path, text] of files) {
     if (SECRET_SCAN_EXEMPT.has(path)) continue;
-    for (const { label, pattern } of SECRET_PATTERNS) {
+    for (const { label, pattern, unless } of SECRET_PATTERNS) {
       // `matchAll` needs a global pattern; the non-global ones are matched once, as before.
       const matches = pattern.global ? [...text.matchAll(pattern)] : [pattern.exec(text)];
       for (const match of matches) {
         if (match === null) continue;
         if (isContentDigest(text, match.index)) continue;
+        if (unless !== undefined && unless(text, match.index)) continue;
         const line = text.slice(0, match.index).split('\n').length;
         hits.push(`${path}:${line}, ${label}`);
       }
