@@ -332,12 +332,7 @@ function Masthead({
   return (
     <>
       <PageHead
-        kicker={
-          <>
-            {view.rows.length} SKUs &middot; {view.retailers.length} retailers &middot;{' '}
-            {view.collectorIds.length} collectors
-          </>
-        }
+        kicker={<>Every laptop &middot; every competitor &middot; every night</>}
         title="Competitor price board"
         aside={
           <div className="mt-6 flex flex-wrap items-baseline gap-x-3 gap-y-2 text-[0.8125rem]">
