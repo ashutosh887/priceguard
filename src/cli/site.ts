@@ -2,12 +2,13 @@
 /**
  * `npm run build`, the whole site, rendered once into `public/`.
  *
- * Five HTML files and one stylesheet: no bundler, no client-side JavaScript, no asset pipeline.
+ * Six HTML files and one stylesheet: no bundler, no client-side JavaScript, no asset pipeline.
  * React and Tailwind are devDependencies that run here and ship nothing. The pages are rendered
  * once with `renderToStaticMarkup` and the sheet is compiled once from `src/site/app.css`.
  * Everything a page shows is committed in this repository. The live captures under
  * `fixtures/live/`, the synthetic corpus under `fixtures/snapshots/`, the two heal captures under
- * `examples/`, and the terminal transcripts under `src/site/transcripts/`, so the deployed site and
+ * `examples/`, the job envelopes under `fixtures/jobs/`, and the terminal transcripts under
+ * `src/site/transcripts/`, so the deployed site and
  * the evidence in the repository cannot disagree. That property is the reason the board is built
  * from files rather than served from a database.
  *
@@ -52,6 +53,7 @@ import {
   stripAnsi,
   PAGE_FILES,
   projectHeal,
+  projectJobs,
   renderCli,
   renderHeal,
   renderLanding,
@@ -59,11 +61,12 @@ import {
   CLIENT_SOURCE,
   projectLedger,
   projectScenarios,
+  renderJobs,
   renderProof,
   renderScenarios,
   STYLESHEET_FILE,
 } from '../site/index.js';
-import type { CaptureRow, CommandDoc, CommandGroup, HealView, LedgerView, Scenario } from '../site/index.js';
+import type { CaptureRow, CommandDoc, CommandGroup, HealView, JobCapture, LedgerView, Scenario } from '../site/index.js';
 import { ALL_CHECKS } from '../preflight/index.js';
 import { repoRoot } from './paths.js';
 
@@ -75,7 +78,7 @@ Usage: npm run build -- [options]
   --replay <dir>     snapshot store the measurement replays (default: fixtures/snapshots)
   --help
 
-Writes index.html, board.html, proof.html, heal.html, cli.html and styles.css. Spends no credits.
+Writes index.html, board.html, jobs.html, proof.html, heal.html, cli.html and styles.css. Spends no credits.
 
 Exit codes: 0 ok · 2 bad input or missing evidence.
 `.trim();
@@ -153,6 +156,58 @@ async function loadBoardView(root: string): Promise<BoardView> {
     displayNames: await readDisplayNames(),
     ownPrices: await loadOwnPrices(),
   });
+}
+
+// ---------------------------------------------------------------------------
+// The job boards
+// ---------------------------------------------------------------------------
+
+/**
+ * The committed job envelopes under `fixtures/jobs/`, one directory per collector, read straight
+ * off disk. Same rule as the board: the page is a pure function of committed files, so nothing
+ * here is fetched and nothing is parsed from anywhere else.
+ */
+async function loadJobCaptures(): Promise<JobCapture[]> {
+  const { readdir } = await import('node:fs/promises');
+  const root = path.join(repoRoot(), 'fixtures', 'jobs');
+  let dirs: string[];
+  try {
+    dirs = (await readdir(root, { withFileTypes: true }))
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => entry.name)
+      .sort();
+  } catch {
+    throw new BuildError(`No job captures at ${root}.`);
+  }
+
+  const out: JobCapture[] = [];
+  for (const dir of dirs) {
+    const files = (await readdir(path.join(root, dir)))
+      .filter((file) => file.endsWith('.json'))
+      .sort();
+    for (const file of files) {
+      const raw = JSON.parse(await readFile(path.join(root, dir, file), 'utf8')) as {
+        snapshotId?: unknown;
+        capturedAt?: unknown;
+        rows?: unknown;
+      };
+      if (
+        typeof raw.snapshotId !== 'string' ||
+        typeof raw.capturedAt !== 'string' ||
+        !Array.isArray(raw.rows)
+      ) {
+        throw new BuildError(`The job envelope ${dir}/${file} is missing snapshotId, capturedAt or rows.`);
+      }
+      out.push({
+        file: `fixtures/jobs/${dir}/${file}`,
+        snapshotId: raw.snapshotId,
+        capturedAt: raw.capturedAt,
+        rows: raw.rows as Array<Record<string, unknown>>,
+      });
+    }
+  }
+  if (out.length === 0) throw new BuildError('No job envelopes under fixtures/jobs.');
+  return out;
 }
 
 async function loadOwnPrices(): Promise<OwnPriceBook> {
@@ -662,7 +717,7 @@ async function main(): Promise<number> {
     return 0;
   }
 
-  const [board, reports, heal, commands, heldOut, scenarios, expiryScenarios, ledger] =
+  const [board, reports, heal, commands, heldOut, scenarios, expiryScenarios, ledger, jobCaptures] =
     await Promise.all([
       loadBoardView(parsed.board),
       loadReports(parsed.replay),
@@ -673,6 +728,7 @@ async function main(): Promise<number> {
       loadScenarios(parsed.replay, parsed.board),
       Promise.resolve(stageExpiryScenarios()),
       loadLedger(),
+      loadJobCaptures(),
     ]);
 
   const registered = reports.registered;
@@ -714,6 +770,7 @@ async function main(): Promise<number> {
         },
       }),
     ],
+    [PAGE_FILES.jobs, renderJobs(projectJobs(jobCaptures))],
     [
       PAGE_FILES.try,
       renderScenarios({

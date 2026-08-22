@@ -1,5 +1,5 @@
 /**
- * The static site: the shell, the five page renderers, the compiled stylesheet, and the claims a
+ * The static site: the shell, the seven page renderers, the compiled stylesheet, and the claims a
  * page must not be able to soften.
  *
  * Several of these are about honesty rather than markup. The synthetic-corpus banner is rendered
@@ -15,7 +15,7 @@
  * reference, and neither does the sheet.
  */
 
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -37,8 +37,10 @@ import {
   NAV,
   PAGE_FILES,
   projectHeal,
+  projectJobs,
   renderCli,
   renderHeal,
+  renderJobs,
   renderLanding,
   renderPage,
   renderProof,
@@ -48,7 +50,7 @@ import {
   stripAnsi,
 } from '../src/site/index.js';
 import { heldOutReport } from '../src/replay/index.js';
-import type { CaptureRow, HealView, RealCorpusInput } from '../src/site/index.js';
+import type { CaptureRow, HealView, JobCapture, RealCorpusInput } from '../src/site/index.js';
 
 const ESC = '';
 
@@ -214,10 +216,45 @@ function landingPage(): string {
   });
 }
 
-/** Every page at once, for the assertions that have to hold on all five. */
+/**
+ * The committed job envelopes, read off disk exactly as the build reads them.
+ *
+ * Deliberately the real bytes and not a stand-in, for the same reason `REAL_CORPUS` is: the counts
+ * and the ordering on the page have to be the captures', not a fixture's.
+ */
+function jobCaptures(): JobCapture[] {
+  const root = join(import.meta.dirname, '..', 'fixtures', 'jobs');
+  const out: JobCapture[] = [];
+  for (const dir of readdirSync(root, { withFileTypes: true }).filter((entry) => entry.isDirectory())) {
+    const files = readdirSync(join(root, dir.name))
+      .filter((name) => name.endsWith('.json'))
+      .sort();
+    for (const file of files) {
+      const raw = JSON.parse(readFileSync(join(root, dir.name, file), 'utf8')) as {
+        snapshotId: string;
+        capturedAt: string;
+        rows: Array<Record<string, unknown>>;
+      };
+      out.push({
+        file: `fixtures/jobs/${dir.name}/${file}`,
+        snapshotId: raw.snapshotId,
+        capturedAt: raw.capturedAt,
+        rows: raw.rows,
+      });
+    }
+  }
+  return out;
+}
+
+function jobsPage(): string {
+  return renderJobs(projectJobs(jobCaptures()));
+}
+
+/** Every page at once, for the assertions that have to hold on all seven. */
 function allPages(): string {
   return [
     renderBoard(boardView()),
+    jobsPage(),
     proofPage(reportFor('SYNTHETIC-DEMO'), REAL_CORPUS),
     renderHeal(healView()),
     landingPage(),
@@ -311,6 +348,7 @@ describe('the page shell', () => {
     // caveat has to be attached to the block it is about.
     for (const page of [
       renderBoard(boardView()),
+      jobsPage(),
       proofPage(reportFor('SYNTHETIC-DEMO'), REAL_CORPUS),
       renderHeal(healView()),
       landingPage(),
@@ -340,6 +378,7 @@ describe('the page shell', () => {
 
     expect(renderBoard(boardView())).not.toContain('<script');
     for (const other of [
+      jobsPage(),
       proofPage(reportFor('SYNTHETIC-DEMO'), REAL_CORPUS),
       renderHeal(healView()),
       cliPage(),
@@ -903,6 +942,49 @@ describe('the break explorer', () => {
     expect(page()).not.toContain('<script');
   });
 
+  it('leads each card with the evidence that moves across shapes and folds the rest away counted', () => {
+    const html = page();
+
+    // Nothing was deleted for brevity: every key and value any watcher emitted is still somewhere
+    // on the page, compared the way React escapes text.
+    const escape = (text: string): string =>
+      text
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#x27;');
+    for (const scenario of scenarios) {
+      for (const verdict of scenario.verdicts) {
+        for (const [key, value] of verdict.evidence) {
+          expect(html).toContain(key);
+          expect(html).toContain(escape(value));
+        }
+      }
+    }
+
+    // A folded remainder declares its size, and the size is the rows actually inside it.
+    const folded = [...html.matchAll(/<details class="disclosure"[\s\S]*?<\/details>/g)].map(
+      (match) => match[0],
+    );
+    expect(folded.length).toBeGreaterThan(0);
+    for (const block of folded) {
+      const declared = Number(block.match(/(\d+) more evidence keys/)?.[1]);
+      const rows = block.match(/<dt /g)?.length ?? 0;
+      expect(declared).toBe(rows);
+      expect(rows).toBeGreaterThan(0);
+    }
+
+    // No card prints more than the inline budget outside its disclosure.
+    const cards = html.split('<div class="bg-muted/40 rounded-xl px-4 py-3.5">').slice(1);
+    expect(cards.length).toBeGreaterThan(0);
+    for (const card of cards) {
+      const open = card.indexOf('<details class="disclosure"');
+      const visible = open === -1 ? card : card.slice(0, open);
+      expect(visible.match(/<dt /g)?.length ?? 0).toBeLessThanOrEqual(5);
+    }
+  });
+
   it('says a shape must fire or must stay quiet, from the catalogue and not from the result', () => {
     const html = page();
     expect(html).toContain('must fire');
@@ -978,5 +1060,84 @@ describe('the run-it page', () => {
   it('carries the group precondition and the exit codes', () => {
     expect(html).toContain('dry by default');
     expect(html).toContain('Exit codes: 0 quiet');
+  });
+});
+
+// ===========================================================================================
+// The jobs page
+// ===========================================================================================
+
+describe('the jobs page', () => {
+  const captures = jobCaptures();
+  const view = projectJobs(captures);
+  const html = jobsPage();
+
+  it('is in the nav, built behind its own link', () => {
+    const item = NAV.find((entry) => entry.id === 'jobs');
+    expect(item).toEqual({ id: 'jobs', href: '/jobs', label: 'Jobs' });
+    expect(PAGE_FILES.jobs).toBe('jobs.html');
+    expect(fileForHref('/jobs')).toBe('jobs.html');
+    expect(html).toContain('href="/jobs" aria-current="page"');
+  });
+
+  it('renders every committed posting once, with counts read off the fixtures', () => {
+    const total = captures.reduce((sum, capture) => sum + capture.rows.length, 0);
+    expect(total).toBe(53);
+    expect(view.total).toBe(total);
+    // The strip's first tile is the page's headline count, and it is computed, not typed.
+    expect(html).toContain(`<span data-stat-value="true">${total}</span>`);
+    for (const section of view.boards) {
+      expect(captures.some((capture) => capture.file === section.file)).toBe(true);
+      expect(html).toContain(`${section.label} · ${section.postings.length} postings`);
+    }
+    expect(view.boards.map((section) => section.board)).toEqual(['dice', 'builtin', 'wellfound']);
+    expect(view.boards.map((section) => section.postings.length)).toEqual([17, 18, 18]);
+  });
+
+  it('orders each board freshest first by the posted date that board returned', () => {
+    const dice = view.boards.find((section) => section.board === 'dice');
+    expect(dice?.postings[0]?.postedLabel).toBe('1 day ago');
+
+    // The rendered order matches the projection's order, not just some order. Titles repeat
+    // across postings, so each one is found after the previous rather than at first occurrence.
+    const start = html.indexOf('priceguard / jobs / dice');
+    const end = html.indexOf('priceguard / jobs / builtin');
+    const section = html.slice(start, end);
+    let cursor = 0;
+    for (const posting of dice?.postings ?? []) {
+      const at = section.indexOf(posting.title, cursor);
+      expect(at).toBeGreaterThan(-1);
+      cursor = at + 1;
+    }
+
+    const wellfound = view.boards.find((section) => section.board === 'wellfound');
+    const ages = wellfound?.postings.map((posting) => posting.ageDays) ?? [];
+    const datedAges = ages.filter((age): age is number => age !== null);
+    expect([...datedAges].sort((a, b) => a - b)).toEqual(datedAges);
+  });
+
+  it('lists postings without a date under their own label instead of dropping them', () => {
+    const builtin = view.boards.find((section) => section.board === 'builtin');
+    expect(builtin?.postings.filter((posting) => posting.ageDays === null)).toHaveLength(17);
+    expect(html.match(/No posted date in the capture/g)).toHaveLength(1);
+    // The one dated Built In row sits above the label; the seventeen undated ones sit below it.
+    const datedAt = html.indexOf(builtin?.postings[0]?.title ?? '');
+    const labelAt = html.indexOf('No posted date in the capture');
+    expect(datedAt).toBeGreaterThan(-1);
+    expect(datedAt).toBeLessThan(labelAt);
+    expect(html).toContain('17 of 18 postings came back with no posted date');
+  });
+
+  it('names the committed envelopes and says nothing here is fetched live', () => {
+    for (const capture of captures) {
+      expect(html).toContain(capture.file);
+      expect(html).toContain(capture.snapshotId);
+    }
+    expect(html).toContain('<code>fixtures/jobs</code>');
+    expect(html).toContain('Nothing here is fetched live');
+  });
+
+  it('keeps an em dash off the page', () => {
+    expect(html).not.toContain('—');
   });
 });

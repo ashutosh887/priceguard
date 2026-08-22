@@ -1,7 +1,7 @@
 /**
  * The shell every page is poured into, and the handful of components that carry the argument.
  *
- * Five pages, one document, one stylesheet. The visual language is shadcn/ui's, its components
+ * Seven pages, one document, one stylesheet. The visual language is shadcn/ui's, its components
  * are vendored under `src/site/ui/`, its token names are in `app.css`, and the three ideas that
  * are this site's own are here:
  *
@@ -30,7 +30,7 @@ import { STYLESHEET_FILE, type Stylesheet } from './styles.js';
 /** The repository, linked from every page. A submission with no route to its own source is worse. */
 export const REPO_URL = 'https://github.com/ashutosh887/priceguard';
 
-export type PageId = 'overview' | 'board' | 'try' | 'proof' | 'heal' | 'cli';
+export type PageId = 'overview' | 'board' | 'jobs' | 'try' | 'proof' | 'heal' | 'cli';
 
 interface NavItem {
   id: PageId;
@@ -39,7 +39,7 @@ interface NavItem {
 }
 
 /**
- * The five pages, in reading order.
+ * The seven pages, in reading order.
  *
  * `cleanUrls` is on in `vercel.json`, so `/board` serves `board.html`, the hrefs here and the
  * filenames `src/cli/site.ts` writes are the same list, which is why both come from this array.
@@ -47,6 +47,7 @@ interface NavItem {
 export const NAV: readonly NavItem[] = [
   { id: 'overview', href: '/', label: 'Overview' },
   { id: 'board', href: '/board', label: 'Board' },
+  { id: 'jobs', href: '/jobs', label: 'Jobs' },
   { id: 'try', href: '/try', label: 'Try a break' },
   { id: 'proof', href: '/proof', label: 'Measurement' },
   { id: 'heal', href: '/heal', label: 'The repair' },
@@ -89,6 +90,7 @@ export function RepoPath({ path, className }: { path: string; className?: string
 export const PAGE_FILES: Readonly<Record<PageId, string>> = {
   overview: 'index.html',
   board: 'board.html',
+  jobs: 'jobs.html',
   try: 'try.html',
   proof: 'proof.html',
   heal: 'heal.html',

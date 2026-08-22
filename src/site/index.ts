@@ -1,5 +1,5 @@
 /**
- * The static site: five pages, one shell, one stylesheet.
+ * The static site: seven pages, one shell, one stylesheet.
  *
  * `/` makes the argument. `/board` is the artifact the argument is about. `/proof` is the
  * measurement. `/heal` is the one real repair, and `/cli` is everything a reader can run for
@@ -41,6 +41,8 @@ export { renderProof } from './pages/proof.js';
 export type { ProofBlock, ProofPageInput, RealCorpusInput } from './pages/proof.js';
 export { BoardGrid, BoardPreview, renderBoardGridMarkup, renderBoardPage, RETAILER_LABELS } from './pages/board.js';
 export type { BoardPageOptions, RepairNote } from './pages/board.js';
+export { projectJobs, renderJobs } from './pages/jobs.js';
+export type { JobBoardSection, JobCapture, JobPosting, JobsView } from './pages/jobs.js';
 export {
   Band,
   Disclosure,
