@@ -164,6 +164,34 @@ async function loadOwnPrices(): Promise<OwnPriceBook> {
   }
 }
 
+async function loadCollectors(): Promise<Array<{ label: string; id: string; viewUrl: string }>> {
+  interface CollectorRecord {
+    collectorId?: unknown;
+    viewUrl?: unknown;
+  }
+  try {
+    const file = path.join(repoRoot(), 'collectors.json');
+    const raw = JSON.parse(await readFile(file, 'utf8')) as Record<string, unknown>;
+    const groups = [raw['collectors'], raw['jobCollectors']];
+    const out: Array<{ label: string; id: string; viewUrl: string }> = [];
+    for (const group of groups) {
+      if (typeof group !== 'object' || group === null) continue;
+      for (const [label, entry] of Object.entries(group as Record<string, unknown>)) {
+        const record = entry as CollectorRecord;
+        if (
+          typeof record?.collectorId === 'string' &&
+          typeof record?.viewUrl === 'string'
+        ) {
+          out.push({ label, id: record.collectorId, viewUrl: record.viewUrl });
+        }
+      }
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
+
 /** Short product names from the committed cross-retailer join, keyed by SKU. */
 async function readDisplayNames(): Promise<Map<string, string>> {
   const names = new Map<string, string>();
@@ -675,6 +703,7 @@ async function main(): Promise<number> {
         // The deployed page has `/api/status` behind it; `npm run board` does not.
         live: true,
         ownPricesPath: 'seeds/own-prices.demo.json',
+        collectors: await loadCollectors(),
         // The one repair that really happened, attached to the retailer it happened to.
         repair: {
           retailer: 'reliance_digital',
