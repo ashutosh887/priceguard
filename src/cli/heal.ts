@@ -31,6 +31,7 @@ import type { Baseline, ProductRow, Snapshot, Verdict, Watcher } from '../core/t
 import { verdictClassOf } from '../core/types.js';
 import {
   buildHealPrompt,
+  classifyHeal,
   CollectorIdChangedError,
   createTerminalApprover,
   estimateLoopCost,
@@ -39,7 +40,7 @@ import {
   renderHealResult,
   runHealLoop,
 } from '../heal/index.js';
-import type { HealOutcome, HealPrompt } from '../heal/index.js';
+import type { Classification, HealOutcome, HealPrompt } from '../heal/index.js';
 import { isSyntheticCollectorId } from '../replay/index.js';
 import {
   BASELINE_WINDOW,
@@ -286,6 +287,8 @@ interface Plan {
   drift: Verdict;
   value: Verdict;
   trigger: Trigger;
+  /** The heal-vs-rebuild read of the same evidence, decided before anything bills. */
+  classification: Classification;
   urls: UrlSet;
   prompt: HealPrompt;
 }
@@ -368,7 +371,18 @@ async function buildPlan(
         })
       : suppliedPrompt(options.prompt);
 
-  return { collectorId, broken, healthy, baseline, window, ...verdicts, trigger, urls, prompt };
+  return {
+    collectorId,
+    broken,
+    healthy,
+    baseline,
+    window,
+    ...verdicts,
+    trigger,
+    classification: classifyHeal(broken, baseline),
+    urls,
+    prompt,
+  };
 }
 
 /**
@@ -472,6 +486,36 @@ export function refusalToSpend(check: SpendCheck): string | null {
   return null;
 }
 
+export interface RebuildCheck {
+  classification: Classification;
+  /** Upper bound on what proceeding would have billed, so the refusal can name the number. */
+  pageLoads: number;
+}
+
+/**
+ * The rebuild refusal: a spend this command will not make even when asked.
+ *
+ * Pure and exported for the same reason as `refusalToSpend`: every branch of a guard that
+ * stands between `--go` and a billed command is walked in memory, because a test that had to
+ * run the command to prove it refuses would be one bug away from spending credits.
+ *
+ * The number matters as much as the word no. A rebuild-shaped break bills heal + verify for a
+ * fix that cannot land; stating the unspent ceiling is how the operator sees what refusing
+ * saved. The classification's evidence line is quoted so the terminal shows why, not just
+ * that.
+ */
+export function refusalForRebuild(check: RebuildCheck): string | null {
+  if (check.classification.verdict !== 'rebuild-required') return null;
+
+  const quoted = check.classification.evidenceLine ?? 'no error line was stored';
+  return (
+    `refusing to spend up to ${check.pageLoads} page loads: classified rebuild-required before ` +
+    `any spend. ${check.classification.reason} Evidence: ${quoted} ` +
+    'Those page loads were NOT spent. Rebuild the collector instead (bdata scraper create), or ' +
+    'capture once more if you believe this reading is wrong.'
+  );
+}
+
 /* ---------------------------------------------------------------------- printing -- */
 
 function write(line: string): void {
@@ -492,6 +536,7 @@ function renderPlan(plan: Plan): string {
     '',
     verdictLine(plan.drift),
     verdictLine(plan.value),
+    classificationLines(plan.classification),
     `  ${DIM}healing ${plan.trigger.verdict.watcher}'s finding; the verify re-run is re-scored by ` +
       `the same watcher${RESET}`,
     '',
@@ -509,6 +554,33 @@ function verdictLine(verdict: Verdict): string {
     ? `${RED}${BOLD}FIRED${RESET}, ${verdict.reasons.join('; ')}`
     : `${GREEN}quiet${RESET}`;
   return `  ${verdict.watcher.padEnd(20)}${head}`;
+}
+
+/**
+ * The heal-vs-rebuild read, printed before the prompt and before any cost.
+ *
+ * One line, verdict then reason. An `unclear` verdict carries a second dim line saying what
+ * would settle it, because proceeding on one is a choice somebody has to make with their eyes
+ * open; `rebuild-required` additionally gets refused outright under `--go` further down.
+ */
+function classificationLines(classification: Classification): string {
+  const word = classification.verdict;
+  const head =
+    word === 'rebuild-required'
+      ? `${RED}${BOLD}${word}${RESET}`
+      : word === 'heal-eligible'
+        ? `${GREEN}${word}${RESET}`
+        : `${BOLD}${word}${RESET}`;
+  const lines = [`  ${'classify'.padEnd(20)}${head}, ${DIM}${classification.reason}${RESET}`];
+  // The rebuild verdict quotes its line here as well as in any refusal: the reading should be
+  // checkable against the artifact at plan time, not only after someone has typed --go.
+  if (classification.evidenceLine !== null) {
+    lines.push(`  ${'evidence'.padEnd(20)}${classification.evidenceLine}`);
+  }
+  if (classification.settle !== null) {
+    lines.push(`  ${'settle it'.padEnd(20)}${DIM}${classification.settle}${RESET}`);
+  }
+  return lines.join('\n');
 }
 
 /**
@@ -633,6 +705,20 @@ async function execute(parsed: Options, root: string, archive: ArchiveHandle | n
     return 2;
   }
 
+  // The second guard, and the one that says no to `--go` itself: a rebuild-classified break
+  // bills heal + verify for a fix that cannot land, so the spend is refused here rather than
+  // left for the loop's own preflight, which would refuse without naming what refusing saved.
+  // An unclear verdict never reaches this branch: it proceeds on the explicit --go, with the
+  // settle-it line printed above.
+  const rebuild = refusalForRebuild({
+    classification: plan.classification,
+    pageLoads: cost.remaining.max,
+  });
+  if (rebuild !== null) {
+    process.stderr.write(`\n  ${RED}${rebuild}${RESET}\n\n`);
+    return 2;
+  }
+
   // Fixed before the first billed call, and part of the ledger event's id: a night can hold more
   // than one attempt, and each is its own row.
   const startedAt = new Date().toISOString();
@@ -679,6 +765,7 @@ async function execute(parsed: Options, root: string, archive: ArchiveHandle | n
       recordHealResult(handle, {
         result,
         trigger: plan.trigger.verdict.watcher,
+        classification: plan.classification.verdict,
         startedAt,
         recordedAt: new Date().toISOString(),
       }),

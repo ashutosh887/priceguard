@@ -76,6 +76,8 @@ export interface HealEventInput {
   result: HealLoopResult;
   /** Which watcher's verdict the loop acted on. */
   trigger: string;
+  /** The heal-vs-rebuild verdict computed before the first billed call, when there was one. */
+  classification?: string;
   /** ISO 8601, from before the first billed call. Part of the event id. */
   startedAt: string;
   recordedAt: string;
@@ -106,6 +108,7 @@ export function healEventForResult(input: HealEventInput): HealEvent {
     startedAt: input.startedAt,
     recordedAt: input.recordedAt,
     trigger: input.trigger,
+    ...(input.classification === undefined ? {} : { classification: input.classification }),
     prompt: result.prompt.text,
     gate: healGateOf(result),
     outcome: healOutcomeOf(result.outcome),

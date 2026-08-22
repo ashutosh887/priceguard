@@ -107,6 +107,14 @@ export interface HealEvent extends LedgerEventBase {
   collectorIdChanged: boolean;
   /** Which watcher's verdict the loop acted on. */
   trigger: string;
+  /**
+   * The heal-vs-rebuild read of the evidence, classified before the first billed call.
+   *
+   * Written by the loop's own preflight (`classifyHeal`), so a row whose outcome says
+   * `failed` can be told apart from one that should never have started. Absent on rows
+   * recorded before the classifier shipped; absence is not `unclear`.
+   */
+  classification?: string;
   prompt: { text: string; length: number };
   /** What the human gate did. `dry-run` means nothing was ever sent. */
   gate: HealGate;
@@ -229,6 +237,8 @@ export function buildHealEvent(input: {
   startedAt: string;
   recordedAt: string;
   trigger: string;
+  /** The pre-spend classification, when the caller computed one. */
+  classification?: string;
   prompt: string;
   gate: HealGate;
   outcome: HealOutcome;
@@ -249,6 +259,9 @@ export function buildHealEvent(input: {
     collectorIdAfter: input.collectorIdAfter,
     collectorIdChanged: input.collectorIdBefore !== input.collectorIdAfter,
     trigger: input.trigger,
+    // `exactOptionalPropertyTypes` is on: an absent classification and an undefined one are
+    // different facts about which code path wrote the row.
+    ...(input.classification === undefined ? {} : { classification: input.classification }),
     prompt: { text: input.prompt, length: input.prompt.length },
     gate: input.gate,
     outcome: input.outcome,
