@@ -25,7 +25,12 @@
 // `renderBoard`, which imports the site's page components, which pulled the entire static-site
 // renderer into a serverless function and failed to resolve there. An endpoint should import the
 // one function it calls.
+import { readFile, stat } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
 import { formatMoney } from '../board/money.js';
+import { parseOwnPriceBook, type OwnPriceBook } from '../board/own-prices.js';
 import { projectBoard } from '../board/project.js';
 import type { BoardCell, BoardRow, BoardTotals, BoardView, CellState } from '../board/types.js';
 import type { Snapshot } from '../core/types.js';
@@ -117,6 +122,12 @@ export interface PatchRow {
   sku: string;
   /** How many retailers returned a price for this SKU. */
   priced: number;
+  /** The buyer's own price behind the Yours column. `null` when no price is set for the SKU. */
+  own: number | null;
+  /** What every Yours cell prints: `₹84,990`, or the no-value glyph when `own` is `null`. */
+  ownLabel: string;
+  /** True when a retailer is a full percent or more below `own`. Drives the undercut marks. */
+  undercut: boolean;
   /** Retailer id, so the page can read the display name off its own column header. */
   cheapestRetailer: string | null;
   /** `−₹4,000 · 5%`, or `level at all 3`. `null` when fewer than two retailers priced the row. */
@@ -136,6 +147,21 @@ export interface PatchStat {
   verdict: 'good' | 'bad' | 'quiet' | 'none';
 }
 
+/**
+ * The overnight frame, keyed to the row it narrates.
+ *
+ * The frame's prices and stamps are already on `PatchRow`, so this carries only what the frame
+ * alone decides: which retailer moved, and the sentence that says by how much. The sentence is
+ * formatted here because the browser formats no money.
+ */
+export interface PatchFrame {
+  sku: string;
+  /** The retailer whose move the frame tells. `null` when nothing in the window moved. */
+  mover: string | null;
+  /** `Down ₹4,000 from ₹84,990 overnight.` `null` when there is no mover. */
+  moveSentence: string | null;
+}
+
 export interface BoardPatch {
   asOf: string;
   latestCapturedAt: string;
@@ -149,6 +175,8 @@ export interface BoardPatch {
   surfaceMeta: string;
   stats: PatchStat[];
   rows: PatchRow[];
+  /** The frame above the grid, or `null` when the page is showing its empty state. */
+  frame: PatchFrame | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -256,30 +284,32 @@ function done(input: {
   collectors: number;
   nextRefreshAllowedAt: string | null;
   limited: boolean;
-}): RefreshDone {
-  const view: BoardView = projectBoard({ snapshots: input.snapshots, asOf: input.now });
-  const changed = view.rows.reduce(
-    (total, row) => total + row.cells.filter((cell) => cell.changed).length,
-    0,
-  );
+}): Promise<RefreshDone> {
+  return loadSeedOwnPrices().then((ownPrices) => {
+    const view: BoardView = projectBoard({ snapshots: input.snapshots, asOf: input.now, ownPrices });
+    const changed = view.rows.reduce(
+      (total, row) => total + row.cells.filter((cell) => cell.changed).length,
+      0,
+    );
 
-  return {
-    ok: true,
-    source: input.source,
-    archive: input.archive,
-    reason: input.reason,
-    refreshedAt: input.now.toISOString(),
-    captures: input.snapshots.length,
-    collectors: input.collectors,
-    newestCapturedAt: view.latestCapturedAt,
-    skus: view.rows.length,
-    pricesConfirmed: view.totals.reconfirmed,
-    pricesTotal: view.totals.cells,
-    changedCells: changed,
-    nextRefreshAllowedAt: input.nextRefreshAllowedAt,
-    limited: input.limited,
-    board: patchOf(view),
-  };
+    return {
+      ok: true as const,
+      source: input.source,
+      archive: input.archive,
+      reason: input.reason,
+      refreshedAt: input.now.toISOString(),
+      captures: input.snapshots.length,
+      collectors: input.collectors,
+      newestCapturedAt: view.latestCapturedAt,
+      skus: view.rows.length,
+      pricesConfirmed: view.totals.reconfirmed,
+      pricesTotal: view.totals.cells,
+      changedCells: changed,
+      nextRefreshAllowedAt: input.nextRefreshAllowedAt,
+      limited: input.limited,
+      board: patchOf(view),
+    };
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -345,6 +375,7 @@ export function patchOf(view: BoardView): BoardPatch {
       { key: 'untracked', value: `${view.totals.untracked}`, unit: 'gaps', verdict: 'none' },
     ],
     rows,
+    frame: frameOf(view),
   };
 }
 
@@ -355,6 +386,9 @@ function patchRow(row: BoardRow): PatchRow {
   return {
     sku: row.sku,
     priced,
+    own: row.own === null ? null : row.own.price,
+    ownLabel: row.ownPriceLabel,
+    undercut: row.undercut,
     cheapestRetailer: cheapest === null || priced < 2 ? null : cheapest.retailer,
     gapLabel:
       cheapest === null || priced < 2
@@ -370,6 +404,48 @@ function patchRow(row: BoardRow): PatchRow {
         : null,
     worthActing,
     cells: row.cells.map((cell) => patchCell(cell, cheapest, priced)),
+  };
+}
+
+/**
+ * The overnight frame's headline move, by the same ranking the page renders with.
+ *
+ * Repeated rather than imported for the same reason the gap arithmetic above is: the renderer pulls
+ * `react-dom/server` into a serverless function. The rule is "a drop outranks a rise, then the
+ * bigger move wins", and ties keep the first row in projection order, which a stable sort and this
+ * strict comparison both do.
+ */
+function frameOf(view: BoardView): PatchFrame | null {
+  let best: { sku: string; retailer: string; delta: number } | null = null;
+
+  for (const row of view.rows) {
+    for (const cell of row.cells) {
+      if (!(cell.changed && cell.price !== null && cell.previousPrice !== null)) continue;
+      const candidate = {
+        sku: row.sku,
+        retailer: cell.retailer,
+        delta: cell.price - (cell.previousPrice ?? 0),
+      };
+      if (
+        best === null ||
+        ((candidate.delta < 0) !== (best.delta < 0)
+          ? candidate.delta < best.delta
+          : Math.abs(candidate.delta) > Math.abs(best.delta))
+      ) {
+        best = candidate;
+      }
+    }
+  }
+
+  if (best === null) return null;
+  const moved = view.rows.find((row) => row.sku === best.sku);
+  const cell = moved?.cells.find((each) => each.retailer === best.retailer);
+  if (cell?.previousPrice == null) return null;
+
+  return {
+    sku: best.sku,
+    mover: best.retailer,
+    moveSentence: `${best.delta < 0 ? 'Down' : 'Up'} ${formatMoney(Math.abs(best.delta), 'INR')} from ${formatMoney(cell.previousPrice, 'INR')} overnight.`,
   };
 }
 
@@ -423,6 +499,68 @@ function gapOf(row: BoardRow): {
 /** `02:14`. The surface bar prints the capture time and nothing else. */
 function clock(at: Date): string {
   return `${String(at.getUTCHours()).padStart(2, '0')}:${String(at.getUTCMinutes()).padStart(2, '0')}`;
+}
+
+// ---------------------------------------------------------------------------
+// The buyer's own prices
+// ---------------------------------------------------------------------------
+
+/** The book the build renders the Yours column from. One file, so a refresh cannot disagree. */
+const SEED_OWN_PRICES = path.join('seeds', 'own-prices.demo.json');
+
+/**
+ * The committed own-price book, or an empty one when it cannot be read.
+ *
+ * The projection must see the same book the build saw, or every delta marker the page rendered is
+ * wiped by the next refresh: without it the recomputed rows have no `own`, so "below your price"
+ * becomes unknowable rather than false. An unreadable book degrades to that same state instead of
+ * failing a refresh over a missing demo file.
+ */
+export async function loadSeedOwnPrices(): Promise<OwnPriceBook> {
+  const file = await resolveCommittedFile(SEED_OWN_PRICES);
+  if (file === null) return new Map();
+  try {
+    return parseOwnPriceBook(JSON.parse(await readFile(file, 'utf8')));
+  } catch {
+    return new Map();
+  }
+}
+
+/**
+ * Walks up from this module and then the working directory, the way `resolveFixtureStore` finds
+ * `fixtures/live/`. Vercel copies bundled files next to the handler at an unknown depth, so neither
+ * starting point alone is the answer.
+ */
+async function resolveCommittedFile(relative: string): Promise<string | null> {
+  for (const start of [moduleDirectory(), process.cwd()]) {
+    if (start === null) continue;
+    let here = start;
+    for (let depth = 0; depth < 6; depth += 1) {
+      const candidate = path.join(here, relative);
+      if (await isFile(candidate)) return candidate;
+      const up = path.dirname(here);
+      if (up === here) break;
+      here = up;
+    }
+  }
+  return null;
+}
+
+function moduleDirectory(): string | null {
+  try {
+    return path.dirname(fileURLToPath(import.meta.url));
+  } catch {
+    // A bundler that rewrote `import.meta.url` into something unparseable. The cwd walk still runs.
+    return null;
+  }
+}
+
+async function isFile(candidate: string): Promise<boolean> {
+  try {
+    return (await stat(candidate)).isFile();
+  } catch {
+    return false;
+  }
 }
 
 /** Exported for the status endpoint, so both share one definition of "when was the last one". */

@@ -502,7 +502,9 @@ function TheFrame({
   const pct = Math.abs(Math.round((delta / (cell.previousPrice ?? 1)) * 100));
 
   return (
-    <div>
+    // Names the SKU the frame narrates. The live control checks this before patching: a recompute
+    // can crown a different mover, and it reports that as a reshape rather than rebuilding here.
+    <div data-frame={entry.row.sku}>
       <p className="text-[0.9375rem] font-semibold">{entry.model}</p>
       {entry.variant === null ? null : (
         <p className="text-muted-foreground font-mono text-[0.75rem]">{entry.variant}</p>
@@ -518,12 +520,20 @@ function TheFrame({
           <div>
             <p className="text-muted-foreground text-[0.8125rem]">Yours</p>
             <p className="tnum mt-1 text-[1.5rem] leading-none font-semibold tracking-[-0.03em]">
-              {entry.row.ownPriceLabel}
+              <span data-frame-own>{entry.row.ownPriceLabel}</span>
               {entry.row.undercut ? (
-                <span className="text-danger-ink ml-2 text-[0.9375rem] font-semibold">▼</span>
+                <span
+                  className="text-danger-ink ml-2 text-[0.9375rem] font-semibold"
+                  data-frame-undercut
+                >
+                  ▼
+                </span>
               ) : null}
             </p>
-            <p className="text-muted-foreground mt-1.5 text-[0.6875rem]">
+            <p
+              className="text-muted-foreground mt-1.5 text-[0.6875rem]"
+              data-frame-own-note
+            >
               {entry.row.undercut ? (
                 <span className="text-danger-ink font-medium">undercut on this SKU</span>
               ) : (
@@ -536,7 +546,7 @@ function TheFrame({
           const isMover = each === cell;
           const untracked = each.price === null;
           return (
-            <div key={each.retailer}>
+            <div key={each.retailer} data-frame-retailer={each.retailer}>
               <p className="text-muted-foreground text-[0.8125rem]">
                 {RETAILER_LABELS[each.retailer]}
               </p>
@@ -546,24 +556,28 @@ function TheFrame({
                   untracked ? 'text-muted-foreground/60' : '',
                 )}
               >
-                {each.priceLabel}
+                <span data-frame-price>{each.priceLabel}</span>
                 {isMover ? (
                   <span
                     className={cn(
                       'ml-2 text-[0.9375rem] font-semibold',
                       delta < 0 ? 'text-ok-ink' : 'text-danger-ink',
                     )}
+                    data-frame-move
                   >
                     {delta < 0 ? '▼' : '▲'}
                     {pct}%
                   </span>
                 ) : null}
               </p>
-              <p className="text-muted-foreground mt-1.5 text-[0.6875rem]">
+              <p
+                className="text-muted-foreground mt-1.5 text-[0.6875rem]"
+                data-frame-stamp
+              >
                 {untracked ? 'not sold here' : each.stampLabel}
               </p>
               {isMover ? (
-                <p className="mt-1.5 text-[0.8125rem]">
+                <p className="mt-1.5 text-[0.8125rem]" data-frame-sentence>
                   {delta < 0 ? 'Down' : 'Up'} {formatMoney(Math.abs(delta), 'INR')} from{' '}
                   {formatMoney(each.previousPrice, 'INR')} overnight.
                 </p>
@@ -736,7 +750,11 @@ function Row({
 
       {showOwn ? (
         <TableCell className="text-right">
-          <span className="tnum block text-[0.875rem] font-medium">{row.ownPriceLabel}</span>
+          {/* The handle the live control patches the own price by, so a recompute rewrites the
+              column with the same string the build printed rather than leaving it behind. */}
+          <span className="tnum block text-[0.875rem] font-medium" data-own-price>
+            {row.ownPriceLabel}
+          </span>
           {row.own === null ? (
             <span className="text-muted-foreground mt-0.5 block text-[0.6875rem]">
               no price set

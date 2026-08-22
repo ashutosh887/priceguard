@@ -30,7 +30,7 @@ import { createMemoryArchive } from '../src/archive/index.js';
 import { renderBoard } from '../src/board/index.js';
 import { projectBoard } from '../src/board/project.js';
 import type { BoardView } from '../src/board/types.js';
-import { patchOf, refreshFromArchive, refreshLive } from '../src/live/refresh.js';
+import { loadSeedOwnPrices, patchOf, refreshFromArchive, refreshLive } from '../src/live/refresh.js';
 import {
   readFixtureSnapshots,
   readLiveStatus,
@@ -50,6 +50,23 @@ beforeEach(() => {
 
 async function fixtureView(): Promise<BoardView> {
   return projectBoard({ snapshots: await readFixtureSnapshots(), asOf: new Date() });
+}
+
+/** The view the build actually renders: the same captures with the committed own-price book. */
+async function fixtureViewWithOwnPrices(): Promise<BoardView> {
+  return projectBoard({
+    snapshots: await readFixtureSnapshots(),
+    asOf: new Date(),
+    ownPrices: await loadSeedOwnPrices(),
+  });
+}
+
+/** One row's markup, cut at the next row rather than at a fixed width. */
+function rowSlice(html: string, sku: string): string {
+  const start = html.indexOf(`data-sku="${sku}"`);
+  expect(start, `no row rendered for ${sku}`).toBeGreaterThan(-1);
+  const next = html.indexOf('data-sku="', start + 10);
+  return html.slice(start, next === -1 ? html.length : next);
 }
 
 describe('the committed captures, read from inside the function', () => {
@@ -154,6 +171,12 @@ describe('POST /api/refresh with no archive configured', () => {
     for (const row of board.rows) {
       expect(row.sku).not.toBe('');
       expect(row.cells).toHaveLength(board.retailers.length);
+      expect(typeof row.ownLabel).toBe('string');
+      expect(row.own === null || typeof row.own === 'number').toBe(true);
+      expect(typeof row.undercut).toBe('boolean');
+      expect(
+        row.gapLabel === null || (typeof row.gapLabel === 'string' && row.gapLabel !== ''),
+      ).toBe(true);
       for (const cell of row.cells) {
         // Everything the client writes into the DOM, present on every cell. A missing field would
         // read as `undefined` in a text node, which is a visible defect on a price board.
@@ -168,6 +191,46 @@ describe('POST /api/refresh with no archive configured', () => {
         expect(cell.deltaLabel === null || typeof cell.deltaLabel === 'string').toBe(true);
       }
     }
+
+    // The frame references a real row and a real retailer, and says by how much when it names one.
+    const frame = board.frame;
+    if (frame !== null) {
+      const row = board.rows.find((candidate) => candidate.sku === frame.sku);
+      expect(row).toBeDefined();
+      if (frame.mover === null) {
+        expect(frame.moveSentence).toBeNull();
+      } else {
+        expect(row?.cells.some((cell) => cell.retailer === frame.mover)).toBe(true);
+        expect(frame.moveSentence).toMatch(/^(Down|Up) .+ from .+ overnight\.$/);
+      }
+    }
+  });
+
+  it('carries the own prices the build rendered, so a patch cannot disagree with the page', async () => {
+    const result = await refreshLive();
+    if (!result.ok) throw new Error('expected a board');
+
+    const view = await fixtureViewWithOwnPrices();
+    const html = renderBoard(view, { live: true });
+    const withOwn = result.board.rows.filter((row) => row.own !== null);
+    expect(withOwn.length).toBeGreaterThan(15);
+
+    let undercut = 0;
+    for (const row of withOwn) {
+      const markup = rowSlice(html, row.sku);
+      // The Yours cell: the payload string must be byte-identical to what the build printed.
+      const own = /<span[^>]*data-own-price="true">([^<]*)<\/span>/.exec(markup);
+      expect(own, `no Yours cell rendered for ${row.sku}`).not.toBeNull();
+      expect(decode(own?.[1] ?? '')).toBe(row.ownLabel);
+
+      // The gap column is patched too; both sides must print the same string there as well.
+      const gap = /<span[^>]*data-verdict-gap="true"[^>]*>([^<]*)<\/span>/.exec(markup);
+      if (row.gapLabel !== null && gap !== null) {
+        expect(decode(gap[1] ?? '')).toBe(row.gapLabel);
+      }
+      if (row.undercut) undercut += 1;
+    }
+    expect(undercut).toBeGreaterThan(0);
   });
 
   it('is repeatable, because nothing is being protected from a second call', async () => {
@@ -311,18 +374,46 @@ describe('the client script', () => {
     expect(CLIENT_SOURCE).toContain("document.querySelectorAll('[data-sku]')");
   });
 
+  it('writes the own-price column and the overnight frame when it patches', () => {
+    const own = between(CLIENT_SOURCE, 'function patchOwnColumn(', 'function patchFrame(');
+    expect(own).toContain('[data-own-price]');
+    expect(own).toContain('row.ownLabel');
+    // An own price absent from the payload never blanks a rendered one.
+    expect(own).toContain('row.own === null');
+
+    const frame = between(CLIENT_SOURCE, 'function patchFrame(', 'function patchStats(');
+    for (const handle of [
+      '[data-frame]',
+      '[data-frame-own]',
+      '[data-frame-undercut]',
+      '[data-frame-own-note]',
+      '[data-frame-retailer]',
+      '[data-frame-price]',
+      '[data-frame-stamp]',
+      '[data-frame-move]',
+      '[data-frame-sentence]',
+      'not sold here',
+    ]) {
+      expect(frame).toContain(handle);
+    }
+    // A different headline mover changes what the frame is, and that is reported rather than faked.
+    expect(frame).toContain('reshaped += 1');
+  });
+
   it('looks for nothing the board page does not render', async () => {
     // The script and the renderer agree by convention, and a convention with no test is a rename
     // waiting to break in production only. Every data attribute the script queries has to exist in
-    // the markup the build writes.
-    const html = renderBoard(await fixtureView(), { live: true });
+    // the markup the build writes. Rendered with the own-price book, which is how the deployed
+    // page is built: that is where the Yours column exists at all.
+    const html = renderBoard(await fixtureViewWithOwnPrices(), { live: true });
 
     // Attributes the script sets rather than finds, so the page has no reason to carry them.
     const written = new Set(['data-cell-updated']);
     // Attributes the renderer writes only in a data state the committed captures do not produce.
     // Every SKU here is stocked by at least two retailers, so no row prints the "not enough to
-    // compare" note. Checked against the renderer instead, which is where it has to exist.
-    const conditional = new Set(['data-verdict-note']);
+    // compare" note; and the frame's headline row happens not to be an undercut one. Both are
+    // checked against the renderer, which is where they have to exist.
+    const conditional = new Set(['data-verdict-note', 'data-frame-undercut']);
     const renderer = await readFile(path.join(REPO, 'src/site/pages/board.tsx'), 'utf8');
 
     const queried = new Set(

@@ -24,8 +24,9 @@
  *    exactly as the deploy rendered it, which made "refresh" a claim rather than an action.
  *    `POST /api/refresh` now returns the recomputed board and this patches the cells in place: every
  *    price, every confirmation line, the stale and moved markers, the cheapest-retailer column, the
- *    counters, and the surface bar. It patches whatever rows the page happens to have rendered, so
- *    it works the same on the four-row preview as on the full grid.
+ *    buyer's own-price column, the overnight frame, the counters, and the surface bar. It patches
+ *    whatever rows the page happens to have rendered, so it works the same on the four-row preview
+ *    as on the full grid.
  *
  * No toast library, no modal library, no dependency. `dependencies` in package.json is empty and a
  * preflight check keeps it that way, and nothing here loads from another origin. It is a dialog
@@ -294,6 +295,118 @@ export const CLIENT_SOURCE = String.raw`
     return 0;
   }
 
+  /* The Yours column. Written only when the payload carries a price: an absent one means the
+     own-price book was not reachable where the recompute ran, not that the price is gone, and
+     blanking a rendered price on that would be the exact confident-wrong-number this site exists
+     to prevent. */
+  function patchOwnColumn(rowEl, row) {
+    if (row.own === null) return 0;
+    var el = rowEl.querySelector('[data-own-price]');
+    if (!el || el.textContent === row.ownLabel) return 0;
+    el.textContent = row.ownLabel;
+    return 1;
+  }
+
+  /* The overnight frame above the grid. It narrates one SKU's move, so it patches only when the
+     recompute crowned the same mover on the same row; anything else is a different shape of frame,
+     which is reported rather than rebuilt in the browser. */
+  function patchFrame(board, report) {
+    var frame = board.frame;
+    var frameEl = document.querySelector('[data-frame]');
+    if (!frame || !frameEl) return;
+
+    var row = null;
+    for (var i = 0; i < board.rows.length; i += 1) {
+      if (board.rows[i].sku === frame.sku) {
+        row = board.rows[i];
+        break;
+      }
+    }
+    if (!row) return;
+
+    var ownEl = frameEl.querySelector('[data-frame-own]');
+    var markEl = frameEl.querySelector('[data-frame-undercut]');
+    var moveEl = frameEl.querySelector('[data-frame-move]');
+    var renderedMover = moveEl ? nearestRetailer(moveEl) : null;
+    var shapeChanged =
+      (row.own === null) !== (ownEl === null) ||
+      row.undercut !== (markEl !== null) ||
+      renderedMover !== frame.mover;
+    if (shapeChanged) {
+      report.reshaped += 1;
+      return;
+    }
+
+    var values = 0;
+    if (ownEl && ownEl.textContent !== row.ownLabel) {
+      ownEl.textContent = row.ownLabel;
+      values += 1;
+    }
+    var noteEl = frameEl.querySelector('[data-frame-own-note]');
+    if (noteEl) {
+      var note = row.undercut ? 'undercut on this SKU' : 'your price';
+      if (noteEl.textContent !== note) {
+        noteEl.textContent = note;
+        values += 1;
+      }
+    }
+
+    var blocks = frameEl.querySelectorAll('[data-frame-retailer]');
+    for (var b = 0; b < blocks.length; b += 1) {
+      var block = blocks[b];
+      var retailer = block.getAttribute('data-frame-retailer');
+      var cell = null;
+      for (var c = 0; c < row.cells.length; c += 1) {
+        if (row.cells[c].retailer === retailer) cell = row.cells[c];
+      }
+      if (!cell) continue;
+
+      var priceEl = block.querySelector('[data-frame-price]');
+      if (priceEl && priceEl.textContent !== cell.priceLabel) {
+        priceEl.textContent = cell.priceLabel;
+        values += 1;
+      }
+      var stampEl = block.querySelector('[data-frame-stamp]');
+      var stamp = cell.price === null ? 'not sold here' : cell.stampLabel;
+      if (stampEl && stampEl.textContent !== stamp) {
+        stampEl.textContent = stamp;
+        values += 1;
+      }
+      if (frame.mover === retailer && moveEl) {
+        var moved =
+          cell.movePct === null || cell.movePct === 0
+            ? ''
+            : (cell.movePct < 0 ? '▼' : '▲') + Math.abs(cell.movePct) + '%';
+        if (moveEl.textContent !== moved) {
+          moveEl.textContent = moved;
+          values += 1;
+        }
+        var sentenceEl = block.querySelector('[data-frame-sentence]');
+        if (
+          sentenceEl &&
+          frame.moveSentence !== null &&
+          sentenceEl.textContent !== frame.moveSentence
+        ) {
+          sentenceEl.textContent = frame.moveSentence;
+          values += 1;
+        }
+      }
+    }
+    report.values += values;
+  }
+
+  /* The frame names its blocks by retailer, but the move marker sits deeper in one of them. */
+  function nearestRetailer(el) {
+    var here = el;
+    while (here && here !== document.body) {
+      if (here.getAttribute && here.getAttribute('data-frame-retailer')) {
+        return here.getAttribute('data-frame-retailer');
+      }
+      here = here.parentNode;
+    }
+    return null;
+  }
+
   function patchStats(stats) {
     for (var i = 0; i < stats.length; i += 1) {
       var stat = stats[i];
@@ -333,9 +446,11 @@ export const CLIENT_SOURCE = String.raw`
           if (cellEl) report.values += patchCell(cellEl, cell);
         }
         report.reshaped += patchVerdict(rowEl, row);
+        report.values += patchOwnColumn(rowEl, row);
       }
     }
 
+    patchFrame(board, report);
     patchStats(board.stats);
     patchSurface(board);
     return report;
