@@ -580,6 +580,11 @@ function classificationLines(classification: Classification): string {
   if (classification.settle !== null) {
     lines.push(`  ${'settle it'.padEnd(20)}${DIM}${classification.settle}${RESET}`);
   }
+  if (classification.verdict === 'rebuild-required') {
+    // The whole point of refusing before the first billed command: the page load a heal would
+    // have spent on a worker rebuild is a credit kept.
+    lines.push(`  ${'cost avoided'.padEnd(20)}${GREEN}1 page load${RESET}${DIM} — a heal here would have been spent and failed${RESET}`);
+  }
   return lines.join('\n');
 }
 
