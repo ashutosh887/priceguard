@@ -11,6 +11,7 @@ export {
   ALL_MUTATIONS,
   applyMutation,
   DEFAULT_SEED,
+  EXPIRY_MUTATIONS,
   getMutation,
   isPriorRelative,
   MUTATIONS,
@@ -38,6 +39,11 @@ export {
 export type { CorpusKind } from './corpus.js';
 export { generateSyntheticCorpus, SYNTHETIC_NIGHTS, SYNTHETIC_SEED } from './synthetic.js';
 export type { SyntheticCorpusOptions } from './synthetic.js';
+export {
+  generateSyntheticJobCorpus,
+  SYNTHETIC_JOB_COLLECTOR_ID,
+  SYNTHETIC_JOB_NIGHTS,
+} from './synthetic.js';
 export { createRng, hashString, mixSeed } from './rng.js';
 export type { Rng } from './rng.js';
 export { emptyTally, MAX_FALSE_ALARM_RATE, record, toScore } from './tally.js';

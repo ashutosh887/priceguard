@@ -5,7 +5,7 @@
  * codes against, and the scoreboard is only this module's business.
  */
 
-import type { Baseline, Clock, Mutation, Snapshot, Watcher } from '../core/types.js';
+import type { Baseline, Clock, Mutation, ProductRow, Snapshot, Watcher } from '../core/types.js';
 import type { CorpusKind } from './corpus.js';
 import type { ReplayMutation } from './mutations.js';
 
@@ -18,12 +18,16 @@ import type { ReplayMutation } from './mutations.js';
  * which is not "the previous capture" for any of them but the first. The factory form fixes that
  * without touching `Watcher`: the harness rebuilds the set per trial, and each instance closes over
  * the right night.
+ *
+ * Generic over the row type since the job-board block arrived: its trials stage on `JobRow`
+ * captures, and a `TrialContext` that always read `ProductRow` would have made every one of them
+ * a lie at the type level. The default keeps the price-board blocks reading as they always did.
  */
-export interface TrialContext {
+export interface TrialContext<TRow = ProductRow> {
   /** The real capture the break was staged on. */
-  base: Snapshot;
+  base: Snapshot<TRow>;
   /** The usable capture immediately before `base`, or `null` for the oldest in the series. */
-  prior: Snapshot | null;
+  prior: Snapshot<TRow> | null;
 }
 
 /**
@@ -34,17 +38,19 @@ export interface TrialContext {
  * column, so a set that changed shape mid-run would produce a report whose columns mean different
  * things in different rows. `replay()` enforces it rather than trusting it.
  */
-export type WatcherSet = Watcher[] | ((trial: TrialContext) => Watcher[]);
+export type WatcherSet<TRow = ProductRow> =
+  | Watcher<TRow>[]
+  | ((trial: TrialContext<TRow>) => Watcher<TRow>[]);
 
-export interface ReplayInput {
+export interface ReplayInput<TRow = ProductRow> {
   /** Real captures, straight from the store. Mutated derivatives are ignored as bases. */
-  snapshots: Snapshot[];
+  snapshots: Snapshot<TRow>[];
   /** Rolling stats the watchers judge against. `null` when history is too thin. */
   baseline: Baseline | null;
   /** Evaluated in this order; the report's columns follow it. Names must be unique. */
-  watchers: WatcherSet;
-  /** Defaults to the full `MUTATIONS` catalogue. */
-  mutations?: ReadonlyArray<Mutation | ReplayMutation>;
+  watchers: WatcherSet<TRow>;
+  /** Defaults to the full `MUTATIONS` catalogue. Must be typed for the same row type. */
+  mutations?: ReadonlyArray<Mutation<TRow> | ReplayMutation<TRow>>;
   /** Root seed for every mutation's randomness. Defaults to `DEFAULT_SEED`. */
   seed?: number;
   /** Injected so `generatedAt` is deterministic under test. */

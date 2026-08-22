@@ -94,8 +94,11 @@ export interface JobRow {
   validThrough: string | null;
 }
 
-// TODO(vertical-two): `validThrough < capturedAt` closes stale-repeat outright for the two boards
-// that carry it; it needs a fifth watcher reading row-level expiry, not a tweak to these four.
+// The TODO that stood here, `validThrough < capturedAt` closes stale-repeat outright for the
+// two boards that carry it, is closed by `createExpiryWatcher` (src/watch/expiry-watcher.ts).
+// What the domain had to contribute was the declaration below: which field carries the expiry,
+// and the fact that it must stay OUT of `fields`, because a field Wellfound never publishes is
+// per-board structure, and a null rate over it would fire permanently on one column.
 
 /**
  * `salaryMin` plays exactly the role `listPrice` plays on the price board, and `locality` earns
@@ -110,6 +113,7 @@ export const JOB_BOARD_SCHEMA: DriftSchema<JobRow> = {
   groups: ['dice', 'builtin', 'wellfound'],
   fields: ['title', 'company', 'locality', 'employmentType', 'postedAt', 'salaryMin'],
   optionalFields: ['locality', 'salaryMin'],
+  expiryField: { path: 'validThrough' },
   blankGroupConsequence: 'that board contributes nothing to the shortlist',
   project: (row: JobRow): MeasuredRow => ({
     group: row.board,
@@ -120,6 +124,7 @@ export const JOB_BOARD_SCHEMA: DriftSchema<JobRow> = {
       employmentType: row.employmentType,
       postedAt: row.postedAt,
       salaryMin: row.salaryMin,
+      validThrough: row.validThrough,
     },
   }),
 };

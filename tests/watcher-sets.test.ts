@@ -20,6 +20,7 @@ import {
   ALL_WATCHERS,
   NAMED_WATCHER_SETS,
   PRE_REGISTERED_WATCHERS,
+  PRICE_BOARD_WATCHERS,
   SCHEMA_GENERIC_WATCHERS,
   VALUE_WATCHERS,
   WATCHER_CONSTRUCTORS,
@@ -27,6 +28,7 @@ import {
 } from '../src/watch/sets.js';
 import {
   createDriftWatcher,
+  createExpiryWatcher,
   createPlausibilityWatcher,
   createStalenessWatcher,
   statusWatcher,
@@ -75,6 +77,7 @@ describe('the watcher registry describes the watchers that exist', () => {
       createDriftWatcher(),
       createPlausibilityWatcher(),
       createStalenessWatcher(),
+      createExpiryWatcher(),
     ];
     expect(built.map((watcher) => watcher.name)).toEqual([...WATCHER_NAMES]);
     expect(Object.values(WATCHER_CONSTRUCTORS).sort()).toEqual([...WATCHER_NAMES].sort());
@@ -101,6 +104,15 @@ describe('the watcher registry describes the watchers that exist', () => {
     // The two intermediate sets exist for stated reasons, not by accident of history.
     expect(VALUE_WATCHERS).not.toContain('row-freshness');
     expect(SCHEMA_GENERIC_WATCHERS).not.toContain('value-plausibility');
+  });
+
+  it('keeps row-expiry out of the sets whose claims predate it', () => {
+    // Block 3 and the site's break explorer were built and reported as four columns over a
+    // schema with no expiry field; widening them would rewrite published denominators.
+    expect(PRICE_BOARD_WATCHERS).not.toContain('row-expiry');
+    expect(SCHEMA_GENERIC_WATCHERS).not.toContain('row-expiry');
+    // And its only home is the full set, i.e. block 4.
+    expect(ALL_WATCHERS).toContain('row-expiry');
   });
 });
 

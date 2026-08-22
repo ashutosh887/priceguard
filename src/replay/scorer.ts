@@ -23,10 +23,16 @@
  * mutation onto the snapshot itself, never the catalogue entry beside it.
  */
 
-import type { Snapshot, Watcher } from '../core/types.js';
+import type { Mutation, ProductRow, Snapshot, Watcher } from '../core/types.js';
 import { sortedByCapturedAt } from '../store/chronology.js';
 import { classifyCorpus, isSyntheticCollectorId } from './corpus.js';
-import { applyMutation, DEFAULT_SEED, isPriorRelative, MUTATIONS } from './mutations.js';
+import {
+  applyMutation,
+  DEFAULT_SEED,
+  isPriorRelative,
+  MUTATIONS,
+  type ReplayMutation,
+} from './mutations.js';
 import { emptyTally, record, toScore } from './tally.js';
 import type { Tally } from './tally.js';
 import type {
@@ -37,15 +43,19 @@ import type {
   WatcherSet,
 } from './types.js';
 
-export function replay(input: ReplayInput): ReplayReport {
+export function replay<TRow = ProductRow>(input: ReplayInput<TRow>): ReplayReport {
   const seed = input.seed ?? DEFAULT_SEED;
-  const mutations = input.mutations ?? MUTATIONS;
+  // Sound only because the fallback catalogue is price-board-typed and so is every run that
+  // omits `mutations`; a run over another row type passes its own, as block 4 does.
+  const mutations =
+    input.mutations ??
+    (MUTATIONS as unknown as ReadonlyArray<Mutation<TRow> | ReplayMutation<TRow>>);
   const clock = input.clock ?? (() => new Date());
 
   // Chronological, because a trial's prior capture is defined by time and the caller is only
   // promising us a set. `list()` already returns them in order; this makes it a property of the
   // scorer rather than a habit of its callers.
-  const bases = sortedByCapturedAt(input.snapshots.filter(isUsableBase));
+  const bases = sortedByCapturedAt(input.snapshots.filter((snapshot) => isUsableBase(snapshot)));
   const skipped = input.snapshots.filter((snapshot) => !isUsableBase(snapshot));
 
   const columns = watcherColumns(input.watchers);
@@ -58,7 +68,7 @@ export function replay(input: ReplayInput): ReplayReport {
     let skippedTrials = 0;
 
     for (const [index, base] of bases.entries()) {
-      const trial: TrialContext = { base, prior: bases[index - 1] ?? null };
+      const trial: TrialContext<TRow> = { base, prior: bases[index - 1] ?? null };
 
       // A mutation whose failure is defined against the previous capture has nothing to stage on
       // the first one. Refusing beats staging a different failure under the same name.
@@ -119,7 +129,7 @@ export function replay(input: ReplayInput): ReplayReport {
  * detector never had a chance at, and staging on a `failed` job would hand the status watcher
  * free credit. Both would make the numbers dishonest.
  */
-function isUsableBase(snapshot: Snapshot): boolean {
+function isUsableBase(snapshot: Snapshot<unknown>): boolean {
   return snapshot.provenance === undefined && snapshot.status === 'ready' && snapshot.rows.length > 0;
 }
 
@@ -131,7 +141,7 @@ function isUsableBase(snapshot: Snapshot): boolean {
  * context to decide *which* watchers to build would be building a different report per row, which
  * is the thing `assertSameNames` below refuses.
  */
-function watcherColumns(watchers: WatcherSet): string[] {
+function watcherColumns<TRow>(watchers: WatcherSet<TRow>): string[] {
   const built = Array.isArray(watchers) ? watchers : watchers(EMPTY_TRIAL);
   return requireUniqueNames(built).map((watcher) => watcher.name);
 }
@@ -140,9 +150,10 @@ function watcherColumns(watchers: WatcherSet): string[] {
  * A trial context with nothing in it, used only to ask a factory for its watcher names.
  *
  * Every watcher must tolerate this: `prior: null` is cold start, which each of them already
- * handles because night one is a real state in production, not a test artefact.
+ * handles because night one is a real state in production, not a test artefact. Typed
+ * `TrialContext<never>` so it satisfies the factory whatever row type the run scores.
  */
-const EMPTY_TRIAL: TrialContext = {
+const EMPTY_TRIAL: TrialContext<never> = {
   base: {
     snapshotId: '',
     collectorId: '',
@@ -154,12 +165,12 @@ const EMPTY_TRIAL: TrialContext = {
   prior: null,
 };
 
-function watchersFor(
-  watchers: WatcherSet,
-  trial: TrialContext,
+function watchersFor<TRow>(
+  watchers: WatcherSet<TRow>,
+  trial: TrialContext<TRow>,
   columns: readonly string[],
   tallies: Map<string, Tally>,
-): Watcher[] {
+): Watcher<TRow>[] {
   if (Array.isArray(watchers)) return watchers;
   const built = requireUniqueNames(watchers(trial));
   assertSameNames(columns, built);
@@ -171,7 +182,7 @@ function watchersFor(
 }
 
 /** Watcher names key every tally and every table column, so collisions must be loud. */
-function requireUniqueNames(watchers: Watcher[]): Watcher[] {
+function requireUniqueNames<TRow>(watchers: Watcher<TRow>[]): Watcher<TRow>[] {
   const seen = new Set<string>();
   for (const watcher of watchers) {
     if (seen.has(watcher.name)) {
@@ -182,8 +193,8 @@ function requireUniqueNames(watchers: Watcher[]): Watcher[] {
   return watchers;
 }
 
-/** A factory that returns a different set per trial would make the report's columns a lie. */
-function assertSameNames(columns: readonly string[], built: readonly Watcher[]): void {
+/** A factory that returns a different watcher set per trial would make the report's columns a lie. */
+function assertSameNames(columns: readonly string[], built: readonly Watcher<unknown>[]): void {
   const names = built.map((watcher) => watcher.name);
   if (names.length === columns.length && names.every((name, index) => name === columns[index])) {
     return;

@@ -1,7 +1,7 @@
 /**
  * The watcher sets, named in one place.
  *
- * Four watchers ship, and seven places compose them: two blocks of `npm run replay`, two of the
+ * Five watchers ship, and seven places compose them: two blocks of `npm run replay`, two of the
  * site build, `watch:once`, the heal loop's diagnosis, and the held-out walk. Every one of those
  * was a hand-written array literal with nothing asserting they agreed, which was survivable with
  * two watchers and stops being survivable with four. The failure mode is silent and it is the
@@ -19,7 +19,7 @@
  *   name, so on a foreign schema it cannot run at all, `watch:once` composes it separately,
  *   behind a row validator, and prints "did not run" instead of "plausible". A factory handing it
  *   opaque rows would produce a confident verdict about nothing.
- * - **Two of the four need rows from another snapshot**, through their own factory options: peer
+ * - **Two of the five need rows from another snapshot**, through their own factory options: peer
  *   rows for the plausibility rule, the previous capture for the freshness rule. Those arrive from
  *   different places at every call site, the store, a chronology walk, a replay trial.
  *
@@ -35,6 +35,7 @@ export const WATCHER_NAMES = [
   'row-drift',
   'value-plausibility',
   'row-freshness',
+  'row-expiry',
 ] as const;
 
 export type WatcherName = (typeof WATCHER_NAMES)[number];
@@ -66,6 +67,11 @@ export const VALUE_WATCHERS: readonly WatcherName[] = [
  * `value-plausibility` is the omission and the reason this set exists: it is the one watcher that
  * reads field names, so it is composed at the call site behind a row validator and reports that it
  * did not run rather than reporting a verdict it could not have earned.
+ *
+ * `row-expiry` is also schema-generic but absent here, for a different stated reason: it judges
+ * only schemas that declare an `expiryField`, which no schema file format carries yet, so on
+ * every domain this set serves it would report itself not-applicable. Composing it into
+ * `watch:once` is the CLI's decision to make when a file can declare one.
  */
 export const SCHEMA_GENERIC_WATCHERS: readonly WatcherName[] = [
   'status-polling',
@@ -74,7 +80,24 @@ export const SCHEMA_GENERIC_WATCHERS: readonly WatcherName[] = [
 ];
 
 /**
- * All four. Block 3, where three of them scoring zero *is* the result being reported.
+ * The four that were the full ship before the expiry signal arrived.
+ *
+ * Replay block 3, the site's break explorer and the site's proof page compose exactly these, and
+ * all three were built and reported against the price board, whose schema declares no expiry
+ * field. Widening them to five would put a permanently "not applicable" column into tables whose
+ * denominators were already published; `row-expiry` instead gets its own block (block 4), where
+ * beating all four of these on shapes that carry an expiry field is the gate. Frozen the way
+ * block 1 is frozen: by the claims already made about its columns.
+ */
+export const PRICE_BOARD_WATCHERS: readonly WatcherName[] = [
+  'status-polling',
+  'row-drift',
+  'value-plausibility',
+  'row-freshness',
+];
+
+/**
+ * All five. Block 4's composition, where four of them scoring zero *is* the result being reported.
  */
 export const ALL_WATCHERS: readonly WatcherName[] = [...WATCHER_NAMES];
 
@@ -88,6 +111,7 @@ export const NAMED_WATCHER_SETS: Readonly<Record<string, readonly WatcherName[]>
   PRE_REGISTERED_WATCHERS,
   VALUE_WATCHERS,
   SCHEMA_GENERIC_WATCHERS,
+  PRICE_BOARD_WATCHERS,
   ALL_WATCHERS,
 };
 
@@ -102,4 +126,5 @@ export const WATCHER_CONSTRUCTORS: Readonly<Record<string, WatcherName>> = {
   createDriftWatcher: 'row-drift',
   createPlausibilityWatcher: 'value-plausibility',
   createStalenessWatcher: 'row-freshness',
+  createExpiryWatcher: 'row-expiry',
 };

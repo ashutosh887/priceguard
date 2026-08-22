@@ -16,7 +16,7 @@
 ############################################################################
 
 BLOCK 1, PRE-REGISTERED: null-rate drift vs status polling
-seed 20260818 · 10 base captures · 13 mutations · 129 trials · 2026-08-22T02:38:14.108Z
+seed 20260818 · 10 base captures · 13 mutations · 129 trials · 2026-08-22T05:00:32.277Z
   The catalogue and the two watchers as registered before any of it was measured.
   This block is frozen. Nothing added after 19 Aug appears in it.
 
@@ -61,7 +61,7 @@ seed 20260818 · 10 base captures · 13 mutations · 129 trials · 2026-08-22T02
 ==============================================================================
 
 BLOCK 2, ADDED 19 AUG: value plausibility, on shapes observed live
-seed 20260818 · 10 base captures · 9 mutations · 90 trials · 2026-08-22T02:38:14.115Z
+seed 20260818 · 10 base captures · 9 mutations · 90 trials · 2026-08-22T05:00:32.283Z
   The two defects the first live captures actually produced, plus every ordinary day
   from block 1 as a false-alarm control. Separate denominators, separate claim: these
   are breaks the null-rate detector is structurally blind to, not extra credit for it.
@@ -99,7 +99,7 @@ seed 20260818 · 10 base captures · 9 mutations · 90 trials · 2026-08-22T02:3
 ==============================================================================
 
 BLOCK 3, the repeated capture: what a summary of the past cannot see
-seed 20260818 · 10 base captures · 6 mutations · 59 trials · 2026-08-22T02:38:14.130Z
+seed 20260818 · 10 base captures · 6 mutations · 59 trials · 2026-08-22T05:00:32.297Z
   A cached or not-found template served with HTTP 200: tonight's timestamp, last night's
   rows, verbatim. Every field populated, every value real, the job green. The three
   watchers above judge (snapshot, baseline statistics) and a baseline is a summary, so
@@ -130,6 +130,38 @@ seed 20260818 · 10 base captures · 6 mutations · 59 trials · 2026-08-22T02:3
   no-discount-today     listPrice null on most rows (nothing on sale) while price holds
   identity              unchanged capture (control)
 
+==============================================================================
+
+BLOCK 4, ADDED 22 AUG: the expiry signal, where the schema carries a validity date
+seed 20260818 · 10 base captures · 4 mutations · 40 trials · 2026-08-22T05:00:32.302Z
+  Staged on a synthetic job-board corpus, the one domain here whose rows carry their own
+  expiry (`validThrough`). Every dated posting's window closed while the page still serves
+  them: proof from a single capture that the bytes are old, needing no history, which is why
+  the freshness rule above cannot make the same call. The other four run so their zero column
+  is visible. Ordinary days are the job board's own: a current board, the lazy-purge lag that
+  makes firing on any expired row unusable, and a board that publishes no expiries at all.
+
+  MUTATION                KIND    TRIALS    status-polling  row-drift  value-plausibility  row-freshness  row-expiry
+  --------------------------------------------------------------------------------------------------------------------
+  expired-listing-served  break       10              0/10       0/10                0/10           0/10       10/10
+  live-listings           ordinary    10              0/10       0/10                0/10           0/10        0/10
+  some-listings-lapsed    ordinary    10              0/10       0/10                0/10           0/10        0/10
+  expiry-absent           ordinary    10              0/10       0/10                0/10           0/10        0/10
+  --------------------------------------------------------------------------------------------------------------------
+  BREAKS CAUGHT                                    0/10 0%    0/10 0%             0/10 0%        0/10 0%  10/10 100%
+  FALSE ALARMS                                     0/30 0%    0/30 0%             0/30 0%        0/30 0%     0/30 0%
+  ^ SYNTHETIC CORPUS (SYNTHETIC-JOBS), invented captures, not measured evidence.
+
+  break    = a correct detector MUST fire   (counts toward breaks caught)
+  ordinary = a correct detector MUST NOT fire (counts toward false alarms)
+
+  WHAT EACH MUTATION MODELS
+  expired-listing-served  every dated posting's validity has already ended (a cached board served with HTTP 200)
+  live-listings           every dated posting expires weeks ahead (a healthy, current board)
+  some-listings-lapsed    a minority of dated postings expired while still listed (ordinary board lag)
+  expiry-absent           no posting carries validThrough (the board does not publish expiries)
+
 PASS (block 1): row-drift caught 60/79 breaks vs 0/79 for status-polling, false alarms 0%.
 PASS (block 2): value-plausibility caught 20/20 of the live shapes that row-drift scored 0/20 on, false alarms 0% over 70 ordinary days.
 PASS (block 3): row-freshness caught 9/9 repeated captures that the other three scored 0/9 on, false alarms 0% over 50 ordinary days.
+PASS (block 4): row-expiry caught 10/10 lapsed boards with no history that the other four scored 0/10 on, false alarms 0% over 30 ordinary days.

@@ -240,8 +240,12 @@ function bannerBody(report: ReplayReport): string[] | null {
 }
 
 function syntheticFooter(report: ReplayReport): string | null {
+  // Named from the report rather than from the one constant: the expiry block replays a second
+  // synthetic corpus under its own collector id, and a footer that named the wrong corpus would
+  // be exactly the quiet wrongness this project exists to catch.
+  const collectors = report.baseCollectorIds.join(', ');
   if (report.corpus === 'synthetic') {
-    return `${INDENT}^ SYNTHETIC CORPUS (${SYNTHETIC_COLLECTOR_ID}), invented captures, not measured evidence.`;
+    return `${INDENT}^ SYNTHETIC CORPUS (${collectors}), invented captures, not measured evidence.`;
   }
   if (report.corpus === 'mixed') {
     return `${INDENT}^ MIXED CORPUS, ${report.syntheticBaseCount}/${report.baseSnapshotIds.length} base captures are invented. Not a measured result.`;

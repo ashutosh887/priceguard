@@ -186,13 +186,20 @@ export interface Watcher<TRow = ProductRow> {
   evaluate(snapshot: Snapshot<TRow>, baseline: Baseline | null): Verdict;
 }
 
-/** A staged break, applied to a stored snapshot offline. */
-export interface Mutation {
+/**
+ * A staged break, applied to a stored snapshot offline.
+ *
+ * Generic over the row type since the expiry shapes arrived: a job-board mutation edits
+ * `validThrough`, which no price-board row carries, and the compiler should refuse the mix
+ * rather than trust a cast. The default keeps every pre-existing catalogue entry and call site
+ * reading exactly as it did.
+ */
+export interface Mutation<TRow = ProductRow> {
   id: string;
   description: string;
   /** True when a correct detector is expected to fire on the result. */
   breaking: boolean;
-  apply(snapshot: Snapshot): Snapshot;
+  apply(snapshot: Snapshot<TRow>): Snapshot<TRow>;
 }
 
 /** Injected so tests and replays are deterministic. */

@@ -77,9 +77,10 @@ uncommitted; and two watchers this corpus cannot exercise.
 > of it.** `npm run replay` prints this same banner.
 
 Ten seeded base captures against 13 conditions is 129 trials: 8 conditions are breaks a correct
-detector must catch, 5 are ordinary days it must ignore. Two later blocks add the shapes the first
+detector must catch, 5 are ordinary days it must ignore. Three later blocks add the shapes the first
 detector is blind to, on separate denominators, each declared in writing before the watcher that
-closes it existed.
+closes it existed; the last one on a second, job-board corpus, because that is the domain whose rows
+carry their own expiry.
 
 | Watcher | Breaks caught | False alarms |
 |---|---|---|
@@ -87,8 +88,9 @@ closes it existed.
 | `row-drift` (this repo) | **60 / 79** · 76% | **0 / 50** · 0% |
 | `value-plausibility`, where `row-drift` scores **0/20** | **20 / 20** · 100% | **0 / 70** · 0%, incl. a 50–65% clearance and a mis-joined variant |
 | `row-freshness`, where the other three score **0/9** | **9 / 9** · 100% | **0 / 50** · 0% |
+| `row-expiry`, where the other four score **0/10** | **10 / 10** · 100% | **0 / 30** · 0%, incl. lazy-purge lag and a board that publishes no expiries |
 
-This buys breadth, 17 named failure conditions, and a build gate, but no evidence about real pages.
+This buys breadth, 21 named failure conditions, and a build gate, but no evidence about real pages.
 Which captures become fixtures is decided by a rule in code
 ([`src/store/fixtures.ts`](src/store/fixtures.ts)), never by eye.
 
@@ -101,10 +103,10 @@ git clone https://github.com/ashutosh887/priceguard && cd priceguard
 npm install
 
 npm run heldout                               # the real number, off archived Croma pages
-npm run replay                                # the staged harness, 278 trials
+npm run replay                                # the staged harness, 318 trials
 npm run board -- --root fixtures/live         # the board, from committed captures
 npm run watch:once -- --break rows-halved     # one of 17 stageable shapes; --help lists them
-npm test                                      # 1052 tests in 26 files
+npm test                                      # 1072 tests in 26 files
 ```
 
 Run them one at a time: `watch:once --break` exits non-zero by design, so `&&` stops there. The three
@@ -167,7 +169,15 @@ both in the catalogue on purpose and both scored above.
   from the null-rate rule by design, because a struck-through MRP exists only while a SKU is discounted,
   so on a quiet day it is legitimately null. If that selector breaks, nothing here notices.
 - **`stale-repeat`.** A cached template served with HTTP 200, rows byte-identical to last night's, which
-  is what a quiet night also looks like to a watcher shown only `(snapshot, baseline)`.
+  is what a quiet night also looks like to a watcher shown only `(snapshot, baseline)`. **Caught since 22
+  Aug, but only where the schema carries an expiry field**: `row-expiry` reads each posting's own
+  `validThrough`, and every dated window closed while the page still serves is proof of staleness from a
+  single capture, no history needed. Block 4 stages exactly that shape: 10/10 caught with 0/30 false
+  alarms while the other four score 0/10. The honest limit stands too: the price board's schema declares
+  no expiry field, so there `row-expiry` reports itself not applicable rather than pretending to have
+  looked, and `row-freshness`'s previous-capture comparison stays the only net. A partial cache, some
+  windows open and some closed, also sleeps through it; firing on any expired row would cry wolf within
+  a week, because boards leave expired listings up for days.
 
 **We named the first before we found it, then found it twice the same evening.** It was declared in
 writing on synthetic data before any collector existed. Then came the 100× prices above, which nothing
@@ -220,7 +230,7 @@ Every script `package.json` defines. [Quickstart](#quickstart) covers the ones w
 | Command | What it does | Credits |
 |---|---|---|
 | `npm run heldout` | The real number, gated | no |
-| `npm run replay` | 278 staged trials, gated | no |
+| `npm run replay` | 318 staged trials, gated | no |
 | `npm run watch:once` | Four watchers on the latest capture. `--break`, `--schema`, `--archive` | no |
 | `npm run board` | Serves the board locally | no |
 | `npm run heal` | The whole heal loop. Dry by default | **yes**, `--go` |
@@ -234,7 +244,7 @@ Every script `package.json` defines. [Quickstart](#quickstart) covers the ones w
 | `npm run seeds` | Seed lists and SKU join. **Needs `docs/`** | no |
 | `npm run budget` | The account's USD balance | no |
 | `npm run fixtures:generate` | Regenerates the synthetic fixtures | no |
-| `npm test` · `test:watch` · `typecheck` | 1052 tests, 26 files, strict TypeScript | no |
+| `npm test` · `test:watch` · `typecheck` | 1072 tests, 26 files, strict TypeScript | no |
 
 Most take `--help`; `fixtures:generate` and `seeds` do not. The three that spend credits refuse without
 `BRIGHTDATA_API_KEY`, a guard added after an audit run spent 39 credits proving it was needed.

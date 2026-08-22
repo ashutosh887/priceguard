@@ -83,6 +83,28 @@ export interface DriftSchema<TRow> {
    */
   readonly blankGroupConsequence: string;
 
+  /**
+   * The field whose value says when this row stops being true, where the domain publishes one.
+   *
+   * A job posting carries `validThrough`; past that instant the listing is dead even while the
+   * page still serves it, which is evidence about the age of the bytes that needs **no history
+   * at all**: `validThrough < capturedAt` is proof of staleness from a single capture. A domain
+   * that declares nothing here simply has no such field, and the watcher that reads it reports
+   * itself not-applicable rather than inventing a comparison. The price board declares none,
+   * which is stated in its entry rather than assumed.
+   *
+   * `path` names the key under which {@link DriftSchema.project} exposes the value in
+   * `MeasuredRow.fields`, exactly like an entry in `fields` except that it is deliberately
+   * **not** measured: on Wellfound the source never publishes the field at all, so folding it
+   * into the null rate would fire permanently on one group. The contract for the value itself:
+   * ISO 8601, date or full timestamp, `null` when the source published none. Anything else is
+   * unreadable and is skipped by the rule rather than guessed at.
+   */
+  readonly expiryField?: {
+    /** Key under which `project()` exposes the value in `MeasuredRow.fields`. */
+    readonly path: string;
+  };
+
   /** Reduces a domain row to what the rules measure. */
   project(row: TRow): MeasuredRow;
 }

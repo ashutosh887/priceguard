@@ -366,3 +366,69 @@ export const DEFAULT_STALENESS_CONFIG: StalenessConfig = {
 export function resolveStalenessConfig(overrides?: Partial<StalenessConfig>): StalenessConfig {
   return { ...DEFAULT_STALENESS_CONFIG, ...overrides };
 }
+
+// =========================================================================================
+// Expiry: what the rows themselves say about how old they are
+// =========================================================================================
+
+/**
+ * Every number the expiry watcher is allowed to make a decision with.
+ *
+ * This is the only rule in the file that needs **no history**: it reads each row's own validity
+ * end (`validThrough` on the job board, wherever the schema declares one via
+ * `DriftSchema.expiryField`) against tonight's capture time. A listing whose window has closed
+ * while the page still serves it is evidence about the age of the bytes from a single capture,
+ * which is exactly the proof the freshness rule needs a prior capture to assemble.
+ *
+ * The difficulty is not catching the stale board; it is staying silent on the live one. Boards
+ * purge lazily: a posting whose `validThrough` passed yesterday while it is still listed is an
+ * ordinary Tuesday on Dice and Built In, so firing on *any* expired row cries wolf within a week
+ * and gets switched off. Both numbers below are set to keep that week from happening.
+ */
+export interface ExpiryConfig {
+  /**
+   * Dated rows a snapshot needs before the expiry share means anything at all.
+   *
+   * Default 8, matching `minComparableRows` and `minRowsForNullRateCheck` for the same reason:
+   * below it the statistic is dominated by sample size rather than by the page. One dated row
+   * whose window closed is a 100% "stale board" and also nothing of the kind. It is also what
+   * keeps the rule out of boards that publish no expiries at all (Wellfound never does): zero
+   * dated rows is "cannot run", never "all clear" dressed up as a measurement.
+   */
+  readonly minDatedRows: number;
+
+  /**
+   * Share of dated rows whose validity must have ended before this capture speaks.
+   *
+   * **Default 1, meaning every single dated row, and that is deliberately the strictest reading.**
+   * A live job board always has openings whose windows are open; every advertised window having
+   * lapsed at once has no honest reading except that these bytes predate their own expiry stamps,
+   * which is the cached-template shape with HTTP 200.
+   *
+   * The tradeoff, stated because it is real: a partial cache, last week's page for some boards and
+   * tonight's for others, mixes expired and open windows and sleeps through here. Lowering the
+   * number buys coverage of that shape at exactly the price of firing on ordinary purge lag, the
+   * false alarm this rule exists never to raise. The partial repeat on schemas without an expiry
+   * field stays owned by `row-freshness`, which compares against the previous capture and pays for
+   * its coverage with history; this rule pays with none, and a zero-history signal cannot afford
+   * ambiguity about what "expired" adds up to.
+   *
+   * The date comparison underneath is strict less-than against `capturedAt`, **zero grace**. A
+   * date-only `validThrough` parses as midnight UTC of its day, so a posting expiring today reads
+   * as expired by early morning; granting a grace window would silently widen tolerance toward
+   * the very staleness being detected. The share threshold above is where tolerance belongs,
+   * not the clock.
+   */
+  readonly expiredShareToFire: number;
+}
+
+/** The defaults. Every number above carries the argument for its value. */
+export const DEFAULT_EXPIRY_CONFIG: ExpiryConfig = {
+  minDatedRows: 8,
+  expiredShareToFire: 1,
+};
+
+/** Fold a partial override onto the defaults. Flat, so a plain spread is the whole merge. */
+export function resolveExpiryConfig(overrides?: Partial<ExpiryConfig>): ExpiryConfig {
+  return { ...DEFAULT_EXPIRY_CONFIG, ...overrides };
+}

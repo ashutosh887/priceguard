@@ -6,19 +6,21 @@
  * each of them, runs the watchers over the result, and prints the scoreboard. Costs zero Bright
  * Data credits and touches no network, so it runs in CI and on a judge's laptop.
  *
- * **Three blocks, never one total.** The null-rate detector's headline number was pre-registered
+ * **Four blocks, never one total.** The null-rate detector's headline number was pre-registered
  * before it was built, so the pre-registered catalogue is replayed on its own, unchanged, and
  * scores exactly what it always scored. The value-plausibility shapes observed live on 19 Aug are
- * replayed as a second block with their own denominators, and the staleness shape as a third. A
- * single merged figure would let a signal added after the fact quietly improve a number registered
- * before it, which is the one move the registration exists to prevent, so this file cannot
- * produce one.
+ * replayed as a second block with their own denominators, the staleness shape as a third, and the
+ * expiry shape as a fourth, staged on its own job-board corpus because that is the domain whose
+ * schema carries a validity date. A single merged figure would let a signal added after the fact
+ * quietly improve a number registered before it, which is the one move the registration exists to
+ * prevent, so this file cannot produce one.
  *
  * It also *is* the regression test: the exit code is non-zero unless the drift watcher beats status
  * polling on breaks caught while staying under the false-alarm ceiling, unless the plausibility
- * signal catches the two live shapes without crying wolf on the ordinary days, and unless the
- * freshness signal catches the repeated capture that all three of the others sleep through. A
- * change that makes any of them trigger-happy fails the build.
+ * signal catches the two live shapes without crying wolf on the ordinary days, unless the
+ * freshness signal catches the repeated capture that all three of the others sleep through, and
+ * unless the expiry signal catches the lapsed board with zero history where the other four score
+ * nothing. A change that makes any of them trigger-happy fails the build.
  */
 
 import { parseArgs } from 'node:util';
@@ -28,13 +30,18 @@ import type { Baseline, Snapshot } from '../core/types.js';
 import { BASELINE_WINDOW, computeBaseline, SnapshotStore } from '../store/index.js';
 import {
   createDriftWatcher,
+  createExpiryWatcher,
   createPlausibilityWatcher,
   createStalenessWatcher,
   statusWatcher,
 } from '../watch/index.js';
+import type { DriftSchema } from '../core/schema.js';
+import { JOB_BOARD_SCHEMA, type JobRow } from '../core/domains.js';
 import {
   DEFAULT_SEED,
+  EXPIRY_MUTATIONS,
   formatReport,
+  generateSyntheticJobCorpus,
   MAX_FALSE_ALARM_RATE,
   MUTATIONS,
   ORDINARY_MUTATIONS,
@@ -49,6 +56,7 @@ const DRIFT_WATCHER = 'row-drift';
 const STATUS_WATCHER = 'status-polling';
 const PLAUSIBILITY_WATCHER = 'value-plausibility';
 const FRESHNESS_WATCHER = 'row-freshness';
+const EXPIRY_WATCHER = 'row-expiry';
 
 const USAGE = `
 Usage: npm run replay -- [options]
@@ -60,7 +68,7 @@ Usage: npm run replay -- [options]
   --window <n>              baseline window in snapshots (default: ${BASELINE_WINDOW})
   --max-false-alarms <r>    false-alarm ceiling for every detector, 0..1
                             (default: ${MAX_FALSE_ALARM_RATE})
-  --json                    print all three raw ReplayReports as JSON
+  --json                    print all four raw ReplayReports as JSON
   --help
 
 Exit codes: 0 pass · 1 a detector missed its claim or cried wolf · 2 bad input.
@@ -138,7 +146,7 @@ async function resolveCollectorId(root: string, requested: string | undefined): 
  * Baseline over the most recent window. A store too thin to summarise is not fatal: the
  * watchers accept `null` and report "no history", which is itself a state worth seeing.
  */
-function baselineFor(snapshots: Snapshot[], window: number): Baseline | null {
+function baselineFor<TRow>(snapshots: Snapshot<TRow>[], window: number): Baseline | null {
   try {
     return computeBaseline(snapshots.slice(-window));
   } catch (error) {
@@ -204,14 +212,38 @@ async function main(): Promise<number> {
     seed: parsed.seed,
   });
 
+  // Block 4: the expiry signal, on the job board, because that is the domain whose schema
+  // declares a validity date. One break, every dated posting's window closed while the page
+  // still serves it, staged with zero history, which is the claim being made: this proof lives
+  // inside the rows, not in any comparison against another capture. The other four run so their
+  // zero column is visible, and the ordinary days are the job board's own: a healthy current
+  // board, the lazy-purge lag that makes firing on *any* expired row unusable, and a board that
+  // publishes no expiries at all.
+  const jobCorpus = generateSyntheticJobCorpus();
+  const expiry = replay<JobRow>({
+    snapshots: jobCorpus,
+    baseline: baselineFor(jobCorpus, parsed.window),
+    watchers: ({ prior }) => [
+      statusWatcher,
+      createDriftWatcher(),
+      createPlausibilityWatcher(),
+      createStalenessWatcher<JobRow>({ prior, schema: JOB_BOARD_SCHEMA as DriftSchema<JobRow> }),
+      createExpiryWatcher<JobRow>({ schema: JOB_BOARD_SCHEMA as DriftSchema<JobRow> }),
+    ],
+    mutations: EXPIRY_MUTATIONS,
+    seed: parsed.seed,
+  });
+
   if (parsed.json) {
-    process.stdout.write(`${JSON.stringify({ registered, plausibility, staleness }, null, 2)}\n`);
+    process.stdout.write(`${JSON.stringify({ registered, plausibility, staleness, expiry }, null, 2)}\n`);
   } else {
     process.stdout.write(`${formatReport(registered, REGISTERED_HEADING)}\n`);
     process.stdout.write(`\n${'='.repeat(78)}\n\n`);
     process.stdout.write(`${formatReport(plausibility, PLAUSIBILITY_HEADING)}\n`);
     process.stdout.write(`\n${'='.repeat(78)}\n\n`);
     process.stdout.write(`${formatReport(staleness, STALENESS_HEADING)}\n`);
+    process.stdout.write(`\n${'='.repeat(78)}\n\n`);
+    process.stdout.write(`${formatReport(expiry, EXPIRY_HEADING)}\n`);
   }
 
   // Under `--json`, stdout is a document: a PASS line appended to it makes the whole thing
@@ -222,6 +254,7 @@ async function main(): Promise<number> {
     gateRegistered(registered, parsed.maxFalseAlarms, verdict),
     gatePlausibility(plausibility, parsed.maxFalseAlarms, verdict),
     gateStaleness(staleness, parsed.maxFalseAlarms, verdict),
+    gateExpiry(expiry, parsed.maxFalseAlarms, verdict),
   );
 }
 
@@ -255,6 +288,18 @@ const PLAUSIBILITY_HEADING = {
     '  The two defects the first live captures actually produced, plus every ordinary day\n' +
     '  from block 1 as a false-alarm control. Separate denominators, separate claim: these\n' +
     '  are breaks the null-rate detector is structurally blind to, not extra credit for it.',
+  banner: false,
+} as const;
+
+const EXPIRY_HEADING = {
+  title: "BLOCK 4, ADDED 22 AUG: the expiry signal, where the schema carries a validity date",
+  subtitle:
+    "  Staged on a synthetic job-board corpus, the one domain here whose rows carry their own\n" +
+    "  expiry (`validThrough`). Every dated posting's window closed while the page still serves\n" +
+    "  them: proof from a single capture that the bytes are old, needing no history, which is why\n" +
+    '  the freshness rule above cannot make the same call. The other four run so their zero column\n' +
+    '  is visible. Ordinary days are the job board\'s own: a current board, the lazy-purge lag that\n' +
+    '  makes firing on any expired row unusable, and a board that publishes no expiries at all.',
   banner: false,
 } as const;
 
@@ -379,6 +424,57 @@ function gateStaleness(report: ReplayReport, maxFalseAlarms: number, pass: Notif
     `PASS (block 3): ${FRESHNESS_WATCHER} caught ${freshness.caught}/${freshness.totalBreaks} ` +
       `repeated captures that the other three scored ${best}/${freshness.totalBreaks} on, ` +
       `false alarms ${percent(freshness.falseAlarmRate)} over ${freshness.totalOrdinary} ordinary days.\n`,
+  );
+  return 0;
+}
+
+/**
+ * The gate on block 4.
+ *
+ * Shaped like the two before it, with the same two demands and one sharper: the expiry signal
+ * must beat **all four** other watchers on shapes where the rows carry their own validity dates,
+ * and it does so with no baseline and no previous capture, which is what separates its claim from
+ * block 3's. The false-alarm side is not decoration: one of the three ordinary days stages
+ * exactly the lazy-purge lag, a quarter of the dated postings expired while still listed, that
+ * makes firing on any expired row unusable on a real board.
+ */
+function gateExpiry(report: ReplayReport, maxFalseAlarms: number, pass: Notify): number {
+  const expiry = scoreFor(report, EXPIRY_WATCHER);
+  const blind = [
+    STATUS_WATCHER,
+    DRIFT_WATCHER,
+    PLAUSIBILITY_WATCHER,
+    FRESHNESS_WATCHER,
+  ].map((name) => scoreFor(report, name));
+  if (expiry === undefined || blind.some((score) => score === undefined)) {
+    process.stderr.write('FAIL: expected all five watchers in the expiry report.\n');
+    return 1;
+  }
+
+  const failures: string[] = [];
+  const best = Math.max(...blind.map((score) => score?.caught ?? 0));
+  if (expiry.caught <= best) {
+    failures.push(
+      `${EXPIRY_WATCHER} caught ${expiry.caught}, the best of the other four caught ${best} ` +
+        '. The fourth signal has to see something the first four cannot',
+    );
+  }
+  if (expiry.falseAlarmRate > maxFalseAlarms) {
+    failures.push(
+      `${EXPIRY_WATCHER} false-alarm rate ${percent(expiry.falseAlarmRate)} exceeds the ` +
+        `${percent(maxFalseAlarms)} ceiling, it called a board with live listings a cached template`,
+    );
+  }
+
+  if (failures.length > 0) {
+    process.stderr.write(`\nFAIL (block 4): ${failures.join('; ')}\n`);
+    return 1;
+  }
+
+  pass(
+    `PASS (block 4): ${EXPIRY_WATCHER} caught ${expiry.caught}/${expiry.totalBreaks} lapsed boards ` +
+      `with no history that the other four scored ${best}/${expiry.totalBreaks} on, ` +
+      `false alarms ${percent(expiry.falseAlarmRate)} over ${expiry.totalOrdinary} ordinary days.\n`,
   );
   return 0;
 }
