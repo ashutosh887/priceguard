@@ -258,7 +258,7 @@ Every script `package.json` defines. [Quickstart](#quickstart) covers the ones w
 |---|---|---|
 | `npm run heldout` | The real number, gated | no |
 | `npm run replay` | 318 staged trials, gated | no |
-| `npm run watch:once` | Four watchers on the latest capture. `--break`, `--schema`, `--archive` | no |
+| `npm run watch:once` | Five watchers on the latest capture. `--break`, `--schema`, `--archive` | no |
 | `npm run board` | Serves the board locally | no |
 | `npm run heal` | The whole heal loop. Dry by default | **yes**, `--go` |
 | `npm run capture` | Runs the three collectors. Dry by default | **yes**, `--go` |
@@ -317,11 +317,17 @@ captures recomputed and a line saying so, not a live database read.
 
 ## Credits
 
-The work consumed **293 of 5,000** free credits, read from the Bright Data dashboard. No command here
-reproduces that figure: `bdata budget` reports a USD balance and no credit ledger. **81 are records we
-can account for** from the run envelopes, 3 creates plus a 59-record capture plus a 19-record verify;
-the other **212 sit across 3 generations, 1 heal and 1 approve, about 42 each, by subtraction.** Either
-way, **a generation costs roughly what a 40-URL capture costs**, which no documentation says.
+The retail work consumed **293 of 5,000** free credits, read from the Bright Data dashboard. No
+command here reproduces that figure: `bdata budget` reports a USD balance and no credit ledger.
+**81 are records we can account for** from the run envelopes, 3 creates plus a 59-record capture
+plus a 19-record verify; the other **212 sit across 3 generations, 1 heal and 1 approve, about 42
+each, by subtraction.** Either way, **a generation costs roughly what a 40-URL capture costs**,
+which no documentation says.
+
+A second vertical's first night added three collector generations and a 53-record capture on
+22 August, taking the derived total to roughly **470 of 5,000**, still an estimate on an unsettled
+unit: the docs say one credit per page load, the dashboard's free-tier panel says 1 credit equals
+1 record, and nothing arbitrates between them.
 
 ## Use of AI
 

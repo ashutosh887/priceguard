@@ -35,5 +35,5 @@ One retailer, one event, 10 breaks against 9 scored ordinary months, so one buck
 rate visibly. Three pre-migration buckets go unscored for want of history. Row counts are fixed
 at 18 by construction, so both row-count rules are structurally unable to fire and only the
 null-rate signal is measured. The break is the easiest shape there is, all five fields null on
-18 of 18 rows. Two of the four watchers are not scored here. We wrote the extractor, and
+18 of 18 rows. Three of the five watchers are not scored here. We wrote the extractor, and
 `npm run heldout` prints every caveat beside the numbers.
