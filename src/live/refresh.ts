@@ -102,6 +102,7 @@ export interface PatchCell {
   priceLabel: string;
   /** `confirmed 02:14 today`. What the quiet line under it says. */
   confirmedLabel: string;
+  stampLabel: string;
   /** True when this price differs from the one confirmed before it, in the window. */
   changed: boolean;
   previousPrice: number | null;
@@ -383,6 +384,7 @@ function patchCell(cell: BoardCell, cheapest: BoardCell | null, priced: number):
     price: cell.price,
     priceLabel: cell.priceLabel,
     confirmedLabel: cell.confirmedLabel,
+    stampLabel: cell.stampLabel,
     changed: cell.changed,
     previousPrice: cell.previousPrice,
     movePct: moved

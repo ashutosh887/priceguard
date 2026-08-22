@@ -359,8 +359,8 @@ function Masthead({
          */}
         <p>
           This is the artifact the detector protects. {view.retailers.length} Indian retailers,{' '}
-          {view.rows.length} laptops, captured nightly by three Bright Data collectors. A buyer sets
-          tomorrow&rsquo;s prices off it.
+          {view.rows.length} laptops, captured nightly by {view.collectorIds.length} Bright Data
+          collectors. A buyer sets tomorrow&rsquo;s prices off it.
         </p>
         <p>
           Under every price is the moment that shop&rsquo;s own page last confirmed it, because the
@@ -509,7 +509,7 @@ function TheFrame({
                 ) : null}
               </p>
               <p className="text-muted-foreground mt-1.5 text-[0.6875rem]">
-                {untracked ? 'not sold here' : each.confirmedLabel}
+                {untracked ? 'not sold here' : each.stampLabel}
               </p>
               {isMover ? (
                 <p className="mt-1.5 text-[0.8125rem]">
@@ -781,7 +781,7 @@ function Cell({
                   <span data-cell-price>no price</span>
                 </span>
                 <span className="cell-confirmed text-muted-foreground mt-0.5 block text-[0.6875rem]">
-                  <span data-cell-confirmed>{cell.confirmedLabel}</span>{' '}
+                  <span data-cell-confirmed>{cell.stampLabel}</span>{' '}
                   <span className="disc-mark inline-block">⌄</span>
                 </span>
               </>
@@ -838,7 +838,7 @@ function Cell({
                 stale ? 'text-warning-ink font-medium' : 'text-muted-foreground',
               )}
             >
-              <span data-cell-confirmed>{cell.confirmedLabel}</span>{' '}
+              <span data-cell-confirmed>{cell.stampLabel}</span>{' '}
               <span className="disc-mark inline-block">⌄</span>
             </span>
             {stockKnown && cell.inStock === false && isCheapest ? (

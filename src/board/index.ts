@@ -29,7 +29,7 @@ export type { BoardProjectionInput } from './project.js';
 export { escapeHtml, renderBoard, RETAILER_LABELS } from './render.js';
 export { createBoardServer, startBoardServer } from './server.js';
 export type { BoardServerOptions } from './server.js';
-export { describeDay, formatClock, formatConfirmed, formatDateline, hoursBetween } from './time.js';
+export { describeDay, formatClock, formatConfirmed, formatDateline, formatStamp, hoursBetween } from './time.js';
 export type {
   BoardCell,
   BoardRow,

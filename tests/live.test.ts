@@ -159,6 +159,7 @@ describe('POST /api/refresh with no archive configured', () => {
         // read as `undefined` in a text node, which is a visible defect on a price board.
         expect(typeof cell.priceLabel).toBe('string');
         expect(typeof cell.confirmedLabel).toBe('string');
+        expect(typeof cell.stampLabel).toBe('string');
         expect(['fresh', 'stale', 'missing']).toContain(cell.state);
         expect(typeof cell.tracked).toBe('boolean');
         expect(typeof cell.changed).toBe('boolean');
@@ -206,7 +207,7 @@ describe('the patch agrees with the markup the build rendered', () => {
         expect(decode(price[1] ?? '')).toBe(expected);
 
         const confirmed = /<span data-cell-confirmed="true">([^<]*)<\/span>/.exec(cellHtml);
-        expect(decode(confirmed?.[1] ?? '')).toBe(cell.confirmedLabel);
+        expect(decode(confirmed?.[1] ?? '')).toBe(cell.stampLabel);
       }
     }
     expect(compared).toBeGreaterThan(50);

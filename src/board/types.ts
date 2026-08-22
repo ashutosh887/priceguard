@@ -68,6 +68,7 @@ export interface BoardCell {
   confirmedAt: string | null;
   /** `confirmed 02:14 today`, `confirmed 02:14 Sun 16 Aug`, `never confirmed`. */
   confirmedLabel: string;
+  stampLabel: string;
   /** Hours between `confirmedAt` and the board's as-of time. */
   ageHours: number | null;
   staleReason: StaleReason | null;

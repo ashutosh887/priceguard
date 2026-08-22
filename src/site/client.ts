@@ -187,8 +187,8 @@ export const CLIENT_SOURCE = String.raw`
            The button stays: pressing it goes to a different endpoint, and if that fails too the
            visitor gets told, because that one they did ask for. */
         root.setAttribute('data-live-ready', 'false');
-        text(since, 'Showing the captures committed in this repository. The status endpoint is not ' +
-          'answering, so this page cannot say whether a newer capture exists.');
+        text(since, 'The status endpoint is not answering, so this page cannot say whether a ' +
+          'newer capture exists.');
         if (button) {
           button.hidden = false;
           button.disabled = false;
@@ -237,8 +237,8 @@ export const CLIENT_SOURCE = String.raw`
       changedHere += 1;
       markUpdated(cellEl);
     }
-    if (confirmedEl && confirmedEl.textContent !== cell.confirmedLabel) {
-      confirmedEl.textContent = cell.confirmedLabel;
+    if (confirmedEl && confirmedEl.textContent !== cell.stampLabel) {
+      confirmedEl.textContent = cell.stampLabel;
       changedHere += 1;
     }
 

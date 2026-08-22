@@ -18,7 +18,7 @@ import { isSyntheticCollectorId } from '../replay/index.js';
 import { ALL_RETAILERS, sortedByCapturedAt } from '../store/index.js';
 import { BoardError } from './errors.js';
 import { formatMoney, NO_VALUE } from './money.js';
-import { formatConfirmed, hoursBetween } from './time.js';
+import { formatConfirmed, formatStamp, hoursBetween } from './time.js';
 import type {
   BoardCell,
   BoardRow,
@@ -356,6 +356,7 @@ function buildCell(retailer: Retailer, input: RowInput): BoardCell {
       priceLabel: NO_VALUE,
       confirmedAt: null,
       confirmedLabel: url === null ? 'not tracked here' : formatConfirmed(null, input.asOf),
+      stampLabel: url === null ? 'not tracked here' : formatStamp(null, input.asOf),
       ageHours: null,
       staleReason: null,
       changed: false,
@@ -385,6 +386,7 @@ function buildCell(retailer: Retailer, input: RowInput): BoardCell {
     priceLabel: formatMoney(confirmation.price, confirmation.currency),
     confirmedAt: confirmation.capturedAt,
     confirmedLabel: formatConfirmed(confirmedAt, input.asOf),
+    stampLabel: formatStamp(confirmedAt, input.asOf),
     ageHours: round2(hoursBetween(confirmedAt, input.asOf)),
     staleReason: state === 'fresh' ? null : staleReasonFor(confirmedByLatestRun),
     changed: confirmation.previousPrice !== null && confirmation.previousPrice !== confirmation.price,

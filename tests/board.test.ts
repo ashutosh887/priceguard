@@ -8,6 +8,7 @@ import {
   formatAmount,
   formatConfirmed,
   formatMoney,
+  formatStamp,
   groupIndian,
   hoursBetween,
   parseOwnPriceBook,
@@ -161,6 +162,19 @@ describe('formatConfirmed', () => {
 
   it('says so plainly when there is nothing to confirm', () => {
     expect(formatConfirmed(null, asOf)).toBe('never confirmed');
+  });
+});
+
+describe('formatStamp', () => {
+  const asOf = new Date('2026-08-17T03:10:00.000Z');
+
+  it('drops the word the header already said, and keeps the clock and the day', () => {
+    expect(formatStamp(new Date('2026-08-17T02:14:00.000Z'), asOf)).toBe('02:14 today');
+    expect(formatStamp(new Date('2026-08-13T02:14:00.000Z'), asOf)).toBe('02:14 Thu 13 Aug');
+  });
+
+  it('compacts to a word when there is nothing to show', () => {
+    expect(formatStamp(null, asOf)).toBe('never');
   });
 });
 

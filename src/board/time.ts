@@ -44,6 +44,11 @@ export function formatConfirmed(confirmedAt: Date | null, asOf: Date): string {
   return `confirmed ${formatClock(confirmedAt)} ${describeDay(confirmedAt, asOf)}`;
 }
 
+export function formatStamp(confirmedAt: Date | null, asOf: Date): string {
+  if (confirmedAt === null) return 'never';
+  return `${formatClock(confirmedAt)} ${describeDay(confirmedAt, asOf)}`;
+}
+
 /** The day part of a confirmation label, relative to the board's as-of time. */
 export function describeDay(at: Date, asOf: Date): string {
   const days = calendarDaysBetween(at, asOf);
