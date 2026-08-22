@@ -65,7 +65,7 @@ export function renderLanding(input: LandingInput): string {
       <TheTrap heal={input.heal} />
       <TheNumber real={input.real} />
       <Band title="Three commands, on a fresh clone, no API key">
-        <ul className="space-y-2.5">
+        <div className="grid gap-2.5">
           {[
             ['npm test', `${input.testCount} tests. No network, no credits.`],
             [
@@ -77,12 +77,15 @@ export function renderLanding(input: LandingInput): string {
               'Breaks a scraper on purpose. One check notices; the usual one does not.',
             ],
           ].map(([command, what]) => (
-            <li key={command} className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-              <code className="text-[0.78125rem] font-semibold">{command}</code>
-              <span className="text-muted-foreground text-[0.8125rem]">{what}</span>
-            </li>
+            <div
+              key={command}
+              className="bg-muted/30 hover:bg-muted/50 rounded-xl px-4 py-3 transition-colors"
+            >
+              <code className="text-[0.8125rem] font-semibold">{command}</code>
+              <p className="text-muted-foreground mt-1 text-[0.8125rem]">{what}</p>
+            </div>
           ))}
-        </ul>
+        </div>
         <Footnote>
           <a href="/cli">Every command, with the output it printed</a>.
         </Footnote>
@@ -108,7 +111,7 @@ function Hero({ input }: { input: LandingInput }) {
           <p className="text-muted-foreground font-mono text-[0.6875rem] tracking-[0.11em] uppercase">
             Into the Scrape-Verse &middot; Bright Data &times; WeMakeDevs
           </p>
-          <h1 className="text-display mt-5 max-w-[16ch] text-balance">
+          <h1 className="text-display mt-5 max-w-[24ch] text-balance">
             Bright Data repairs a broken scraper. Something has to notice it broke.
           </h1>
           <p className="text-lede text-muted-foreground mt-6 max-w-[46ch]">
@@ -124,11 +127,8 @@ function Hero({ input }: { input: LandingInput }) {
                 &rarr;
               </span>
             </ButtonLink>
-            <ButtonLink href="/proof" variant="outline" className="hero-cta-quiet">
+            <ButtonLink href="/proof" variant="outline" className="hero-cta h-11 px-5 text-[0.9375rem] font-semibold">
               How it was measured
-            </ButtonLink>
-            <ButtonLink href="/cli" variant="ghost" className="hero-cta-quiet">
-              Run it yourself
             </ButtonLink>
           </p>
         </div>
@@ -139,18 +139,11 @@ function Hero({ input }: { input: LandingInput }) {
               &ldquo;You are the detector. The CLI never decides on its own that a scraper is broken
               &mdash; you inspect the run output and decide.&rdquo;
             </blockquote>
-            <figcaption className="text-muted-foreground/80 mt-2.5 font-mono text-[0.6875rem] leading-relaxed">
+            <figcaption className="text-muted-foreground mt-2.5 font-mono text-[0.6875rem] leading-relaxed">
               Bright Data&rsquo;s own CLI. Verify it:{' '}
               <code>npx -p @brightdata/cli@0.3.5 bdata scraper heal --help</code>
             </figcaption>
           </figure>
-          <Footnote className="mt-7">
-            Measured on 396 archived pages from a retailer&rsquo;s platform migration nobody here
-            staged: caught 10 of 10 breaks, cried wolf on none of the 9 ordinary months in between.
-            10 of 10 assumes somebody acts on the first alert; left alone, the broken pages become
-            the new normal and it catches 6 of 10.{' '}
-            <a href="/proof">Both numbers, and the 7 things this does not prove</a>.
-          </Footnote>
         </aside>
       </div>
 
