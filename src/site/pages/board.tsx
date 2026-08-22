@@ -184,6 +184,8 @@ export interface BoardPageOptions {
    */
   live?: boolean | undefined;
   ownPricesPath?: string | undefined;
+  /** The Studio collectors behind this board, shown so Rule 5 compliance is unmissable. */
+  collectors?: ReadonlyArray<{ label: string; id: string; viewUrl: string }> | undefined;
 }
 
 export function renderBoardPage(view: BoardView, options: BoardPageOptions = {}): string {
@@ -238,6 +240,24 @@ export function renderBoardPage(view: BoardView, options: BoardPageOptions = {})
             The Yours column reads <code>{options.ownPricesPath}</code>, an illustrative book
             derived from the demo corpus. Point it at your real prices and every gap on this page
             is yours.
+          </Footnote>
+        ) : null}
+        {options.collectors !== undefined && options.collectors.length > 0 ? (
+          <Footnote>
+            Read live through Bright Data Scraper Studio collectors:{' '}
+            {options.collectors.map((collector, index) => (
+              <span key={collector.id}>
+                {index > 0 ? ' · ' : ''}
+                <a
+                  href={collector.viewUrl}
+                  rel="noreferrer nofollow"
+                  className="underline underline-offset-[3px]"
+                >
+                  {collector.label} <code>{collector.id}</code>
+                </a>
+              </span>
+            ))}
+            . A heal repairs the template in place; the collector id never changes.
           </Footnote>
         ) : null}
         <Footnote>
@@ -499,6 +519,9 @@ function TheFrame({
             <p className="text-muted-foreground text-[0.8125rem]">Yours</p>
             <p className="tnum mt-1 text-[1.5rem] leading-none font-semibold tracking-[-0.03em]">
               {entry.row.ownPriceLabel}
+              {entry.row.undercut ? (
+                <span className="text-danger-ink ml-2 text-[0.9375rem] font-semibold">▼</span>
+              ) : null}
             </p>
             <p className="text-muted-foreground mt-1.5 text-[0.6875rem]">
               {entry.row.undercut ? (
@@ -712,8 +735,8 @@ function Row({
       </TableRowHeader>
 
       {showOwn ? (
-        <TableCell className="cell-own text-right">
-          <span className="tnum block text-[0.8125rem] font-medium">{row.ownPriceLabel}</span>
+        <TableCell className="text-right">
+          <span className="tnum block text-[0.875rem] font-medium">{row.ownPriceLabel}</span>
           {row.own === null ? (
             <span className="text-muted-foreground mt-0.5 block text-[0.6875rem]">
               no price set
