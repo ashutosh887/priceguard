@@ -1,5 +1,5 @@
 {
-  "_comment": "Written by `npm run collectors:create`. These are custom Scraper Studio collectors, built with `bdata scraper create` from the descriptions in src/collectors/descriptions.ts \u2014 not pre-built Scrapers Library entries. The id is what survives a heal. The `mpl-` name prefix is historical: the project was called Morning Price Line when these were generated on 19 Aug, and a collector cannot be renamed without regenerating it and paying for a new id. The id is the identity; the name is a label.",
+  "_comment": "Written by `npm run collectors:create`. These are custom Scraper Studio collectors, built with `bdata scraper create` from the descriptions in src/collectors/descriptions.ts — not pre-built Scrapers Library entries. The id is what survives a heal. The `mpl-` name prefix is historical: the project was called Morning Price Line when these were generated on 19 Aug, and a collector cannot be renamed without regenerating it and paying for a new id. The id is the identity; the name is a label.",
   "cliVersion": "0.3.5",
   "collectors": {
     "croma": {
@@ -25,6 +25,32 @@
       "createdAt": "2026-08-18T18:52:26.045Z",
       "scraperType": "PDP",
       "seedFile": "seeds/vijay-sales.txt"
+    }
+  },
+  "jobCollectors": {
+    "wellfound": {
+      "collectorId": "c_mt3rs8kw1vrmsw51ot",
+      "name": "jobs-wellfound-pdp",
+      "viewUrl": "https://brightdata.com/cp/scrapers/c_mt3rs8kw1vrmsw51ot",
+      "createdAt": "2026-08-22T02:40:42.466Z",
+      "scraperType": "PDP",
+      "seedFile": "seeds/wellfound.txt"
+    },
+    "builtin": {
+      "collectorId": "c_mt3rsbxs14odhzl3ra",
+      "name": "jobs-builtin-pdp",
+      "viewUrl": "https://brightdata.com/cp/scrapers/c_mt3rsbxs14odhzl3ra",
+      "createdAt": "2026-08-22T02:41:00.520Z",
+      "scraperType": "PDP",
+      "seedFile": "seeds/builtin.txt"
+    },
+    "dice": {
+      "collectorId": "c_mt3rsa9421abdu6rmd",
+      "name": "jobs-dice-pdp",
+      "viewUrl": "https://brightdata.com/cp/scrapers/c_mt3rsa9421abdu6rmd",
+      "createdAt": "2026-08-22T02:41:30.026Z",
+      "scraperType": "PDP",
+      "seedFile": "seeds/dice.txt"
     }
   }
 }
