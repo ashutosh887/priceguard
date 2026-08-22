@@ -9,6 +9,7 @@
  *
  * Read in this order:
  *
+ * - `classify.ts`, the heal-vs-rebuild read of the evidence, decided before anything bills.
  * - `prompt.ts`, drift evidence in, a specific heal prompt out, inside a hard 1,000-char cap.
  * - `cost.ts`. What the loop bills, counted before it runs. `run` + `heal` + verify re-run is
  *                 a triple bill and the number is stated up front.
@@ -21,6 +22,9 @@
  * Nothing in here spawns a process: every Bright Data call goes through the injected
  * `BrightDataCli`, whose runner is a fake under test. No test in this repo can bill a credit.
  */
+
+export { classifyHeal } from './classify.js';
+export type { Classification, HealVerdict } from './classify.js';
 
 export { estimateLoopCost, formatCostEstimate, formatPageLoads, HEAL_PAGE_LOADS_MIN } from './cost.js';
 export type { LoopCostInput } from './cost.js';

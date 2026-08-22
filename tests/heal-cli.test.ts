@@ -17,15 +17,19 @@
  */
 
 import { execFile } from 'node:child_process';
+import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { describe, expect, it } from 'vitest';
 
-import { parseOptions, refusalToSpend, UsageError, USAGE } from '../src/cli/heal.js';
+import { parseOptions, refusalForRebuild, refusalToSpend, UsageError, USAGE } from '../src/cli/heal.js';
+import type { Classification } from '../src/heal/index.js';
 import { BASELINE_WINDOW } from '../src/store/index.js';
 
 const REAL_COLLECTOR = 'c_msz0s7tt1xi6d8igif';
 const SYNTHETIC_COLLECTOR = 'SYNTHETIC-DEMO';
+const REBUILD_COLLECTOR = 'c_rebuild_demo01';
 
 describe('parseOptions', () => {
   it('defaults to a dry run over the store the watchers read', () => {
@@ -137,6 +141,44 @@ describe('refusalToSpend', () => {
   });
 });
 
+describe('refusalForRebuild', () => {
+  const rebuild: Classification = {
+    verdict: 'rebuild-required',
+    reason:
+      'the run failed on not_supported_in_code_worker, a browser-only call the collector\'s ' +
+      'frozen Code worker cannot execute.',
+    evidenceLine: 'Error: page.click is not_supported_in_code_worker',
+    settle: null,
+  };
+  const healEligible: Classification = {
+    verdict: 'heal-eligible',
+    reason: 'fields went empty while rows kept arriving: selectors moved.',
+    evidenceLine: null,
+    settle: null,
+  };
+
+  it('names the unspent ceiling and quotes the evidence line', () => {
+    const refusal = refusalForRebuild({ classification: rebuild, pageLoads: 38 });
+
+    expect(refusal).toContain('38 page loads');
+    expect(refusal).toContain('NOT spent');
+    // The quote is the argument; the refusal carries it so the terminal shows why.
+    expect(refusal).toContain('page.click is not_supported_in_code_worker');
+    expect(refusal).toContain('bdata scraper create');
+  });
+
+  it('refuses only the rebuild verdict, never the other two', () => {
+    expect(refusalForRebuild({ classification: rebuild, pageLoads: 38 })).not.toBeNull();
+    expect(refusalForRebuild({ classification: healEligible, pageLoads: 38 })).toBeNull();
+    expect(
+      refusalForRebuild({
+        classification: { ...healEligible, verdict: 'unclear', settle: 'an error line naming it' },
+        pageLoads: 38,
+      }),
+    ).toBeNull();
+  });
+});
+
 describe('the command, run without --go', () => {
   it('plans a loop on a fresh clone with no API key, and bills nothing', async () => {
     const result = await heal(['--root', 'fixtures/snapshots', '--force']);
@@ -166,7 +208,62 @@ describe('the command, run without --go', () => {
     expect(result.stdout).toContain('Usage: npm run heal');
     expect(USAGE).toContain('--go');
   }, 60_000);
+
+  it('classifies a worker-wall capture as rebuild-required and still refuses the dry run', async () => {
+    const store = await rebuildStore();
+
+    const result = await heal(['--root', store, '--collector', REBUILD_COLLECTOR, '--force']);
+
+    // The verdict line prints with the plan, before any cost is discussed.
+    expect(result.stdout).toContain('rebuild-required');
+    expect(result.stdout).toContain('page.click is not_supported_in_code_worker');
+    // Dry behaviour is unchanged: the loop's own preflight refuses the same class, for free.
+    expect(result.code).toBe(2);
+    expect(result.stderr).toContain('rebuild, not a heal');
+  }, 60_000);
 });
+
+/**
+ * A one-capture store whose only snapshot died inside the Code worker.
+ *
+ * The rows are healthy on purpose: the classification must come from what the job metadata
+ * says, not from the shape of the extraction. The collector id is deliberately not in
+ * `collectors.json`, so the verify URLs come from the capture itself and nothing in the repo
+ * is touched.
+ */
+async function rebuildStore(): Promise<string> {
+  const store = await mkdtemp(path.join(tmpdir(), 'priceguard-heal-rebuild-'));
+  const dir = path.join(store, REBUILD_COLLECTOR);
+  await mkdir(dir, { recursive: true });
+  await writeFile(
+    path.join(dir, '2026-08-21T02-00-00-000Z-s_worker.json'),
+    JSON.stringify({
+      snapshotId: 's_worker',
+      collectorId: REBUILD_COLLECTOR,
+      capturedAt: '2026-08-21T02:00:00.000Z',
+      status: 'failed',
+      rows: [
+        {
+          sku: 'SKU-1',
+          retailer: 'croma',
+          url: 'https://www.croma.com/laptop/p/rebuild-demo-1',
+          title: 'Laptop 1',
+          price: 84990,
+          listPrice: 99990,
+          currency: 'INR',
+          inStock: true,
+        },
+      ],
+      job: {
+        pageLoads: 1,
+        errorCode: 'not_supported_in_code_worker',
+        errorMessage: 'Error: page.click is not_supported_in_code_worker',
+      },
+    }),
+    'utf8',
+  );
+  return store;
+}
 
 function collectorOf(options: ReturnType<typeof parseOptions>): string | undefined {
   return options === 'help' ? undefined : options.collector;
