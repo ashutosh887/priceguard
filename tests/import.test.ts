@@ -35,6 +35,13 @@ const COLLECTORS = {
   vijay_sales: 'c_msz0s665f574kacpo',
 } as const;
 
+/** The job collectors, from the `jobCollectors` map of the committed collectors.json. */
+const JOBS = {
+  dice: 'c_mt3rsa9421abdu6rmd',
+  builtin: 'c_mt3rsbxs14odhzl3ra',
+  wellfound: 'c_mt3rs8kw1vrmsw51ot',
+} as const;
+
 let workspace: string;
 
 beforeEach(async () => {
@@ -190,6 +197,9 @@ describe('importCaptures from examples/', () => {
     expect(outcome.skipped).toEqual([]);
     expect(outcome.imported.map((c) => c.file)).toEqual([
       'croma-capture.json',
+      'job-builtin-capture.json',
+      'job-dice-capture.json',
+      'job-wellfound-capture.json',
       'reliance-digital-capture-BEFORE-HEAL.json',
       'reliance-digital-capture.json',
       'vijay-sales-capture.json',
@@ -216,7 +226,14 @@ describe('importCaptures from examples/', () => {
     await importCaptures({ root: REPO_ROOT, from: EXAMPLES_DIR, to: store });
 
     expect((await readdir(store)).sort()).toEqual(
-      [COLLECTORS.croma, COLLECTORS.reliance_digital, COLLECTORS.vijay_sales].sort(),
+      [
+        COLLECTORS.croma,
+        COLLECTORS.reliance_digital,
+        COLLECTORS.vijay_sales,
+        JOBS.builtin,
+        JOBS.dice,
+        JOBS.wellfound,
+      ].sort(),
     );
 
     const loaded = await new SnapshotStore(store).list(COLLECTORS.croma);

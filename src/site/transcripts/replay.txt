@@ -16,7 +16,7 @@
 ############################################################################
 
 BLOCK 1, PRE-REGISTERED: null-rate drift vs status polling
-seed 20260818 · 10 base captures · 13 mutations · 129 trials · 2026-08-22T05:00:32.277Z
+seed 20260818 · 10 base captures · 13 mutations · 129 trials · 2026-08-22T05:50:28.328Z
   The catalogue and the two watchers as registered before any of it was measured.
   This block is frozen. Nothing added after 19 Aug appears in it.
 
@@ -61,7 +61,7 @@ seed 20260818 · 10 base captures · 13 mutations · 129 trials · 2026-08-22T05
 ==============================================================================
 
 BLOCK 2, ADDED 19 AUG: value plausibility, on shapes observed live
-seed 20260818 · 10 base captures · 9 mutations · 90 trials · 2026-08-22T05:00:32.283Z
+seed 20260818 · 10 base captures · 9 mutations · 90 trials · 2026-08-22T05:50:28.334Z
   The two defects the first live captures actually produced, plus every ordinary day
   from block 1 as a false-alarm control. Separate denominators, separate claim: these
   are breaks the null-rate detector is structurally blind to, not extra credit for it.
@@ -99,7 +99,7 @@ seed 20260818 · 10 base captures · 9 mutations · 90 trials · 2026-08-22T05:0
 ==============================================================================
 
 BLOCK 3, the repeated capture: what a summary of the past cannot see
-seed 20260818 · 10 base captures · 6 mutations · 59 trials · 2026-08-22T05:00:32.297Z
+seed 20260818 · 10 base captures · 6 mutations · 59 trials · 2026-08-22T05:50:28.348Z
   A cached or not-found template served with HTTP 200: tonight's timestamp, last night's
   rows, verbatim. Every field populated, every value real, the job green. The three
   watchers above judge (snapshot, baseline statistics) and a baseline is a summary, so
@@ -133,7 +133,7 @@ seed 20260818 · 10 base captures · 6 mutations · 59 trials · 2026-08-22T05:0
 ==============================================================================
 
 BLOCK 4, ADDED 22 AUG: the expiry signal, where the schema carries a validity date
-seed 20260818 · 10 base captures · 4 mutations · 40 trials · 2026-08-22T05:00:32.302Z
+seed 20260818 · 10 base captures · 4 mutations · 40 trials · 2026-08-22T05:50:28.354Z
   Staged on a synthetic job-board corpus, the one domain here whose rows carry their own
   expiry (`validThrough`). Every dated posting's window closed while the page still serves
   them: proof from a single capture that the bytes are old, needing no history, which is why

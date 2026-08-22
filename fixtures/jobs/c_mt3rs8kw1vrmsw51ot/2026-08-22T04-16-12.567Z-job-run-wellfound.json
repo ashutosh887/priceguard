@@ -1,0 +1,242 @@
+{
+  "snapshotId": "job-run-wellfound",
+  "collectorId": "c_mt3rs8kw1vrmsw51ot",
+  "capturedAt": "2026-08-22T04:16:12.567Z",
+  "status": "ready",
+  "rows": [
+    {
+      "title": "Software Engineer",
+      "company": "PermitFlow",
+      "location": "New York City",
+      "posted_at": "Posted: 6 months ago • Recruiter recently active",
+      "salary_min": 135,
+      "salary_max": 250,
+      "salary_unit": "k",
+      "input": {
+        "url": "https://wellfound.com/jobs/3895480-software-engineer"
+      },
+      "board": "wellfound"
+    },
+    {
+      "title": "Applied AI Engineer",
+      "company": "PermitFlow",
+      "location": "New York City",
+      "posted_at": "Posted: 5 months ago",
+      "salary_min": 175,
+      "salary_max": 250,
+      "salary_unit": "k",
+      "input": {
+        "url": "https://wellfound.com/jobs/3933982-applied-ai-engineer"
+      },
+      "board": "wellfound"
+    },
+    {
+      "title": "Staff Software Engineer",
+      "company": "PermitFlow",
+      "location": "New York City",
+      "posted_at": "Reposted: 1 week ago • Recruiter recently active",
+      "salary_min": 200,
+      "salary_max": 275,
+      "salary_unit": "k",
+      "input": {
+        "url": "https://wellfound.com/jobs/3933989-staff-software-engineer"
+      },
+      "board": "wellfound"
+    },
+    {
+      "title": "Senior Software Engineer",
+      "company": "NextPatient",
+      "employment_type": "| Full Time",
+      "posted_at": "Reposted: 4 days ago • Recruiter recently active",
+      "salary_min": 225,
+      "salary_max": 265,
+      "salary_unit": "k",
+      "input": {
+        "url": "https://wellfound.com/jobs/3995229-senior-software-engineer"
+      },
+      "board": "wellfound"
+    },
+    {
+      "title": "Senior Software Engineer - Care Delivery",
+      "company": "Virta Health",
+      "location": "United States",
+      "posted_at": "Posted: 3 months ago • Recruiter recently active",
+      "salary_min": 167,
+      "salary_max": 216,
+      "salary_unit": "k",
+      "input": {
+        "url": "https://wellfound.com/jobs/4131392-senior-software-engineer-care-delivery"
+      },
+      "board": "wellfound"
+    },
+    {
+      "title": "Lead Software Engineer",
+      "company": "Twin Health",
+      "posted_at": "Reposted: 1 week ago • Recruiter recently active",
+      "salary_min": 220,
+      "salary_max": 240,
+      "salary_unit": "k",
+      "input": {
+        "url": "https://wellfound.com/jobs/4171890-lead-software-engineer"
+      },
+      "board": "wellfound"
+    },
+    {
+      "title": "Senior Software Engineer",
+      "company": "Ascend",
+      "location": "San Francisco",
+      "employment_type": "| Full Time",
+      "posted_at": "Reposted: 10 months ago",
+      "salary_min": 170,
+      "salary_max": 200,
+      "salary_unit": "k",
+      "input": {
+        "url": "https://wellfound.com/jobs/1304789-senior-software-engineer"
+      },
+      "board": "wellfound"
+    },
+    {
+      "title": "Staff Software Engineer",
+      "company": "NextPatient",
+      "employment_type": "| Full Time",
+      "posted_at": "Reposted: 3 days ago • Recruiter recently active",
+      "salary_min": 250,
+      "salary_max": 300,
+      "salary_unit": "k",
+      "input": {
+        "url": "https://wellfound.com/jobs/4185263-staff-software-engineer"
+      },
+      "board": "wellfound"
+    },
+    {
+      "title": "Software Engineer, Integrations",
+      "company": "Topsort",
+      "location": "Santiago",
+      "employment_type": "| Full Time",
+      "posted_at": "Reposted: 2 weeks ago • Recruiter recently active",
+      "salary_min": 25,
+      "salary_max": 75,
+      "salary_unit": "k",
+      "input": {
+        "url": "https://wellfound.com/jobs/3208453-2-software-engineer-integrations"
+      },
+      "board": "wellfound"
+    },
+    {
+      "title": "Software Engineer",
+      "company": "Adronite",
+      "location": "Seattle",
+      "employment_type": "| Full Time",
+      "posted_at": "Reposted: 2 weeks ago • Recruiter recently active",
+      "salary_min": 190,
+      "salary_max": 270,
+      "salary_unit": "k",
+      "input": {
+        "url": "https://wellfound.com/jobs/3188951-software-engineer"
+      },
+      "board": "wellfound"
+    },
+    {
+      "title": "Data Scientist",
+      "company": "inplay.ai",
+      "employment_type": "| Full Time",
+      "posted_at": "Reposted: 2 years ago",
+      "salary_min": 100,
+      "salary_max": 180,
+      "salary_unit": "k",
+      "input": {
+        "url": "https://wellfound.com/jobs/1593220-data-scientist"
+      },
+      "board": "wellfound"
+    },
+    {
+      "title": "Software Engineer",
+      "company": "YipitData",
+      "location": "Guangzhou",
+      "posted_at": "Reposted: 1 month ago",
+      "input": {
+        "url": "https://wellfound.com/jobs/1985731-software-engineer"
+      },
+      "board": "wellfound"
+    },
+    {
+      "title": "Senior Product Manager",
+      "company": "Array",
+      "posted_at": "Reposted: 2 weeks ago • Recruiter recently active",
+      "salary_min": 120,
+      "salary_max": 150,
+      "salary_unit": "k",
+      "input": {
+        "url": "https://wellfound.com/jobs/2453713-2-senior-product-manager"
+      },
+      "board": "wellfound"
+    },
+    {
+      "title": "Software Engineer",
+      "company": "Keeper",
+      "location": "San Francisco",
+      "employment_type": "| Full Time",
+      "posted_at": "Reposted: 3 weeks ago • Recruiter recently active",
+      "salary_min": 135,
+      "salary_max": 165,
+      "salary_unit": "k",
+      "input": {
+        "url": "https://wellfound.com/jobs/3317746-software-engineer"
+      },
+      "board": "wellfound"
+    },
+    {
+      "title": "Principal Software Engineer",
+      "company": "Array",
+      "posted_at": "Reposted: 1 week ago • Recruiter recently active",
+      "salary_min": 240,
+      "salary_max": 299,
+      "salary_unit": "k",
+      "input": {
+        "url": "https://wellfound.com/jobs/2513946-principal-software-engineer"
+      },
+      "board": "wellfound"
+    },
+    {
+      "title": "Senior Software Engineer, Mobile",
+      "company": "Twin Health",
+      "posted_at": "Reposted: 2 weeks ago • Recruiter recently active",
+      "salary_min": 160,
+      "salary_max": 180,
+      "salary_unit": "k",
+      "input": {
+        "url": "https://wellfound.com/jobs/3517129-senior-software-engineer-mobile"
+      },
+      "board": "wellfound"
+    },
+    {
+      "title": "Data Scientist",
+      "company": "StimScience",
+      "location": "San Francisco Bay Area",
+      "employment_type": "| Full Time",
+      "posted_at": "Posted: 5 years ago",
+      "input": {
+        "url": "https://wellfound.com/jobs/1285438-data-scientist"
+      },
+      "board": "wellfound"
+    },
+    {
+      "title": "Senior Software Engineer",
+      "company": "Oklo",
+      "location": "Santa Clara",
+      "posted_at": "Reposted: 4 months ago • Recruiter recently active",
+      "salary_min": 200,
+      "salary_max": 250,
+      "salary_unit": "k",
+      "input": {
+        "url": "https://wellfound.com/jobs/3685218-senior-software-engineer"
+      },
+      "board": "wellfound"
+    }
+  ],
+  "job": {
+    "pageLoads": null,
+    "errorCode": null,
+    "errorMessage": null
+  }
+}

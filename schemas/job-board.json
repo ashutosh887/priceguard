@@ -1,20 +1,20 @@
 {
   "name": "job-board",
-  "description": "Job postings across Dice, Built In and Wellfound, three global tech boards verified server-rendered on 19 Aug 2026. A vocabulary sharing no field with the price board: no price, no currency, no stock, only the shape of the problem. salaryMin plays the role listPrice plays above (employers decline to disclose, so its nulls are information) and locality joins it because a null there is corroborated by remote roles. validThrough is carried by the row but excluded from fields: structurally absent on Wellfound (0 of 24 sampled), so it is per-board structure rather than drift.",
+  "description": "Job postings across Dice, Built In and Wellfound. Measured versus optional is set by observed presence on the first capture (22 Aug 2026), not by what a template description promised. The capture lives verbatim in examples/job-dice-capture.json (17 rows), examples/job-builtin-capture.json (18 rows) and examples/job-wellfound-capture.json (18 rows); presence per field: title 17/17, 18/18, 18/18; company 17/17, 1/18, 18/18; location 16/17, 4/18, 11/18; employment_type 16/17, 18/18, 8/18; posted_at 17/17, 1/18, 18/18; salary_min 9/17, 9/18, 16/18; valid_through absent everywhere but one stray Built In row. The mechanical rule this file encodes: a field is measured only if that first capture populates it on every board, because a field structurally absent from one whole board is a permanent false alarm, which is exactly what this repo refuses to build. Only title passes, so it is the sole field under the null-rate rule; every other rule (row count, per-board collapse, value-freshness digest over all six fields) is unchanged. No key ever arrived as JSON null anywhere in the three envelopes: absence is an omitted key, never null. validThrough stays out of fields entirely, same reasoning as company and postedAt on Built In.",
   "groupLabel": "board",
   "groups": ["dice", "builtin", "wellfound"],
   "fields": ["title", "company", "locality", "employmentType", "postedAt", "salaryMin"],
-  "optionalFields": ["locality", "salaryMin"],
+  "optionalFields": ["company", "locality", "employmentType", "postedAt", "salaryMin"],
   "blankGroupConsequence": "that board contributes nothing to the shortlist",
   "project": {
     "group": "board",
     "fields": {
       "title": "title",
       "company": "company",
-      "locality": "locality",
-      "employmentType": "employmentType",
-      "postedAt": "postedAt",
-      "salaryMin": "salaryMin"
+      "locality": "location",
+      "employmentType": "employment_type",
+      "postedAt": "posted_at",
+      "salaryMin": "salary_min"
     }
   }
 }

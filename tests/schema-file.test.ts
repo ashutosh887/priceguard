@@ -182,35 +182,67 @@ describe('schemas/job-board.json against the hard-coded JOB_BOARD_SCHEMA', () =>
   const window = ['10', '11', '12', '13', '14', '15', '16'].map((d) => night(d, 10));
 
   /**
-   * The cases that actually separate two schemas: a board going dark (the group key), a field
-   * that stopped extracting (the projection), and the semantically optional fields going null
-   * across the catalogue (the one list a null count cannot infer for itself).
+   * The file and the code no longer agree everywhere, on purpose, and saying so is the
+   * point of this block. The hard-coded schema was written from template descriptions
+   * before any capture existed; the file was reconciled on 22 Aug against the first real
+   * capture (examples/job-*-capture.json), whose presence facts are pinned in
+   * tests/job-store.test.ts. Built In returns company and posted_at on 1 row of 18, so
+   * measuring either would fire permanently on one board: exactly the false alarm this
+   * detector refuses to raise. The file therefore measures title only, while the code
+   * schema keeps its original, pre-evidence lists.
+   *
+   * What must still agree is everything the decision does not touch: identity, the group
+   * key, and every rule without a null-rate term. What must diverge is stated as
+   * behaviour below, not left to be rediscovered.
    */
-  const cases: { label: string; snapshot: Snapshot<JobRow> }[] = [
-    { label: 'an ordinary night', snapshot: night('17', 10) },
-    { label: 'a field that stopped extracting', snapshot: night('17', 10, { company: null }) },
+  const agreedCases: { label: string; snapshot: Snapshot<JobRow> }[] = [
     {
-      label: 'the optional fields gone',
-      snapshot: night('17', 10, { salaryMin: null, locality: null }),
-    },
-    { label: 'nothing at all', snapshot: night('17', 0) },
-    {
-      label: 'one board dark',
+      label: 'a board going dark, which no field list touches',
       snapshot: {
         ...night('17', 10),
         rows: night('17', 10).rows.filter((row) => row.board !== 'wellfound'),
       },
     },
+    {
+      label: 'nothing at all on a ready snapshot',
+      snapshot: night('17', 0),
+    },
+    {
+      label: 'the semantically optional fields gone',
+      snapshot: night('17', 10, { salaryMin: null, locality: null }),
+    },
   ];
 
-  it.each(cases)('reaches the same verdict on $label', async ({ snapshot }) => {
+  it.each(agreedCases)('reaches the same verdict on $label', async ({ snapshot }) => {
     const loaded = await loadDriftSchemaFile(path.join(SCHEMAS, 'job-board.json'));
     const baseline = computeBaseline(window, CLOCK, JOB_BOARD_SCHEMA);
 
-    expect(computeBaseline(window, CLOCK, loaded)).toEqual(baseline);
     expect(createDriftWatcher(undefined, loaded).evaluate(snapshot, baseline)).toEqual(
       createDriftWatcher(undefined, JOB_BOARD_SCHEMA).evaluate(snapshot, baseline),
     );
+  });
+
+  it('declares the same identity as the code schema', async () => {
+    const loaded = await loadDriftSchemaFile(path.join(SCHEMAS, 'job-board.json'));
+
+    expect(loaded.name).toBe(JOB_BOARD_SCHEMA.name);
+    expect(loaded.groupLabel).toBe(JOB_BOARD_SCHEMA.groupLabel);
+    expect(loaded.groups).toEqual(JOB_BOARD_SCHEMA.groups);
+    expect(loaded.blankGroupConsequence).toBe(JOB_BOARD_SCHEMA.blankGroupConsequence);
+  });
+
+  it('sleeps through Built In-style structural absence where the pre-evidence schema fires', async () => {
+    const loaded = await loadDriftSchemaFile(path.join(SCHEMAS, 'job-board.json'));
+    const baseline = computeBaseline(window, CLOCK, JOB_BOARD_SCHEMA);
+    // Every company extraction gone, the shape a whole board's template actually has.
+    const broken = night('17', 10, { company: null });
+
+    const fromCode = createDriftWatcher(undefined, JOB_BOARD_SCHEMA).evaluate(broken, baseline);
+    const fromFile = createDriftWatcher(undefined, loaded).evaluate(broken, baseline);
+
+    expect(fromCode.fired).toBe(true);
+    expect(fromCode.reasons.some((r) => r.startsWith('company null on'))).toBe(true);
+    expect(fromFile.fired).toBe(false);
   });
 });
 

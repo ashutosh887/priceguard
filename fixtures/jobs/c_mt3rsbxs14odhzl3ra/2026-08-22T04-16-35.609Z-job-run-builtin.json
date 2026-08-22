@@ -1,0 +1,191 @@
+{
+  "snapshotId": "job-run-builtin",
+  "collectorId": "c_mt3rsbxs14odhzl3ra",
+  "capturedAt": "2026-08-22T04:16:35.609Z",
+  "status": "ready",
+  "rows": [
+    {
+      "title": "Software Engineer 3, Networking & Observability",
+      "employment_type": "Remote or Hybrid",
+      "salary_min": 106000,
+      "salary_max": 209000,
+      "salary_unit": "Annually",
+      "input": {
+        "url": "https://builtin.com/job/software-engineer-3-networking-observability/10792631"
+      },
+      "board": "builtin"
+    },
+    {
+      "title": "Associate Software Engineer - Java (Distributed Systems and Databases)",
+      "employment_type": "In-Office",
+      "salary_min": 98000,
+      "salary_max": 123000,
+      "salary_unit": "Annually",
+      "input": {
+        "url": "https://builtin.com/job/associate-software-engineer-java-distributed-systems-and-databases/10692123"
+      },
+      "board": "builtin"
+    },
+    {
+      "title": "Billing & Analytics Software Engineer",
+      "location": "USA",
+      "employment_type": "Remote",
+      "salary_min": 180000,
+      "salary_max": 245000,
+      "salary_unit": "Annually",
+      "input": {
+        "url": "https://builtin.com/job/billing-analytics-software-engineer/9112107"
+      },
+      "board": "builtin"
+    },
+    {
+      "title": "Forward Deployed Software Engineer",
+      "employment_type": "In-Office",
+      "input": {
+        "url": "https://builtin.com/job/forward-deployed-software-engineer/10361412"
+      },
+      "board": "builtin"
+    },
+    {
+      "title": "Software Engineer 3, Sensor - Platform API (Remote)",
+      "location": "WA, USA",
+      "employment_type": "Remote or Hybrid",
+      "salary_min": 120000,
+      "salary_max": 180000,
+      "salary_unit": "Annually",
+      "input": {
+        "url": "https://builtin.com/job/software-engineer-3-sensor-platform-api-remote/10793330"
+      },
+      "board": "builtin"
+    },
+    {
+      "title": "Autonomy and Remote Control Product Manager",
+      "company": "Caterpillar",
+      "location": "Chicago, IL, USA",
+      "employment_type": "Remote or Hybrid",
+      "posted_at": "2026-08-10T00:00:00.000Z",
+      "valid_through": "2026-08-19T00:00:00.000Z",
+      "salary_min": 128000,
+      "salary_max": 209000,
+      "salary_unit": "Annually",
+      "input": {
+        "url": "https://builtin.com/job/autonomy-and-remote-control-product-manager/9556416"
+      },
+      "board": "builtin"
+    },
+    {
+      "title": "Lead Java Software Engineer",
+      "employment_type": "Hybrid",
+      "input": {
+        "url": "https://builtin.com/job/lead-java-software-engineer/10792794"
+      },
+      "board": "builtin"
+    },
+    {
+      "title": "Data Analytics Partner, People Analytics",
+      "location": "United States",
+      "employment_type": "Remote",
+      "salary_min": 124000,
+      "salary_max": 168000,
+      "salary_unit": "Annually",
+      "input": {
+        "url": "https://builtin.com/job/data-analytics-partner-people-analytics/10735677"
+      },
+      "board": "builtin"
+    },
+    {
+      "title": "Compliance - Product Manager - Vice President",
+      "employment_type": "Hybrid",
+      "input": {
+        "url": "https://builtin.com/job/compliance-product-manager-vice-president/10729934"
+      },
+      "board": "builtin"
+    },
+    {
+      "title": "CMAS-Software Engineer III",
+      "employment_type": "Hybrid",
+      "input": {
+        "url": "https://builtin.com/job/cmas-software-engineer-iii/10461504"
+      },
+      "board": "builtin"
+    },
+    {
+      "title": "Data Engineer III - UI/Java/React/Agentic AI",
+      "employment_type": "Hybrid",
+      "input": {
+        "url": "https://builtin.com/job/data-engineer-iii-python-aws-sql/10441846"
+      },
+      "board": "builtin"
+    },
+    {
+      "title": "Senior Java Software Engineer",
+      "employment_type": "Hybrid",
+      "input": {
+        "url": "https://builtin.com/job/senior-java-software-engineer/10433604"
+      },
+      "board": "builtin"
+    },
+    {
+      "title": "Lead Autonomy Software Engineer",
+      "employment_type": "In-Office",
+      "salary_min": 174000,
+      "salary_max": 225000,
+      "salary_unit": "Annually",
+      "input": {
+        "url": "https://builtin.com/job/autonomy-software-engineer/9297188"
+      },
+      "board": "builtin"
+    },
+    {
+      "title": "Lead Java Software Engineer",
+      "employment_type": "Hybrid",
+      "input": {
+        "url": "https://builtin.com/job/lead-java-software-engineer/10793048"
+      },
+      "board": "builtin"
+    },
+    {
+      "title": "Director, Software Engineer (Global Payment Network)",
+      "employment_type": "Hybrid",
+      "salary_min": 245000,
+      "salary_max": 307000,
+      "salary_unit": "Annually",
+      "input": {
+        "url": "https://builtin.com/job/director-software-engineer-global-payment-network/10625156"
+      },
+      "board": "builtin"
+    },
+    {
+      "title": "Lead Java Software Engineer",
+      "employment_type": "Hybrid",
+      "input": {
+        "url": "https://builtin.com/job/lead-java-software-engineer/10792934"
+      },
+      "board": "builtin"
+    },
+    {
+      "title": "Senior Java Software Engineer",
+      "employment_type": "Hybrid",
+      "input": {
+        "url": "https://builtin.com/job/senior-java-software-engineer/10433515"
+      },
+      "board": "builtin"
+    },
+    {
+      "title": "Back-End Software Engineer (Java / Spring WebFlux)",
+      "employment_type": "Hybrid",
+      "salary_min": 75000,
+      "salary_max": 138000,
+      "salary_unit": "Annually",
+      "input": {
+        "url": "https://builtin.com/job/back-end-software-engineer-java-spring-webflux/9336054"
+      },
+      "board": "builtin"
+    }
+  ],
+  "job": {
+    "pageLoads": null,
+    "errorCode": null,
+    "errorMessage": null
+  }
+}
