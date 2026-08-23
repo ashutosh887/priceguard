@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Nightly capture schedule for PriceGuard.
+
+  Loading this runs scripts/nightly-capture.sh once a night, which SPENDS CREDITS
+  (one page load per collector, against the 5,000/month pool). That is why this file
+  ships uninstalled: loading it is the owner's call, never a default.
+
+  Install and start:
+    cp scripts/com.priceguard.nightly.plist ~/Library/LaunchAgents/
+    launchctl load ~/Library/LaunchAgents/com.priceguard.nightly.plist
+
+  Check it ran:
+    tail logs/nightly-$(date -u +%Y-%m).log
+
+  Stop it:
+    launchctl unload ~/Library/LaunchAgents/com.priceguard.nightly.plist
+
+  The hour is local time. 03:10 keeps the run inside one calendar night even if the
+  laptop wakes late, and matches the capturedAt stamps already in the baselines.
+-->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.priceguard.nightly</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/zsh</string>
+    <string>-lc</string>
+    <string>scripts/nightly-capture.sh</string>
+  </array>
+  <key>WorkingDirectory</key>
+  <string>/Users/ashutosh887/Desktop/ashutosh887/priceguard</string>
+  <key>StartCalendarInterval</key>
+  <dict>
+    <key>Hour</key>
+    <integer>3</integer>
+    <key>Minute</key>
+    <integer>10</integer>
+  </dict>
+  <key>StandardOutPath</key>
+  <string>logs/launchd.out</string>
+  <key>StandardErrorPath</key>
+  <string>logs/launchd.err</string>
+</dict>
+</plist>
