@@ -11,7 +11,7 @@ deadline treated as 00:00 IST 23 Aug. Read `CLAUDE.md` too; this file covers wha
 
 | Command | Notes |
 |---|---|
-| `npm test` | 1000 tests / 24 files, ~5s, no network, no credits |
+| `npm test` | 1111 tests / 27 files, ~5s, no network, no credits |
 | `npx vitest run tests/watch.test.ts` | single file; add `-t "name"` for one test |
 | `npm run typecheck` | strict TS, `noUncheckedIndexedAccess` + `exactOptionalPropertyTypes` |
 | `npm run preflight` | 17 checks; gates `scripts/deploy.sh`; 1 weak warning today (`<!-- DEMO_VIDEO_URL -->`) |

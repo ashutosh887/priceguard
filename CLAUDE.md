@@ -7,11 +7,11 @@ Theme: self-healing web scrapers. Ships as PriceGuard, live at <https://tryprice
 
 - **Three Scraper Studio PDP collectors**, one per retailer, ids committed in `collectors.json`.
   Descriptions live in `src/collectors/descriptions.ts` under a 500-character cap a test enforces.
-- **Four watchers** in `src/watch/`, all reading extracted rows rather than job status: null-rate
-  drift, the status poller it must beat, value plausibility, and row freshness.
+- **Five watchers** in `src/watch/`, all reading extracted rows rather than job status: null-rate
+  drift, the status poller it must beat, value plausibility, row freshness, and row expiry.
 - **Two corpora.** `fixtures/heldout/` holds 22 pseudo-runs over Croma's own archived product
   pages, 396 pages, spanning a real platform migration nobody here staged. That is the number the
-  README leads with. `fixtures/snapshots/` holds seeded synthetic captures for the 17-condition
+  README leads with. `fixtures/snapshots/` holds seeded synthetic captures for the 21-condition
   replay harness, and every report over them prints a synthetic banner.
 - **A MongoDB archive** in `src/archive/`, plus the ledger of nights watched and heals run.
 - **A six-page static site** built by `src/cli/site.ts` from React, Tailwind and shadcn/ui, all of
@@ -54,8 +54,8 @@ the product.
 
 ## Deployment
 
-`npm run build` runs `src/cli/site.ts` and writes six HTML pages, one stylesheet and one 15 kB
-`app.js` into `public/`. **The rendered pages are a pure function of committed files**: the captures
+`npm run build` runs `src/cli/site.ts` and writes seven HTML pages, one stylesheet and one
+~22 kB `app.js` into `public/`. **The rendered pages are a pure function of committed files**: the captures
 under `fixtures/live/`, the synthetic corpus under `fixtures/snapshots/`, the two heal captures under
 `examples/`, the terminal transcripts under `src/site/transcripts/`, and the ledger export at
 `fixtures/ledger/events.json`. A page cannot show a night the repository does not hold, which is what
