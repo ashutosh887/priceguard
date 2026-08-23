@@ -1,7 +1,7 @@
 /**
  * `/`: the argument, in one screen, before any table.
  *
- * The hero is not a headline over a paragraph: it is the comparison the whole project exists for.
+ * The first thing under the headline is the comparison the whole project exists for.
  * Two captures from the same collector ten minutes apart, their three health signals reading
  * *identically*, status ready, full row count, no missing prices, and the price underneath
  * differing by two orders of magnitude. Every value in it is read out of the two committed captures
@@ -63,6 +63,7 @@ export function renderLanding(input: LandingInput): string {
     <>
       <Hero input={input} />
       <TheTrap heal={input.heal} />
+      <ThePreview input={input} />
       <TheNumber real={input.real} />
       <Band title="Three commands, on a fresh clone, no API key">
         <div className="grid gap-2.5">
@@ -99,11 +100,9 @@ export function renderLanding(input: LandingInput): string {
  *
  * The copy is one column (kicker, headline, one lede, the actions) and the trust material is a
  * second, narrower column beside it on wide screens: the sponsor's words and the honest caveat,
- * both quiet, so the product leads. Under both sits the board itself as the hero image, on its
- * own surface with the entrance rise defined in `app.css`.
+ * both quiet, so the product leads. The board itself opens the section below this one.
  */
 function Hero({ input }: { input: LandingInput }) {
-  const { board } = input;
   return (
     <header className="relative">
       <div aria-hidden="true" className="hero-glow" />
@@ -144,13 +143,32 @@ function Hero({ input }: { input: LandingInput }) {
               &mdash; you inspect the run output and decide.&rdquo;
             </blockquote>
             <figcaption className="text-muted-foreground mt-2.5 font-mono text-[0.6875rem] leading-relaxed">
-              Bright Data&rsquo;s own CLI. Verify it:{' '}
-              <code>npx -p @brightdata/cli@0.3.5 bdata scraper heal --help</code>
+              Bright Data&rsquo;s own CLI.{' '}
+              <a
+                href="/cli"
+                className="hover:text-foreground decoration-border underline underline-offset-[3px] hover:decoration-current"
+              >
+                Verify it
+              </a>
             </figcaption>
           </figure>
         </aside>
       </div>
+    </header>
+  );
+}
 
+/**
+ * The board, as the first full-width thing under the argument.
+ *
+ * It used to close the hero itself, which pushed the two-capture comparison below the fold behind
+ * a table a reader had not yet been given a reason to care about. The comparison leads now; the
+ * grid follows it as the evidence at rest.
+ */
+function ThePreview({ input }: { input: LandingInput }) {
+  const { board } = input;
+  return (
+    <div className="mt-14">
       {board.synthetic ? <SyntheticWarning view={board} /> : null}
       <Surface
         className="hero-surface"
@@ -160,7 +178,7 @@ function Hero({ input }: { input: LandingInput }) {
         <BoardPreview view={board} count={input.previewRows} />
       </Surface>
       <LiveControl />
-    </header>
+    </div>
   );
 }
 
