@@ -134,6 +134,20 @@ function Hero({ input }: { input: LandingInput }) {
               How it was measured
             </ButtonLink>
           </p>
+          <p className="hero-facts mt-8">
+            <span>
+              <b>{input.board.rows.length}</b> laptop SKUs
+            </span>
+            <span>
+              <b>{input.board.totals.cells}</b> tracked prices
+            </span>
+            <span>
+              <b>{input.real.report.buckets.reduce((t, b) => t + b.pages, 0)}</b> archived pages
+            </span>
+            <span>
+              <b>{input.testCount}</b> tests
+            </span>
+          </p>
         </div>
 
         <aside className="hero-aside">
@@ -215,7 +229,7 @@ function TheTrap({ heal }: { heal: HealView }) {
         </dl>
         <p
           className={cn(
-            'tnum mt-4 font-mono text-[1.625rem] font-semibold tracking-[-0.03em]',
+            'tnum mt-4 font-mono text-[2.125rem] font-semibold tracking-[-0.03em]',
             broken ? 'text-danger-ink' : '',
           )}
         >
@@ -223,7 +237,7 @@ function TheTrap({ heal }: { heal: HealView }) {
         </p>
         <p
           className={cn(
-            'mt-1 text-xs',
+            'mt-1 text-[0.8125rem]',
             broken ? 'text-danger-ink font-medium' : 'text-muted-foreground',
           )}
         >

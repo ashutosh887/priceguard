@@ -938,6 +938,27 @@ dd[data-stat-verdict='quiet'] { color: hsl(var(--muted-foreground)); }
     grid-template-columns: minmax(0, 1fr) 19rem;
     align-items: end;
   }
+  .hero-aside figure {
+    border-left: 1px solid hsl(var(--border));
+    padding-left: 1.25rem;
+  }
+}
+
+.hero-facts {
+  color: hsl(var(--muted-foreground));
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+.hero-facts > span + span::before {
+  content: '·';
+  margin: 0 0.75rem;
+  opacity: 0.5;
+}
+.hero-facts b {
+  color: hsl(var(--foreground));
+  font-weight: 600;
 }
 
 /* The primary action is the only filled element above the fold. Its hover answers twice, in the
