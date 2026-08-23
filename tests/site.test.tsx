@@ -38,6 +38,8 @@ import {
   PAGE_FILES,
   projectHeal,
   projectJobs,
+  projectLedger,
+  projectScenarios,
   renderCli,
   renderHeal,
   renderJobs,
@@ -45,12 +47,11 @@ import {
   renderPage,
   renderProof,
   renderScenarios,
-  projectScenarios,
   STYLESHEET_FILE,
   stripAnsi,
 } from '../src/site/index.js';
 import { heldOutReport } from '../src/replay/index.js';
-import type { CaptureRow, HealView, JobCapture, RealCorpusInput } from '../src/site/index.js';
+import type { CaptureRow, HealView, JobCapture, LedgerView, RealCorpusInput } from '../src/site/index.js';
 
 const ESC = '';
 
@@ -159,10 +160,11 @@ const REAL_CORPUS: RealCorpusInput = {
   source: 'fixtures/heldout/WAYBACK-CROMA',
 };
 
-function proofPage(report: ReplayReport, real?: RealCorpusInput): string {
+function proofPage(report: ReplayReport, real?: RealCorpusInput, ledger?: LedgerView): string {
   return renderProof({
     command: 'npm run replay',
     ...(real === undefined ? {} : { real }),
+    ...(ledger === undefined ? {} : { ledger }),
     blocks: [
       {
         kicker: 'Block 1 · pre-registered',
@@ -174,6 +176,19 @@ function proofPage(report: ReplayReport, real?: RealCorpusInput): string {
       },
     ],
   });
+}
+
+/**
+ * The committed ledger export, read off disk and projected exactly as the build projects it.
+ * Same rule as REAL_CORPUS: the page's decisions list has to be the file's, not a stand-in's.
+ */
+function committedLedger(): LedgerView {
+  const raw: unknown = JSON.parse(
+    readFileSync(join(import.meta.dirname, '..', 'fixtures', 'ledger', 'events.json'), 'utf8'),
+  );
+  const view = projectLedger(raw);
+  expect(view).not.toBeNull();
+  return view!;
 }
 
 function cliPage(): string {
@@ -393,6 +408,9 @@ describe('the page shell', () => {
     const html = renderBoard(boardView(), { live: true });
     expect(html).toContain('data-live');
     expect(html).toContain('Showing the captures committed in this repository');
+    // The fixtures path is a described design: the page names what it was built from, in a
+    // sentence that stays true whichever store later answers.
+    expect(html).toContain('Built from the captures committed with this page');
     expect(html).toMatch(/<button[^>]*data-live-trigger[^>]*hidden/);
     expect(html).toContain('<dialog');
   });
@@ -574,6 +592,29 @@ describe('the board page', () => {
     expect(guarded).toContain('never once came back true');
   });
 
+  it('reads absence as status, not as a void', () => {
+    // Every row carries all three retailer columns; LAP-1 lacks Vijay Sales and LAP-2 through
+    // LAP-5 lack two retailers each, so exactly nine cells are deliberately blank. Each now says
+    // so in the stamp vocabulary instead of an empty glyph.
+    expect(html.match(/not sold here/g)).toHaveLength(9);
+  });
+
+  it('narrows by brand and price band through the URL alone, so it works with scripts off', () => {
+    // The links set fragments; the rules that hide rows are generated at build time from the same
+    // brands and bands the rows carry as classes. /try's technique, pointed at the grid.
+    expect(html).toContain('id="board-filter"');
+    expect(html).toContain('href="#f-laptop"');
+    expect(html).toContain('href="#f-band-0"');
+    expect(html).toContain('Under ₹80,000');
+    expect(html).toContain('.filter-scope:has(#f-band-0:target) tr.sku-row:not(.bd-0)');
+    expect(html).toContain('.filter-scope:has(#f-laptop:target) tr.sku-row:not(.fb-laptop)');
+    expect(html.match(/class="[^"]*sku-row fb-laptop bd-/g)?.length).toBeGreaterThan(0);
+    expect(html).toContain('>Show everything</a>');
+
+    // And honesty about what it is: no script arrives with it.
+    expect(renderBoard(boardView())).not.toContain('<script');
+  });
+
   it('links the other two arguments from the board', () => {
     expect(html).toContain('href="/heal"');
     expect(html).toContain('href="/proof"');
@@ -692,6 +733,29 @@ describe('the measurement page', () => {
   it('no longer calls the repeated capture uncovered, because it is not', () => {
     const html = proofPage(reportFor('SYNTHETIC-DEMO'));
     expect(html).not.toContain('Still uncovered');
+  });
+
+  it('lists the recent decisions the committed ledger records, newest first', () => {
+    const ledger = committedLedger();
+    const html = proofPage(reportFor('SYNTHETIC-DEMO'), REAL_CORPUS, ledger);
+
+    expect(html).toContain('Recent decisions');
+    expect(html).toContain('fixtures/ledger/events.json');
+    expect(html).toContain(`Exported ${ledger.exportedAt}`);
+
+    // The heal of 20 August is the newest event in the export, so it leads the nights.
+    expect(html).toContain('Heal ran on the value-plausibility trigger');
+    expect(html.indexOf('Heal ran on the')).toBeLessThan(html.indexOf('Night watch ran'));
+    expect(html).toContain('every check stayed quiet, 20 rows read');
+    expect(html).toContain('the collector id held');
+
+    // The list is a scan, not the archive: six lines at most out of every event recorded.
+    expect((html.match(/Night watch ran/g) ?? []).length + (html.match(/Heal ran on the/g) ?? [])
+      .length).toBeLessThanOrEqual(6);
+  });
+
+  it('drops the decisions list when no ledger export is committed', () => {
+    expect(proofPage(reportFor('SYNTHETIC-DEMO'))).not.toContain('Recent decisions');
   });
 });
 

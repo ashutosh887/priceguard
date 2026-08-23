@@ -105,7 +105,16 @@ interface RowComparison {
   gapPct: number | null;
   /** How many retailers actually returned a price for this SKU. */
   priced: number;
+  /** Price band of the cheapest offer: 0 under 80k, 1 to 120k, 2 above. `null` when unpriced. */
+  band: 0 | 1 | 2 | null;
 }
+
+/** The band edges, in rupees. Also the labels the filter links print. */
+const BAND_EDGES: ReadonlyArray<{ at: number; label: string }> = [
+  { at: 80_000, label: 'Under ₹80,000' },
+  { at: 120_000, label: '₹80,000 to ₹120,000' },
+  { at: Number.POSITIVE_INFINITY, label: 'Over ₹120,000' },
+];
 
 function compare(row: BoardRow): RowComparison {
   const priced = row.cells.filter((cell) => cell.price !== null);
@@ -125,7 +134,16 @@ function compare(row: BoardRow): RowComparison {
     gap,
     gapPct: gap === null || low === null || low === 0 ? null : Math.round((gap / low) * 100),
     priced: priced.length,
+    band: bandOf(low),
   };
+}
+
+/** Which band the cheapest offer falls in. Unpriced rows sit in none of them. */
+function bandOf(low: number | null): 0 | 1 | 2 | null {
+  if (low === null) return null;
+  if (low < BAND_EDGES[0]!.at) return 0;
+  if (low < BAND_EDGES[1]!.at) return 1;
+  return 2;
 }
 
 /**
@@ -163,6 +181,84 @@ function byBrand(rows: readonly RowComparison[]): Array<{ brand: string; rows: R
   return groups;
 }
 
+/** A brand as a fragment-safe id part. The filter's ids and classes are both built from it. */
+function slug(brand: string): string {
+  return brand.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'brand';
+}
+
+// ---------------------------------------------------------------------------
+// The no-script filter
+// ---------------------------------------------------------------------------
+
+/**
+ * Narrowing by brand or price band with no script on the page.
+ *
+ * The same technique /try uses: links set the URL fragment, and CSS generated at build time from
+ * the very ids and brands the grid renders hides what does not match. Every rule is written out
+ * per brand and per band because a selector cannot parameterise a class name. Nothing is
+ * recomputed in the browser; the rows carry their own membership as classes.
+ *
+ * The reset link points at the scope itself, so it matches none of the generated rules and every
+ * row shows again.
+ */
+function filterStyles(brands: readonly string[]): string {
+  const rules: string[] = [
+    '.filter-scope .filter-chip:active{transform:translateY(0.5px)}',
+  ];
+  for (const brand of brands) {
+    const id = slug(brand);
+    rules.push(
+      `.filter-scope:has(#f-${id}:target) tr.sku-row:not(.fb-${id}),` +
+        `.filter-scope:has(#f-${id}:target) tr.group-row:not(.gh-${id}){display:none}`,
+      `.filter-scope:has(#f-${id}:target) .filter-chip[href="#f-${id}"]{` +
+        'background:hsl(var(--foreground));color:hsl(var(--background));border-color:hsl(var(--foreground))}',
+    );
+  }
+  for (const [index] of BAND_EDGES.entries()) {
+    rules.push(
+      `.filter-scope:has(#f-band-${index}:target) tr.sku-row:not(.bd-${index}),` +
+        `.filter-scope:has(#f-band-${index}:target) tr.group-row{display:none}`,
+      `.filter-scope:has(#f-band-${index}:target) .filter-chip[href="#f-band-${index}"]{` +
+        'background:hsl(var(--foreground));color:hsl(var(--background));border-color:hsl(var(--foreground))}',
+    );
+  }
+  // Joined by newlines: a stray semicolon between rules makes Chrome drop the next one.
+  return rules.join('\n');
+}
+
+const FILTER_CHIP =
+  'filter-chip rounded-full border border-border px-2.5 py-1 text-[0.75rem] leading-none text-muted-foreground hover:text-foreground';
+
+/** One row of fragment links, and the hidden fragments they point at. */
+function FilterBar({ brands }: { brands: readonly string[] }) {
+  return (
+    <nav
+      className="mb-4 flex flex-wrap items-center gap-1.5"
+      aria-label="Narrow the grid by brand or price"
+    >
+      {brands.map((brand) => (
+        <Fragment key={brand}>
+          <span id={`f-${slug(brand)}`} aria-hidden="true" className="hidden" />
+          <a href={`#f-${slug(brand)}`} className={FILTER_CHIP}>
+            {brand}
+          </a>
+        </Fragment>
+      ))}
+      {BAND_EDGES.map((band, index) => (
+        <Fragment key={band.label}>
+          <span id={`f-band-${index}`} aria-hidden="true" className="hidden" />
+          <a href={`#f-band-${index}`} className={FILTER_CHIP}>
+            {band.label}
+          </a>
+        </Fragment>
+      ))}
+      <a href="#board-filter" className={cn(FILTER_CHIP, 'border-transparent')}>
+        Show everything
+      </a>
+    </nav>
+  );
+}
+
 // ---------------------------------------------------------------------------
 // The page
 // ---------------------------------------------------------------------------
@@ -191,6 +287,7 @@ export interface BoardPageOptions {
 export function renderBoardPage(view: BoardView, options: BoardPageOptions = {}): string {
   const rows = view.rows.map(compare);
   const captured = new Date(view.latestCapturedAt);
+  const uniqueBrands = [...new Set(rows.map((entry) => entry.brand))];
   const page: PageOptions = {
     title: view.synthetic ? 'SYNTHETIC · the board' : 'The board',
     description: `Competitor prices for ${view.rows.length} laptop SKUs across ${view.retailers.length} Indian retailers, each price carrying the capture that last confirmed it and the cheapest retailer named in every row.`,
@@ -233,8 +330,20 @@ export function renderBoardPage(view: BoardView, options: BoardPageOptions = {})
           live={options.live === true}
         >
           {options.live === true ? <SortBar retailers={view.retailers} /> : null}
-          <BoardGrid view={view} rows={rows} />
+          {/*
+           * The filter's CSS is generated from the same brand list the rows carry their classes
+           * by, so a brand that stops existing takes its rules with it on the next build.
+           */}
+          <div id="board-filter" className="filter-scope">
+            <style dangerouslySetInnerHTML={{ __html: filterStyles(uniqueBrands) }} />
+            <FilterBar brands={uniqueBrands} />
+            <BoardGrid view={view} rows={rows} />
+          </div>
         </Surface>
+        <Footnote>
+          The narrow links above work through the URL alone, so they work with JavaScript off. The
+          price bands follow the cheapest current offer in a row.
+        </Footnote>
         {options.ownPricesPath !== undefined && view.ownPriceSource === 'file' ? (
           <Footnote>
             The Yours column reads <code>{options.ownPricesPath}</code>, an illustrative book
@@ -695,7 +804,7 @@ export function BoardGrid({
       <TableBody className="[&>tr:last-child>*]:border-b-0">
         {groups.map((group) => (
           <Fragment key={group.brand}>
-            <TableRow className="group-row">
+            <TableRow className={cn('group-row', `gh-${slug(group.brand)}`)}>
               <th
                 scope="colgroup"
                 colSpan={columns}
@@ -730,7 +839,15 @@ function Row({
   const worthActing = (entry.gapPct ?? 0) >= MEANINGFUL_GAP_PCT;
 
   return (
-    <TableRow className="sku-row" id={`sku-${row.sku}`} data-sku={row.sku}>
+    <TableRow
+      className={cn(
+        'sku-row',
+        `fb-${slug(entry.brand)}`,
+        ...(entry.band === null ? [] : [`bd-${entry.band}`]),
+      )}
+      id={`sku-${row.sku}`}
+      data-sku={row.sku}
+    >
       <TableRowHeader
         className="col-sku sticky left-0 z-2 min-w-[16rem] shadow-[1px_0_0_0_hsl(var(--border))]" 
       >
@@ -859,11 +976,11 @@ function Cell({
             <Provenance cell={cell} entry={entry} stockKnown={stockKnown} />
           </Disclosure>
         ) : (
-          <span className="text-muted-foreground text-[0.6875rem]">
+          <span className="text-muted-foreground/70 text-[0.6875rem]">
             <span className="sr-only">
               {RETAILER_LABELS[cell.retailer]} does not stock {entry.model}
             </span>
-            <span aria-hidden="true">&nbsp;</span>
+            <span aria-hidden="true">not sold here</span>
           </span>
         )}
       </TableCell>
@@ -911,7 +1028,7 @@ function Cell({
               <span className="disc-mark inline-block">⌄</span>
             </span>
             {stockKnown && cell.inStock === false && isCheapest ? (
-              <span className="text-muted-foreground mt-0.5 block text-[0.6875rem]">
+              <span className="text-muted-foreground mt-1 inline-block rounded-full border border-border px-2 py-px font-mono text-[0.625rem] tracking-[0.07em] uppercase">
                 out of stock
               </span>
             ) : null}

@@ -618,6 +618,16 @@ export function LiveControl({ capturedAt }: { capturedAt?: string | undefined } 
               ? 'Every price on this page carries the capture that confirmed it.'
               : `Newest committed capture ${capturedAt}.`}
           </p>
+          {/*
+           * True on every load whatever the store later answers: the page was rendered from the
+           * captures committed with it, so that is what a visitor is reading. Saying so here makes
+           * the fixtures path a described design rather than a grey absence, and it cannot go
+           * stale: even after a refresh pulls the archive, the build fact stands.
+           */}
+          <p className="text-muted-foreground mt-0.5 text-[0.8125rem]" data-live-built>
+            Built from the captures committed with this page (<code>fixtures/live</code>), so what
+            you read is exactly what shipped.
+          </p>
         </div>
         {/*
          * Hidden in the markup and revealed by the script the moment it runs, before any request is

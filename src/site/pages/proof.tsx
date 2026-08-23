@@ -46,6 +46,7 @@ import {
 } from '../ui/index.js';
 import { DetectionTimeline } from '../charts.js';
 import type { TimelineLane } from '../charts.js';
+import type { LedgerView } from '../ledger.js';
 import {
   Band,
   Disclosure,
@@ -100,6 +101,13 @@ export interface ProofPageInput {
   command: string;
   /** Absent only if the corpus cannot be read; the page then carries synthetic numbers alone. */
   real?: RealCorpusInput | undefined;
+  /**
+   * The committed export of the event ledger, when one exists.
+   *
+   * Absent from a fresh clone without `fixtures/ledger/events.json`; the page then simply has no
+   * decisions list, the same rule every ledger consumer here follows.
+   */
+  ledger?: LedgerView | undefined;
 }
 
 /**
@@ -164,6 +172,8 @@ export function renderProof(input: ProofPageInput): string {
       ))}
 
       {first === undefined ? null : <BlindSpots block={first} />}
+
+      {input.ledger === undefined ? null : <RecentDecisions ledger={input.ledger} />}
 
       <Band
         sourceKind="Enforced by"
@@ -749,4 +759,72 @@ function BlindSpots({ block }: { block: ProofBlock }) {
       </Alert>
     </Band>
   );
+}
+
+// ---------------------------------------------------------------------------
+// The decision history
+// ---------------------------------------------------------------------------
+
+/** How many ledger events a scan of recent decisions holds. A page, not an archive dump. */
+const RECENT_DECISIONS = 6;
+
+/**
+ * The nights and repairs on record, newest first, read off the committed export.
+ *
+ * The detector decides things nightly and until now a visitor saw only today. This is not the
+ * ledger rendered raw: one line per event, the date, what happened, and how it came out, the same
+ * cut the repair page takes when it reduces its own events to a single number each.
+ */
+function RecentDecisions({ ledger }: { ledger: LedgerView }) {
+  const recent = [...ledger.events]
+    .sort((a, b) => Date.parse(b.recordedAt) - Date.parse(a.recordedAt))
+    .slice(0, RECENT_DECISIONS);
+
+  return (
+    <Band
+      sourceKind="Committed export"
+      source="fixtures/ledger/events.json"
+      title="Recent decisions"
+      lede={`The last ${recent.length} nights and repairs on record, out of ${ledger.nights} ${
+        ledger.nights === 1 ? 'night' : 'nights'
+      } and ${ledger.heals} ${ledger.heals === 1 ? 'heal' : 'heals'} in the archive.`}
+    >
+      <ol className="space-y-3">
+        {recent.map((event) => (
+          <li
+            key={`${event.kind}:${event.collectorId}:${event.recordedAt}`}
+            className="flex gap-4"
+          >
+            <span className="tnum text-muted-foreground w-20 flex-none pt-px font-mono text-xs">
+              {event.night}
+            </span>
+            <p className="min-w-0 text-[0.8125rem]">{describeEvent(event)}</p>
+          </li>
+        ))}
+      </ol>
+      <Footnote>
+        Exported {ledger.exportedAt}. Nights that land after this export sit in the archive until
+        the next deploy carries them.
+      </Footnote>
+    </Band>
+  );
+}
+
+/** One line: what the night or the heal did, and how it came out. */
+function describeEvent(event: LedgerView['events'][number]): string {
+  if (event.kind === 'night') {
+    const rows = typeof event.rowCount === 'number' ? `, ${event.rowCount} rows read` : '';
+    return event.classification === 'quiet'
+      ? `Night watch ran; every check stayed quiet${rows}.`
+      : `Night watch ran; classified ${event.classification ?? 'unrecorded'}${rows}.`;
+  }
+  const idNote =
+    event.collectorIdChanged === true ? 'the collector id changed' : 'the collector id held';
+  const loads =
+    event.pageLoadsBasis === 'measured' && typeof event.pageLoads === 'number'
+      ? `, billed ${event.pageLoads} page loads`
+      : '';
+  return `Heal ran on the ${event.trigger ?? 'unrecorded'} trigger, stopped at gate ${
+    event.gate ?? 'unknown'
+  }, outcome ${event.outcome ?? 'unrecorded'}${loads}, and ${idNote}.`;
 }

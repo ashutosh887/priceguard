@@ -793,6 +793,8 @@ async function main(): Promise<number> {
       renderProof({
         command: 'npm run replay',
         real: realCorpus,
+        // The same committed export the repair page reads; absent, the page has no decisions list.
+        ...(ledger === null ? {} : { ledger }),
         blocks: [
           {
             kicker: 'Block 1 · pre-registered',
