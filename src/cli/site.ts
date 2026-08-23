@@ -87,6 +87,9 @@ class BuildError extends Error {}
 
 const PREVIEW_ROWS = 4;
 
+/** The social preview every page names in `og:image`, committed under `assets/`. */
+const SOCIAL_CARD_FILE = 'og.png';
+
 /** The collector whose template was healed on 18 August. */
 const HEALED_COLLECTOR = 'c_msz0s7tt1xi6d8igif';
 const BEFORE_FILE = 'examples/reliance-digital-capture-BEFORE-HEAL.json';
@@ -846,6 +849,12 @@ async function main(): Promise<number> {
   process.stdout.write(`  ${STYLESHEET_FILE.padEnd(12)} ${(stylesheet.length / 1024).toFixed(1)} kB\n`);
   await writeFile(path.join(out, CLIENT_FILE), CLIENT_SOURCE, 'utf8');
   process.stdout.write(`  ${CLIENT_FILE.padEnd(12)} ${(CLIENT_SOURCE.length / 1024).toFixed(1)} kB\n`);
+  try {
+    await writeFile(path.join(out, SOCIAL_CARD_FILE), await readFile(path.join(repoRoot(), 'assets', SOCIAL_CARD_FILE)));
+  } catch {
+    throw new BuildError(`Missing social card at assets/${SOCIAL_CARD_FILE}, which every page names in og:image.`);
+  }
+  process.stdout.write(`  ${SOCIAL_CARD_FILE.padEnd(12)} copied from assets/\n`);
   process.stdout.write(`${pages.length} pages + 1 stylesheet → ${out}\n`);
 
   return 0;

@@ -30,6 +30,17 @@ import { STYLESHEET_FILE, type Stylesheet } from './styles.js';
 /** The repository, linked from every page. A submission with no route to its own source is worse. */
 export const REPO_URL = 'https://github.com/ashutosh887/priceguard';
 
+/**
+ * The deployed origin, and the social card every page points at.
+ *
+ * Scrapers resolve `og:image` and `og:url` only when they are absolute, which is why these are
+ * built here rather than left relative like every other reference on the site.
+ */
+export const SITE_URL = 'https://trypriceguard.vercel.app';
+const SOCIAL_IMAGE_PATH = '/og.png';
+const SOCIAL_IMAGE_ALT =
+  'PriceGuard. It watches the rows a scraper returns, not the job status.';
+
 export type PageId = 'overview' | 'board' | 'jobs' | 'try' | 'proof' | 'heal' | 'cli';
 
 interface NavItem {
@@ -149,6 +160,9 @@ const FAVICON =
 export function renderPage(options: PageOptions, body: React.ReactNode): string {
   const sheet: Stylesheet = options.stylesheet ?? { href: STYLESHEET_FILE };
   const title = options.title === 'PriceGuard' ? 'PriceGuard' : `${options.title} · PriceGuard`;
+  const builtFile = PAGE_FILES[options.current];
+  const pagePath = builtFile === 'index.html' ? '/' : `/${builtFile.replace(/\.html$/, '')}`;
+  const socialImage = `${SITE_URL}${SOCIAL_IMAGE_PATH}`;
 
   const html = renderToStaticMarkup(
     <html lang="en">
@@ -161,15 +175,20 @@ export function renderPage(options: PageOptions, body: React.ReactNode): string 
         <link rel="icon" href={FAVICON} />
         <link rel="apple-touch-icon" href={FAVICON} />
         <meta name="theme-color" content="#0f1115" />
-        {/* What a pasted link unfurls into. No image: the social preview has to be uploaded by
-            hand in the repository settings, because GitHub has no API for it. */}
+        {/* What a pasted link unfurls into. Absolute URLs: scrapers do not resolve relative ones. */}
         <meta property="og:type" content="website" />
         <meta property="og:site_name" content="PriceGuard" />
         <meta property="og:title" content={title} />
         <meta property="og:description" content={options.description} />
-        <meta name="twitter:card" content="summary" />
+        <meta property="og:url" content={`${SITE_URL}${pagePath}`} />
+        <meta property="og:image" content={socialImage} />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:alt" content={SOCIAL_IMAGE_ALT} />
+        <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:title" content={title} />
         <meta name="twitter:description" content={options.description} />
+        <meta name="twitter:image" content={socialImage} />
         {'href' in sheet ? (
           <link rel="stylesheet" href={sheet.href} />
         ) : (
