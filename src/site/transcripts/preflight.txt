@@ -2,12 +2,12 @@
 [1mpreflight[0m [2m. Would this repo survive being handed to a judge right now?[0m
 
   [32mpass[0m  No credential is tracked by git
-        [2mscanned 263 tracked text files[0m
+        [2mscanned 266 tracked text files[0m
         [2mexempt as declared counterexamples: tests/preflight.test.ts[0m
   [32mpass[0m  The internal docs/ folder is not tracked
         [2m0 tracked paths under docs/[0m
   [32mpass[0m  Fixtures a measured claim rests on are in the clone
-        [2m55 fixture snapshots tracked[0m
+        [2m58 fixture snapshots tracked[0m
   [32mpass[0m  Every reported count says where it came from
         [2mevery markdown file reporting counts states its provenance[0m
         [2mexempt as declared counterexamples: tests/preflight.test.ts[0m
@@ -38,9 +38,9 @@
   [32mpass[0m  No unfilled placeholder is left in the README
         [2mgrep for `<!-- [A-Z_]* -->` returns nothing[0m
   [32mpass[0m  The test count in the README matches the suite
-        [2mREADME says 1114 tests, and so does `npm test`[0m
+        [2mREADME says 1117 tests, and so does `npm test`[0m
   [32mpass[0m  Committed transcripts still say what the commands say
-        [2mevery transcript count agrees with the 1114-test suite[0m
+        [2mevery transcript count agrees with the 1117-test suite[0m
 
 [32m[1mclean[0m, 17 checks, nothing to fix.
 

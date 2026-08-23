@@ -108,7 +108,7 @@ npm run board -- --root fixtures/live         # the board, from committed captur
 npm run watch:once -- --break rows-halved     # one of 21 stageable shapes; --help lists them
 npm run watch:once -- --schema schemas/job-board.json --store fixtures/jobs-synthetic --break expired-listing-served
                                               # the fifth check, live on the job board
-npm test                                      # 1114 tests in 27 files
+npm test                                      # 1117 tests in 27 files
 ```
 
 Run them one at a time: `watch:once --break` exits non-zero by design, so `&&` stops there. The three
@@ -273,7 +273,7 @@ Every script `package.json` defines. [Quickstart](#quickstart) covers the ones w
 | `npm run seeds` | Seed lists and SKU join. **Needs `docs/`** | no |
 | `npm run budget` | The account's USD balance | no |
 | `npm run fixtures:generate` | Regenerates the synthetic fixtures | no |
-| `npm test` · `test:watch` · `typecheck` | 1114 tests, 27 files, strict TypeScript | no |
+| `npm test` · `test:watch` · `typecheck` | 1117 tests, 27 files, strict TypeScript | no |
 
 Most take `--help`; `fixtures:generate` and `seeds` do not. The three that spend credits refuse without
 `BRIGHTDATA_API_KEY`, a guard added after an audit run spent 39 credits proving it was needed.

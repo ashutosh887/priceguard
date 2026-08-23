@@ -17,7 +17,7 @@ export {
 export type { HealEventInput, HealRecordAttempt } from './heal-record.js';
 export { createMemoryArchive } from './memory.js';
 export type { MemoryArchive, MemoryArchiveOptions } from './memory.js';
-export { ArchiveUnavailableError, openMongoArchive } from './mongo.js';
+export { ArchiveUnavailableError, isDuplicateKeyError, openMongoArchive } from './mongo.js';
 export type { MongoArchiveOptions } from './mongo.js';
 export {
   buildHealEvent,

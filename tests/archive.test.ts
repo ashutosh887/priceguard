@@ -39,6 +39,7 @@ import {
   describeConflict,
   digestOf,
   documentId,
+  isDuplicateKeyError,
   planPush,
   REDACTED,
 } from '../src/archive/index.js';
@@ -1194,6 +1195,45 @@ describe('npm run archive -- --baseline', () => {
 // ===========================================================================================
 // The rate limiter behind the site's one live control
 // ===========================================================================================
+
+describe('a held lock is a refusal, not a fault', () => {
+  /**
+   * The deployed bug this pins. The Mongo limiter narrows its upsert filter to a document whose
+   * `at` is older than the cutoff, so while the window is open nothing matches and `upsert: true`
+   * makes the driver attempt an insert carrying an `_id` that already exists. E11000. The one
+   * branch the limiter exists to express arrived as a thrown error.
+   *
+   * What made it costly is where the throw went: `guard` rewraps anything thrown as
+   * ArchiveUnavailableError, `refreshLive` reads an unavailable archive as licence to fall back to
+   * the committed captures, and that fallback path is deliberately unlimited. So the refusal became
+   * a successful unlimited refresh and the shared hour stopped existing. Observed in production as
+   * `source: "fixtures"` with `E11000 duplicate key error ... _id: "refresh-lock"` in `reason`.
+   *
+   * The in-memory limiter returns `false` for the same case, which is exactly why the suite was
+   * green: one contract, two implementations, and only the untested one was on the request path.
+   */
+  it('recognises the driver\'s duplicate-key error, however it is shaped', () => {
+    expect(isDuplicateKeyError({ code: 11000 })).toBe(true);
+    expect(isDuplicateKeyError(Object.assign(new Error('E11000 duplicate key error'), { code: 11000 }))).toBe(true);
+  });
+
+  it('does not swallow anything else as a refusal', () => {
+    expect(isDuplicateKeyError({ code: 121 })).toBe(false);
+    expect(isDuplicateKeyError(new Error('connection refused'))).toBe(false);
+    expect(isDuplicateKeyError({ code: '11000' })).toBe(false);
+    expect(isDuplicateKeyError(null)).toBe(false);
+    expect(isDuplicateKeyError(undefined)).toBe(false);
+  });
+
+  it('agrees with the in-memory limiter, which is the contract both implement', async () => {
+    // The behaviour the Mongo path now matches: taken once, refused for the rest of the window.
+    const archive = createMemoryArchive({ seed: [] });
+    const window = 60 * 60 * 1000;
+    expect(await archive.limiter.take('refresh-lock', new Date('2026-08-23T10:00:00Z'), window)).toBe(true);
+    expect(await archive.limiter.take('refresh-lock', new Date('2026-08-23T10:30:00Z'), window)).toBe(false);
+    expect(await archive.limiter.take('refresh-lock', new Date('2026-08-23T11:00:01Z'), window)).toBe(true);
+  });
+});
 
 describe('the rate limiter', () => {
   const WINDOW = 60 * 60 * 1000;

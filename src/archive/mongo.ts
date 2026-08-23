@@ -75,6 +75,24 @@ export interface MongoArchiveOptions<TRow> {
  *
  * @param uri a MongoDB connection string, from `MONGODB_URI`. Never logged: it carries a password.
  */
+/**
+ * Whether a driver error is a unique-index collision, `_id` already taken.
+ *
+ * Exported so the limiter's one non-obvious branch is testable without a cluster: the suite runs
+ * with no network, so the alternative was leaving the E11000 mapping unpinned, which is how it
+ * shipped wrong in the first place.
+ *
+ * Checked structurally rather than with `instanceof MongoServerError`. `mongodb` is an optional
+ * dependency loaded dynamically, so a class identity from this module's own import is not something
+ * to lean on, and the driver has carried this as both a bare `code` and a wrapped error over
+ * versions.
+ */
+export function isDuplicateKeyError(error: unknown): boolean {
+  return (
+    typeof error === 'object' && error !== null && (error as { code?: unknown }).code === 11000
+  );
+}
+
 export async function openMongoArchive<TRow = ProductRow>(
   uri: string,
   dbName: string,
@@ -242,12 +260,34 @@ export async function openMongoArchive<TRow = ProductRow>(
     async take(name: string, now: Date, windowMs: number): Promise<boolean> {
       return guard(`take the ${name} limit`, async () => {
         const cutoff = new Date(now.getTime() - windowMs).toISOString();
-        const result = await limits.updateOne(
-          { _id: name, $or: [{ at: { $lt: cutoff } }, { at: { $exists: false } }] },
-          { $set: { at: now.toISOString() }, $inc: { count: 1 } },
-          { upsert: true },
-        );
-        return result.modifiedCount > 0 || result.upsertedCount > 0;
+        try {
+          const result = await limits.updateOne(
+            { _id: name, $or: [{ at: { $lt: cutoff } }, { at: { $exists: false } }] },
+            { $set: { at: now.toISOString() }, $inc: { count: 1 } },
+            { upsert: true },
+          );
+          return result.modifiedCount > 0 || result.upsertedCount > 0;
+        } catch (error) {
+          // A held lock lands here, and it is the *ordinary* outcome, not a fault.
+          //
+          // The filter is narrowed to a document whose `at` is older than the cutoff. While the
+          // window is still open no document matches it, and `upsert: true` then makes Mongo try to
+          // insert one carrying this `_id`, which already exists. That is E11000: the unique index
+          // on `_id` refusing a second `refresh-lock`. So the one branch this limiter exists to
+          // express, "somebody already holds it", arrived as a thrown driver error.
+          //
+          // Deployed, that was worse than a crash. `guard` wraps anything thrown as
+          // ArchiveUnavailableError, `refreshLive` treats an unavailable archive as reason to fall
+          // back to the committed captures, and the fallback path is deliberately unlimited. So a
+          // refusal became a successful unlimited refresh, and the shared hour the lock exists to
+          // enforce turned into a suggestion. `refreshFromArchive`'s own comment says falling back
+          // on a refusal must never happen; this is how it happened anyway.
+          //
+          // The in-memory limiter returns `false` here, which is why the suite never saw it. Two
+          // implementations of one contract, and only the one nothing tested was on the request path.
+          if (isDuplicateKeyError(error)) return false;
+          throw error;
+        }
       });
     },
   };
