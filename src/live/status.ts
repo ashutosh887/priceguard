@@ -99,13 +99,24 @@ export const UNCONFIGURED_REASON =
  * How long the page-load status read waits for the cluster before giving up on it.
  *
  * The driver's own `serverSelectionTimeoutMS` is 10 seconds, set in `src/archive/mongo.ts`, and 10
- * seconds is the wrong answer for a request nobody asked for: it is the page load, the visitor is
- * looking at a panel that already says something true, and a refused connection is the *expected*
- * outcome whenever the Atlas access list has not been opened. So this gives up first and reports the
- * store it can actually read. The refresh endpoint deliberately does not use this: there a visitor
- * pressed a button and is owed the real attempt.
+ * seconds is the wrong answer for a request nobody asked for: it is the page load, and the visitor is
+ * looking at a panel that already says something true. So this gives up first and reports the store
+ * it can actually read. The refresh endpoint deliberately does not use this: there a visitor pressed
+ * a button and is owed the real attempt.
+ *
+ * It was 3.5 seconds, chosen when a refused connection was the *expected* outcome because the Atlas
+ * access list had never been opened. Once it was opened the premise inverted and the number became a
+ * bug: a cold lambda opening a fresh TLS connection to Atlas measures 4 to 5 seconds, so the deadline
+ * fired on the healthy path and the page reported `unavailable` about a cluster that was answering
+ * fine. Worse than a wrong answer, it was an *intermittent* one, warm invocations squeaking in under
+ * the cap and cold ones not.
+ *
+ * 8 seconds is sized to the thing actually being waited on rather than to the pessimism that a
+ * connection would fail: comfortably past a cold handshake, still under the driver's own 10 and well
+ * under this function's 15 second `maxDuration`, so a genuinely unreachable cluster is still a field
+ * on a 200 rather than a hung request.
  */
-export const STATUS_DEADLINE_MS = 3500;
+export const STATUS_DEADLINE_MS = 8000;
 
 /**
  * `work`, or a rejection once `ms` has passed.

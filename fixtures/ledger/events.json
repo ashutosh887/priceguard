@@ -1,6 +1,213 @@
 {
-  "exportedAt": "2026-08-20T10:51:52.667Z",
+  "exportedAt": "2026-08-23T15:49:15.405Z",
   "events": [
+    {
+      "_id": "night:c_msz0s41t1e9x7iko4o:2026-08-23",
+      "baseline": {
+        "sampleSize": 3,
+        "rowCountMean": 20,
+        "computedAt": "2026-08-23T15:49:07.217Z"
+      },
+      "capturedAt": "2026-08-23T15:47:44.263Z",
+      "classification": "quiet",
+      "collectorId": "c_msz0s41t1e9x7iko4o",
+      "firstRecordedAt": "2026-08-23T15:49:07.214Z",
+      "kind": "night",
+      "night": "2026-08-23",
+      "nightly": {
+        "exitCode": null,
+        "meaning": "not recorded"
+      },
+      "recordedAt": "2026-08-23T15:49:07.214Z",
+      "rowCount": 20,
+      "snapshotId": "live-2026-08-23-croma",
+      "status": "ready",
+      "verdicts": [
+        {
+          "watcher": "status-polling",
+          "snapshotId": "live-2026-08-23-croma",
+          "fired": false,
+          "reasons": [],
+          "evidence": {
+            "status": "ready",
+            "errorCode": null,
+            "errorMessage": null
+          },
+          "kind": "extraction-break"
+        },
+        {
+          "watcher": "row-drift",
+          "snapshotId": "live-2026-08-23-croma",
+          "fired": false,
+          "reasons": [],
+          "evidence": {
+            "status": "ready",
+            "errorCode": null,
+            "rowCount": 20,
+            "baselineSamples": 3,
+            "baselineMeanRows": 20,
+            "baselineStdDevRows": 0,
+            "rowsMeasured": "yes",
+            "rowCountFloor": 12,
+            "nullRatesMeasured": "yes"
+          },
+          "kind": "extraction-break"
+        },
+        {
+          "watcher": "value-plausibility",
+          "snapshotId": "live-2026-08-23-croma",
+          "fired": false,
+          "reasons": [],
+          "evidence": {
+            "status": "ready",
+            "rowCount": 20,
+            "valuesMeasured": "yes",
+            "pricedRows": 20,
+            "comparableRows": 0,
+            "uncomparableRows": 20
+          },
+          "kind": "value-implausible"
+        }
+      ]
+    },
+    {
+      "_id": "night:c_msz0s665f574kacpo:2026-08-23",
+      "baseline": {
+        "sampleSize": 3,
+        "rowCountMean": 20,
+        "computedAt": "2026-08-23T15:49:07.223Z"
+      },
+      "capturedAt": "2026-08-23T15:48:32.934Z",
+      "classification": "quiet",
+      "collectorId": "c_msz0s665f574kacpo",
+      "firstRecordedAt": "2026-08-23T15:49:07.214Z",
+      "kind": "night",
+      "night": "2026-08-23",
+      "nightly": {
+        "exitCode": null,
+        "meaning": "not recorded"
+      },
+      "recordedAt": "2026-08-23T15:49:07.214Z",
+      "rowCount": 20,
+      "snapshotId": "live-2026-08-23-vijay_sales",
+      "status": "ready",
+      "verdicts": [
+        {
+          "watcher": "status-polling",
+          "snapshotId": "live-2026-08-23-vijay_sales",
+          "fired": false,
+          "reasons": [],
+          "evidence": {
+            "status": "ready",
+            "errorCode": null,
+            "errorMessage": null
+          },
+          "kind": "extraction-break"
+        },
+        {
+          "watcher": "row-drift",
+          "snapshotId": "live-2026-08-23-vijay_sales",
+          "fired": false,
+          "reasons": [],
+          "evidence": {
+            "status": "ready",
+            "errorCode": null,
+            "rowCount": 20,
+            "baselineSamples": 3,
+            "baselineMeanRows": 20,
+            "baselineStdDevRows": 0,
+            "rowsMeasured": "yes",
+            "rowCountFloor": 12,
+            "nullRatesMeasured": "yes"
+          },
+          "kind": "extraction-break"
+        },
+        {
+          "watcher": "value-plausibility",
+          "snapshotId": "live-2026-08-23-vijay_sales",
+          "fired": false,
+          "reasons": [],
+          "evidence": {
+            "status": "ready",
+            "rowCount": 20,
+            "valuesMeasured": "yes",
+            "pricedRows": 20,
+            "comparableRows": 0,
+            "uncomparableRows": 20
+          },
+          "kind": "value-implausible"
+        }
+      ]
+    },
+    {
+      "_id": "night:c_msz0s7tt1xi6d8igif:2026-08-23",
+      "baseline": {
+        "sampleSize": 4,
+        "rowCountMean": 19,
+        "computedAt": "2026-08-23T15:49:07.227Z"
+      },
+      "capturedAt": "2026-08-23T15:48:08.821Z",
+      "classification": "quiet",
+      "collectorId": "c_msz0s7tt1xi6d8igif",
+      "firstRecordedAt": "2026-08-23T15:49:07.214Z",
+      "kind": "night",
+      "night": "2026-08-23",
+      "nightly": {
+        "exitCode": null,
+        "meaning": "not recorded"
+      },
+      "recordedAt": "2026-08-23T15:49:07.214Z",
+      "rowCount": 19,
+      "snapshotId": "live-2026-08-23-reliance_digital",
+      "status": "ready",
+      "verdicts": [
+        {
+          "watcher": "status-polling",
+          "snapshotId": "live-2026-08-23-reliance_digital",
+          "fired": false,
+          "reasons": [],
+          "evidence": {
+            "status": "ready",
+            "errorCode": null,
+            "errorMessage": null
+          },
+          "kind": "extraction-break"
+        },
+        {
+          "watcher": "row-drift",
+          "snapshotId": "live-2026-08-23-reliance_digital",
+          "fired": false,
+          "reasons": [],
+          "evidence": {
+            "status": "ready",
+            "errorCode": null,
+            "rowCount": 19,
+            "baselineSamples": 4,
+            "baselineMeanRows": 19,
+            "baselineStdDevRows": 0,
+            "rowsMeasured": "yes",
+            "rowCountFloor": 11.4,
+            "nullRatesMeasured": "yes"
+          },
+          "kind": "extraction-break"
+        },
+        {
+          "watcher": "value-plausibility",
+          "snapshotId": "live-2026-08-23-reliance_digital",
+          "fired": false,
+          "reasons": [],
+          "evidence": {
+            "status": "ready",
+            "rowCount": 19,
+            "valuesMeasured": "yes",
+            "pricedRows": 16,
+            "comparableRows": 0,
+            "uncomparableRows": 16
+          },
+          "kind": "value-implausible"
+        }
+      ]
+    },
     {
       "_id": "heal:c_msz0s7tt1xi6d8igif:2026-08-20T10:50:51.837Z",
       "collectorId": "c_msz0s7tt1xi6d8igif",

@@ -310,13 +310,22 @@ One control is live, off that render path, and it spends nothing, because neithe
 retailer page. `GET /api/status` answers 200 in every case, naming which store replied and reporting the
 archive as `ready`, `unavailable` or `unconfigured` with a reason in plain English. `POST /api/refresh`
 returns the recomputed board as data, so the page repaints the price cells, their confirmation lines and
-the counters above them: 21 SKUs, 56 of 63 prices confirmed, 5 moved overnight, out of 6 captures across
+the counters above them: 21 SKUs, 56 of 63 prices confirmed, 5 moved overnight, out of 9 captures across
 3 collectors. The archive path takes an hour-long MongoDB lock first; the fallback path takes none.
 
-**Today the deployed site runs the fallback path.** The Atlas cluster refuses connections from every IP
-we have tried, including a laptop on the owner's own network, with an SSL alert 80 that is Atlas
-rejecting an address absent from its Network Access list. A judge clicking Refresh gets the committed
-captures recomputed and a line saying so, not a live database read.
+**The deployed site now runs the archive path.** `GET /api/status` reports `archive: ready` and
+`source: archive`, and Refresh recomputes from MongoDB under the hour-long lock. It ran on the fallback
+path for three days first, and the cause is worth recording because the symptom pointed the wrong way:
+Atlas was refusing every address, including a laptop on the owner's own network, with an `SSL alert 80`
+during the TLS handshake. That is not a certificate problem. It is Atlas dropping a connection from an
+IP absent from its Network Access list, and because Vercel's serverless egress addresses are dynamic the
+only entry that fixes it is `0.0.0.0/0`. TCP connected and no certificate was ever offered, which is how
+to tell that case apart from bad credentials, which fail later and louder.
+
+The fallback is still the property worth keeping. With the cluster unreachable both endpoints read the
+captures committed under `fixtures/live/`, so the board renders and Refresh works with no database at
+all, and the panel says which store answered. That is what makes the page safe to show a judge on a
+night the cluster is down.
 
 ## Credits
 
@@ -328,9 +337,12 @@ each, by subtraction.** Either way, **a generation costs roughly what a 40-URL c
 which no documentation says.
 
 A second vertical's first night added three collector generations and a 53-record capture on
-22 August, taking the derived total to roughly **470 of 5,000**, still an estimate on an unsettled
-unit: the docs say one credit per page load, the dashboard's free-tier panel says 1 credit equals
-1 record, and nothing arbitrates between them.
+22 August, and a full 59-page refresh of all three retailers on 23 August added 59 more, taking the
+derived total to roughly **529 of 5,000**, still an estimate on an unsettled unit: the docs say one
+credit per page load, the dashboard's free-tier panel says 1 credit equals 1 record, and nothing
+arbitrates between them. The 23 August figure is the one number here that is not an estimate: the
+capture printed `59 page loads, 1 credit each` before spending anything, which is what the dry-run
+default is for.
 
 ## Use of AI
 

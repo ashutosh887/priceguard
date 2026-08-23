@@ -191,6 +191,24 @@ function committedLedger(): LedgerView {
   return view!;
 }
 
+/** How many ledger rows the decisions list shows. A scan of the archive, not the archive. */
+const DECISIONS_SHOWN = 6;
+
+/**
+ * The dates the decisions list prints, in document order.
+ *
+ * Scoped to the section, because the page carries an `Exported <date>` line and a prose mention of
+ * the heal's date outside it, and either would corrupt a whole-page scan.
+ */
+function datesInDecisions(html: string): string[] {
+  const start = html.indexOf('Recent decisions');
+  expect(start).toBeGreaterThan(-1);
+  const section = html.slice(start);
+  const exported = section.indexOf('Exported ');
+  const rows = exported === -1 ? section : section.slice(0, exported);
+  return [...rows.matchAll(/\d{4}-\d{2}-\d{2}/g)].map((match) => match[0]);
+}
+
 function cliPage(): string {
   return renderCli({
     install: {
@@ -743,15 +761,26 @@ describe('the measurement page', () => {
     expect(html).toContain('fixtures/ledger/events.json');
     expect(html).toContain(`Exported ${ledger.exportedAt}`);
 
-    // The heal of 20 August is the newest event in the export, so it leads the nights.
+    // Newest first, asserted against the dates the section actually prints rather than against
+    // whichever event happened to be newest the day this was written. It used to hardcode "the heal
+    // of 20 August leads the nights", true of that ledger and quietly wrong the moment a real
+    // capture on 23 August put three fresher nights in front of it. The ordering is the property
+    // worth pinning; which row wins is data. Asserting on the printed dates rather than on one
+    // marker string per kind also keeps this from going vacuous: `indexOf` returns the same first
+    // hit for every night, so a per-kind marker can only ever compare two positions.
+    const printed = datesInDecisions(html);
+    // The list is a scan capped at six, so it is the first six of the export, in the export's order.
+    expect(printed).toEqual(ledger.events.slice(0, DECISIONS_SHOWN).map((event) => event.night));
+    expect(printed).toEqual([...printed].sort().reverse());
+
+    // Both kinds still render their own sentence, whichever order the dates put them in.
     expect(html).toContain('Heal ran on the value-plausibility trigger');
-    expect(html.indexOf('Heal ran on the')).toBeLessThan(html.indexOf('Night watch ran'));
-    expect(html).toContain('every check stayed quiet, 20 rows read');
     expect(html).toContain('the collector id held');
+    expect(html).toContain('Night watch ran');
 
     // The list is a scan, not the archive: six lines at most out of every event recorded.
     expect((html.match(/Night watch ran/g) ?? []).length + (html.match(/Heal ran on the/g) ?? [])
-      .length).toBeLessThanOrEqual(6);
+      .length).toBeLessThanOrEqual(DECISIONS_SHOWN);
   });
 
   it('drops the decisions list when no ledger export is committed', () => {
