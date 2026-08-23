@@ -36,14 +36,22 @@ export default async function handler(request: RequestLike, response: ResponseLi
     const { refreshLive } = await import('../src/live/refresh.js');
     const result = await refreshLive();
     response.setHeader('cache-control', 'no-store');
-    // 429 rather than an error: the caller did nothing wrong, the hour is simply not up.
-    response.status(result.ok ? 200 : 429).json(result);
+    // Three answers, three codes. 429 for a refusal, because the caller did nothing wrong and the
+    // hour is simply not up. 503 when neither store had a capture: that is this deployment's
+    // problem, not the request's, and it is temporary by nature. 200 otherwise.
+    response.status(statusFor(result)).json(result);
   } catch (error) {
     response.status(500).json({
       ok: false,
       error: error instanceof Error ? error.message : 'the refresh endpoint failed',
     });
   }
+}
+
+/** The status code each shape of answer deserves. */
+function statusFor(result: { ok: boolean; reason?: string }): number {
+  if (result.ok) return 200;
+  return result.reason === 'no-captures' ? 503 : 429;
 }
 
 interface RequestLike {

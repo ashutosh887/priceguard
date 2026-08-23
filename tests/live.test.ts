@@ -241,6 +241,47 @@ describe('POST /api/refresh with no archive configured', () => {
   });
 });
 
+describe('a store with nothing in it', () => {
+  /**
+   * The deployed failure this is here for: `includeFiles` in `vercel.json` was written as two
+   * semicolon-separated globs, Vercel read that as one glob matching nothing, and the function that
+   * falls back to the committed captures shipped without them. `projectBoard` threw its CLI sentence
+   * about `--root`, the endpoint turned it into a 500, and the visitor got a modal reading
+   * "The refresh failed. No captures to project. Run the collector, or point --root at a store that
+   * has one." The glob is fixed; an empty store must still degrade into a sentence about the
+   * deployment rather than an error about a flag nobody can pass.
+   */
+  it('answers with no-captures rather than throwing the CLI error', async () => {
+    process.env['PRICEGUARD_FIXTURES'] = path.join(REPO, 'fixtures', 'no-such-store');
+    const result = await refreshLive();
+
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.reason).toBe('no-captures');
+    if (result.reason !== 'no-captures') return;
+    expect(result.source).toBe('fixtures');
+    expect(result.message).not.toContain('--root');
+    expect(result.message).toContain('committed captures');
+  });
+
+  it('says so for a reachable archive that holds nothing, and still spends the hour', async () => {
+    const archive = createMemoryArchive({ seed: [] });
+    const result = await refreshFromArchive(archive, new Date('2026-08-20T14:00:00.000Z'));
+
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.reason).toBe('no-captures');
+    if (result.reason !== 'no-captures') return;
+    expect(result.source).toBe('archive');
+    expect(result.archive).toBe('ready');
+  });
+
+  it('is a warning in the page, not an error toast', () => {
+    expect(CLIENT_SOURCE).toContain("b.reason === 'no-captures'");
+    expect(CLIENT_SOURCE).toContain("toast('warn', 'Nothing to recompute'");
+  });
+});
+
 describe('the patch agrees with the markup the build rendered', () => {
   it('names one cell per rendered cell, with the same two strings in it', async () => {
     const view = await fixtureView();
@@ -317,6 +358,7 @@ describe('the archive path keeps its hour', () => {
     expect(second.ok).toBe(false);
     if (second.ok) return;
     expect(second.reason).toBe('rate-limited');
+    if (second.reason !== 'rate-limited') return;
     expect(second.message).toContain('Already refreshed within the hour');
     expect(second.retryAfterMs).toBeGreaterThan(0);
   });

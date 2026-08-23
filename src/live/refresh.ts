@@ -61,6 +61,31 @@ export interface RefreshDenied {
   message: string;
 }
 
+/**
+ * Neither store had a capture to project.
+ *
+ * This is its own answer rather than an exception because of what the exception looked like from a
+ * browser. `projectBoard` throws `No captures to project. Run the collector, or point --root at a
+ * store that has one.`, which is the right sentence for someone at a terminal and the wrong one
+ * entirely for a visitor who pressed a button on a web page: it names a flag they cannot pass and a
+ * command they are not running. It reached the page as a 500 and a modal that read like a stack
+ * trace had leaked.
+ *
+ * It is reachable when the archive is unconfigured or unreachable *and* the committed captures did
+ * not make it into the function bundle. That happened: `includeFiles` in `vercel.json` was written
+ * as two semicolon-separated globs, which Vercel reads as one glob matching nothing, so a deployed
+ * board that rendered from `fixtures/live/` at build time had no `fixtures/live/` at request time.
+ * The glob is fixed. This answer stays, because a bundling mistake should degrade into a sentence
+ * about the deployment rather than an error about the CLI.
+ */
+export interface RefreshUnavailable {
+  ok: false;
+  reason: 'no-captures';
+  source: LiveSource;
+  archive: ArchiveHealth;
+  message: string;
+}
+
 export interface RefreshDone {
   ok: true;
   /** Which store this was recomputed from. */
@@ -84,7 +109,7 @@ export interface RefreshDone {
   board: BoardPatch;
 }
 
-export type RefreshResult = RefreshDone | RefreshDenied;
+export type RefreshResult = RefreshDone | RefreshDenied | RefreshUnavailable;
 
 // ---------------------------------------------------------------------------
 // The board, trimmed to what the grid draws
@@ -234,6 +259,9 @@ export async function refreshFromArchive(
   const snapshots: Snapshot[] = (
     await Promise.all(collectors.map((id) => archive.recent(id, WINDOW)))
   ).flat();
+  // A reachable archive that holds nothing is not an error either. The lock is already taken, and
+  // spending it on an empty store is the correct outcome: the next caller learns the same thing.
+  if (snapshots.length === 0) return noCaptures('archive', 'ready');
 
   return done({
     source: 'archive',
@@ -261,6 +289,7 @@ export async function refreshFromFixtures(
   reason: string,
 ): Promise<RefreshResult> {
   const snapshots = await readFixtureSnapshots();
+  if (snapshots.length === 0) return noCaptures('fixtures', archive);
   const collectors = new Set(snapshots.map((snapshot) => snapshot.collectorId));
 
   return done({
@@ -273,6 +302,25 @@ export async function refreshFromFixtures(
     nextRefreshAllowedAt: null,
     limited: false,
   });
+}
+
+/**
+ * What a store with no captures says, in a sentence written for the page rather than the terminal.
+ *
+ * Neither branch blames the visitor, because neither is their doing, and both name the store that
+ * came up empty so the answer is diagnosable from the modal alone.
+ */
+function noCaptures(source: LiveSource, archive: ArchiveHealth): RefreshUnavailable {
+  return {
+    ok: false,
+    reason: 'no-captures',
+    source,
+    archive,
+    message:
+      source === 'archive'
+        ? 'The archive is reachable but holds no captures yet, so there is nothing to recompute.'
+        : 'This deployment is not carrying the committed captures, so there is nothing to recompute. The board above is what the last build rendered.',
+  };
 }
 
 function done(input: {

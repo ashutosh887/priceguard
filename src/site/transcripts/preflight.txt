@@ -35,13 +35,12 @@
         [2m7 keys documented[0m
   [32mpass[0m  The README names the command that regenerates its number
         [2mREADME.md cites `npm run replay`[0m
-  [33mwarn[0m  No unfilled placeholder is left in the README
-        [2m<!-- DEMO_VIDEO_URL --> is still unfilled[0m
-        [1m→[0m Fill it or delete the sentence around it. CLAUDE.md makes this a submission gate: it must return nothing before you submit.
+  [32mpass[0m  No unfilled placeholder is left in the README
+        [2mgrep for `<!-- [A-Z_]* -->` returns nothing[0m
   [32mpass[0m  The test count in the README matches the suite
-        [2mREADME says 1111 tests, and so does `npm test`[0m
+        [2mREADME says 1114 tests, and so does `npm test`[0m
   [32mpass[0m  Committed transcripts still say what the commands say
-        [2mevery transcript count agrees with the 1111-test suite[0m
+        [2mevery transcript count agrees with the 1114-test suite[0m
 
-[33m[1m1 weak[0m, nothing disqualifying. Fix before submitting, not before committing.
+[32m[1mclean[0m, 17 checks, nothing to fix.
 

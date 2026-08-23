@@ -510,8 +510,13 @@ export const CLIENT_SOURCE = String.raw`
           toast('warn', 'Not yet', b.message || 'One refresh an hour, shared by everybody.');
         } else if (res.status === 200 && b.ok) {
           reportRefresh(b);
+        } else if (b.reason === 'no-captures') {
+          /* Nothing broke and nothing is wrong with what is on screen, so this is not an error
+             toast. The store answered, it was empty, and the board below is still the one the
+             build rendered from committed captures. */
+          toast('warn', 'Nothing to recompute', b.message || 'The store answered with no captures.');
         } else {
-          toast('error', 'The refresh failed', b.error || ('HTTP ' + res.status));
+          toast('error', 'The refresh failed', b.message || b.error || ('HTTP ' + res.status));
         }
       })
       .catch(function (error) {
