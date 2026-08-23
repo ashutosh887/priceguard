@@ -108,7 +108,7 @@ npm run board -- --root fixtures/live         # the board, from committed captur
 npm run watch:once -- --break rows-halved     # one of 21 stageable shapes; --help lists them
 npm run watch:once -- --schema schemas/job-board.json --store fixtures/jobs-synthetic --break expired-listing-served
                                               # the fifth check, live on the job board
-npm test                                      # 1097 tests in 27 files
+npm test                                      # 1111 tests in 27 files
 ```
 
 Run them one at a time: `watch:once --break` exits non-zero by design, so `&&` stops there. The three
@@ -269,11 +269,11 @@ Every script `package.json` defines. [Quickstart](#quickstart) covers the ones w
 | `npm run heldout:build` | Rebuilds the corpus from the Internet Archive | no |
 | `npm run import` | A local store from `examples/` | no |
 | `npm run preflight` | The 17 self-checks | no |
-| `npm run build` | The six pages into `public/` | no |
+| `npm run build` | The seven pages into `public/` | no |
 | `npm run seeds` | Seed lists and SKU join. **Needs `docs/`** | no |
 | `npm run budget` | The account's USD balance | no |
 | `npm run fixtures:generate` | Regenerates the synthetic fixtures | no |
-| `npm test` · `test:watch` · `typecheck` | 1097 tests, 27 files, strict TypeScript | no |
+| `npm test` · `test:watch` · `typecheck` | 1111 tests, 27 files, strict TypeScript | no |
 
 Most take `--help`; `fixtures:generate` and `seeds` do not. The three that spend credits refuse without
 `BRIGHTDATA_API_KEY`, a guard added after an audit run spent 39 credits proving it was needed.
@@ -283,20 +283,21 @@ weak, the unfilled demo video URL, and nothing is disqualifying.
 
 ## Seeing it live
 
-**<https://trypriceguard.vercel.app>**. Six pages, built by `npm run build` and published by
+**<https://trypriceguard.vercel.app>**. Seven pages, built by `npm run build` and published by
 `./scripts/deploy.sh`. A push to `main` builds, but only the script moves the canonical URL.
 
 | Page | What is on it |
 |---|---|
 | `/` | The argument, and the run that made it |
 | `/board` | The 21 × 3 grid with last-confirmed stamps |
-| `/try` | **Stage any of the 17 shapes, read all four verdicts.** Runs on `:target` |
+| `/try` | **Stage any of the 21 shapes, read all five verdicts.** Runs on `:target` |
+| `/jobs` | 53 committed job postings across three boards, freshest first |
 | `/proof` | `heldOutReport()` and `replay()` called during the build |
 | `/heal` | 19 rows before and after, and the exported ledger |
 | `/cli` | Every command with its captured output |
 
 ```bash
-npm run build       # → public/{index,board,try,proof,heal,cli}.html + styles.css + app.js
+npm run build       # → public/{index,board,jobs,try,proof,heal,cli}.html + styles.css + app.js
 ./scripts/deploy.sh # checks, deploys, and verifies a visitor gets a 200 with the board in it
 ```
 
