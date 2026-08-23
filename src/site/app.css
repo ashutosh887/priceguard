@@ -518,6 +518,8 @@
   position: absolute;
   top: -14rem;
   left: 50%;
+  /* Clipped by the header, not shrunk: at phone width a 64rem glow is the page's only
+     horizontal overflow, and the radial fades to nothing long before its own edge. */
   width: 64rem;
   height: 42rem;
   transform: translateX(-50%);

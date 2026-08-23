@@ -104,7 +104,7 @@ export function renderLanding(input: LandingInput): string {
  */
 function Hero({ input }: { input: LandingInput }) {
   return (
-    <header className="relative">
+    <header className="relative overflow-x-clip">
       <div aria-hidden="true" className="hero-glow" />
       <div aria-hidden="true" className="hero-grid-bg" />
       <div className="hero-grid">
