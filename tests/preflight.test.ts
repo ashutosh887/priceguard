@@ -561,7 +561,7 @@ describe('everyReadmeCommandExists', () => {
 });
 
 describe('noReadmePlaceholderIsUnfilled', () => {
-  it('catches the grep-able token CLAUDE.md makes a submission gate', () => {
+  it('catches an unfilled grep-able README token', () => {
     const facts = cleanRepo();
     facts.trackedText.set('README.md', 'Real numbers: <!-- REAL_CORPUS_NUMBERS -->\nVideo: <!-- DEMO_VIDEO_URL -->');
 

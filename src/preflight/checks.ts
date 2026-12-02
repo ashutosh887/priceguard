@@ -704,7 +704,7 @@ export function everyReadmeCommandExists(facts: RepoFacts): CheckResult {
 /**
  * No unfilled placeholder is left in the README.
  *
- * `CLAUDE.md` makes this a submission gate in as many words: `grep -o '<!-- [A-Z_]* -->' README.md`
+ * This is a release gate: `grep -o '<!-- [A-Z_]* -->' README.md`
  * must return nothing before submitting. The tokens are single and grep-able exactly so that this
  * is mechanical.
  *
@@ -732,7 +732,7 @@ export function noReadmePlaceholderIsUnfilled(facts: RepoFacts): CheckResult {
   return unfilled.length === 0
     ? pass(id, title, PLACEHOLDER_SEVERITY, ['grep for `<!-- [A-Z_]* -->` returns nothing'])
     : fail(id, title, PLACEHOLDER_SEVERITY, unfilled.map((token) => `${token} is still unfilled`),
-        'Fill it or delete the sentence around it. CLAUDE.md makes this a submission gate: it must return nothing before you submit.');
+        'Fill it or delete the sentence around it. It must return nothing before you publish.');
 }
 
 /**

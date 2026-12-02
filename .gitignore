@@ -42,7 +42,6 @@ Thumbs.db
 /public/
 .vercel
 
-# Personal working files for the submission itself. Not part of the project a judge reads, and
-# the feedback answers are candid, so they stay out of the repository.
+# Personal working files, kept out of the repository.
 Script.md
 Submission.md

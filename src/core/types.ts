@@ -174,7 +174,7 @@ export function verdictClassOf(verdict: Verdict): VerdictClass {
  * A break detector.
  *
  * Four implementations ship, and the comparison between the first two is the submission:
- * the naive status poller every rival builds, and the drift watcher that reads rows. The other
+ * the naive status poller, and the drift watcher that reads rows. The other
  * two exist because that comparison is not the whole story. `value-plausibility` reads the
  * values a green run produced, and `row-freshness` reads them against the previous capture's, so
  * each answers a question the null-rate statistic is structurally incapable of asking. All four

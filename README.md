@@ -324,7 +324,7 @@ to tell that case apart from bad credentials, which fail later and louder.
 
 The fallback is still the property worth keeping. With the cluster unreachable both endpoints read the
 captures committed under `fixtures/live/`, so the board renders and Refresh works with no database at
-all, and the panel says which store answered. That is what makes the page safe to show a judge on a
+all, and the panel says which store answered. That keeps the page working on a
 night the cluster is down.
 
 ## Credits

@@ -339,7 +339,7 @@ export class BrightDataCli {
   }
 
   /**
-   * `docs/runs/<command>-<timestamp>.json`, per the working agreement in CLAUDE.md.
+   * `docs/runs/<command>-<timestamp>.json`.
    *
    * Colons are stripped from the ISO stamp: they are legal on APFS but not on Windows or
    * FAT, and a repo a judge clones should not be un-checkoutable on their laptop.
@@ -388,7 +388,7 @@ function parseJsonBody(body: string): ParsedBody {
  * that cannot fire is not a result, it is a rigged one.
  *
  * So we hand the naive watcher the strongest status signal the pinned CLI can produce,
- * which is the exit code: exactly what a rival building the obvious status-polling watcher
+ * which is the exit code: exactly what an obvious status-polling watcher
  * against this same tool would have, and no less. The CLI exiting 0 with a readable body
  * *is* the platform reporting success, so we record `'ready'`. A non-zero exit, or a body
  * we cannot read, is `'failed'`, with whatever the CLI told us kept in `job`.
